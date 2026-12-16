@@ -23,6 +23,17 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # O wrapper baixa o Maven na primeira execução. Uma falha de rede nesse
+      # download não deve derrubar o build, então só esse passo tenta de novo.
+      - name: Download do Maven
+        run: |
+          for attempt in 1 2 3; do
+            ./mvnw -B -v && exit 0
+            echo "Download falhou (tentativa $attempt), tentando de novo em 10 s"
+            sleep 10
+          done
+          exit 1
+
       - name: Testes (unitários, WebMvc e Testcontainers)
         run: ./mvnw -B verify
 
