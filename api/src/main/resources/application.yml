@@ -19,6 +19,17 @@ spring:
     enabled: true
   main:
     lazy-initialization: ${LAZY_INIT:false}
+  http:
+    clients:
+      imperative:
+        factory: jdk
+      connect-timeout: 3s
+      read-timeout: 5s
+  cache:
+    cache-names: maven-versions,npm-latest,osv-queries,osv-vulnerabilities,end-of-life
+    # Versões, vulnerabilidades e ciclos de suporte mudam pouco ao longo do dia.
+    caffeine:
+      spec: maximumSize=5000,expireAfterWrite=6h
 
 server:
   port: ${PORT:8080}
@@ -42,3 +53,15 @@ prumo:
   manifest:
     # Tamanho máximo do manifesto colado, em caracteres.
     max-length: 200000
+
+  analysis:
+    max-dependencies: 300
+    max-concurrent-lookups: 8
+    # Depois disso o relatório sai com o que chegou, marcado como incompleto.
+    timeout: 20s
+
+  integrations:
+    maven-central-url: https://repo1.maven.org/maven2
+    npm-registry-url: https://registry.npmjs.org
+    osv-url: https://api.osv.dev
+    end-of-life-url: https://endoflife.date

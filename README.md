@@ -4,7 +4,7 @@
 
 Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
-> Em construção. Por enquanto a API lê o `pom.xml` e o `package.json` e lista as dependências declaradas.
+> Em construção. A API já faz a análise completa; o front ainda não existe.
 
 ## Stack
 
@@ -41,12 +41,20 @@ Para subir API e banco em containers: `docker compose --profile full up --build`
 ### Exemplo
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/manifests/parse \
+curl -X POST http://localhost:8080/api/v1/analyses \
   -H "Content-Type: application/json" \
-  -d '{"type":"NPM","content":"{\"dependencies\":{\"react\":\"^19.0.0\"}}"}'
+  -d '{"type":"NPM","content":"{\"dependencies\":{\"lodash\":\"4.17.20\",\"react\":\"^19.0.0\"}}"}'
 ```
 
+A resposta traz, para cada dependência, a versão mais recente, o atraso (patch, minor ou major), as vulnerabilidades do OSV.dev com a versão que corrige e o ciclo de suporte do endoflife.date, quando a tecnologia tem um. No topo vêm a nota de 0 a 100, o conceito de A a F e os avisos. Se algum desses serviços não responder, o relatório sai mesmo assim, com `"complete": false` e um aviso dizendo o que ficou de fora.
+
+Para só listar as dependências, sem consultar nada, use `POST /api/v1/manifests/parse` com o mesmo corpo.
+
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
+
+### Como a nota é calculada
+
+Cada dependência começa com 100 e perde pontos por atraso (3 no patch, 10 no minor, 25 no major), por vulnerabilidade (de 10 na baixa a 60 na crítica) e por estar num ciclo sem suporte (40). A nota do projeto é a média das dependências que deu para avaliar. Uma vulnerabilidade alta limita a nota a 69, e uma crítica, a 59.
 
 ## Testes
 
@@ -62,5 +70,8 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [API e front no mesmo repositório](docs/adr/0001-api-e-front-no-mesmo-repositorio.md)
 - [O pom.xml é lido sem baixar parent nem BOM](docs/adr/0002-pom-lido-sem-baixar-parent-nem-bom.md)
 - [XML com DOCTYPE é recusado](docs/adr/0003-xml-com-doctype-e-recusado.md)
+- [Relatório parcial quando um serviço externo falha](docs/adr/0004-relatorio-parcial-quando-um-servico-falha.md)
+- [npm sem lockfile: vale a versão mínima do intervalo](docs/adr/0005-npm-sem-lockfile-usa-a-versao-minima-do-intervalo.md)
+- [Versões do Maven pelo maven-metadata.xml](docs/adr/0006-versoes-do-maven-pelo-maven-metadata.md)
 
-Os termos do domínio (manifesto, coordenada, versão herdada etc.) estão definidos no [CONTEXT.md](CONTEXT.md).
+Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).

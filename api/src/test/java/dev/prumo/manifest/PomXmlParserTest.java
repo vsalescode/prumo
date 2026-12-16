@@ -18,10 +18,11 @@ class PomXmlParserTest {
     private final PomXmlParser parser = new PomXmlParser();
 
     @Test
-    void listsDirectAndManagedDependenciesButNotPluginDependencies() {
+    void listsParentDirectAndManagedDependenciesButNotPluginDependencies() {
         List<Dependency> deps = parser.parse(fixture("spring-app-pom.xml"));
 
         assertThat(deps).extracting(Dependency::coordinate).containsExactly(
+                "org.springframework.boot:spring-boot-starter-parent",
                 "org.springframework.boot:spring-boot-starter-web",
                 "com.google.guava:guava",
                 "com.fasterxml.jackson.core:jackson-databind",
@@ -31,6 +32,15 @@ class PomXmlParserTest {
                 "org.testcontainers:testcontainers-bom",
                 "org.slf4j:slf4j-api");
         assertThat(deps).allMatch(d -> d.ecosystem() == Ecosystem.MAVEN);
+    }
+
+    @Test
+    void parentIsADependencyWithParentScope() {
+        Dependency parent = find(parser.parse(fixture("spring-app-pom.xml")), "spring-boot-starter-parent");
+
+        assertThat(parent.scope()).isEqualTo("parent");
+        assertThat(parent.version()).isEqualTo("3.3.0");
+        assertThat(parent.status()).isEqualTo(VersionStatus.DECLARED);
     }
 
     @Test
@@ -99,7 +109,7 @@ class PomXmlParserTest {
     void rejectsDoctypeToPreventXxe() {
         assertThatThrownBy(() -> parser.parse(fixture("xxe-pom.xml")))
                 .isInstanceOf(InvalidManifestException.class)
-                .hasMessageContaining("XML válido");
+                .hasMessage("O pom.xml não pode ter DOCTYPE.");
     }
 
     @Test

@@ -20,20 +20,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ManifestController {
 
     private final ManifestService service;
-    private final ManifestProperties properties;
 
-    public ManifestController(ManifestService service, ManifestProperties properties) {
+    public ManifestController(ManifestService service) {
         this.service = service;
-        this.properties = properties;
     }
 
     @PostMapping("/parse")
     @Operation(summary = "Lista as dependências declaradas no manifesto colado")
     public ParseResponse parse(@Valid @RequestBody ParseRequest request) {
-        if (request.content().length() > properties.maxLength()) {
-            throw new InvalidManifestException(
-                    "O manifesto passa do limite de " + properties.maxLength() + " caracteres.");
-        }
         List<Dependency> dependencies = service.parse(request.type(), request.content());
         return new ParseResponse(request.type(), dependencies.size(), dependencies);
     }
