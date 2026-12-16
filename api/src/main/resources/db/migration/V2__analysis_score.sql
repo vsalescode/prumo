@@ -1,0 +1,3 @@
+ALTER TABLE analysis
+    ADD COLUMN score INTEGER,
+    ADD COLUMN grade VARCHAR(1);
