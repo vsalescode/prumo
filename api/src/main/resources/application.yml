@@ -34,6 +34,9 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  # IP real do cliente atrás de proxy reverso. O Tomcat só aceita X-Forwarded-For vindo de
+  # endereços de rede interna, então quem chama a API direto não consegue trocar o próprio IP.
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -59,6 +62,12 @@ prumo:
     max-concurrent-lookups: 8
     # Depois disso o relatório sai com o que chegou, marcado como incompleto.
     timeout: 20s
+
+  rate-limit:
+    # Por IP, só em POST /api/v1/analyses.
+    analyses-per-window: 10
+    window: 1m
+    max-tracked-clients: 10000
 
   integrations:
     maven-central-url: https://repo1.maven.org/maven2
