@@ -1,0 +1,18 @@
+# Plano pessoal (não vai para o repositório público)
+plano-projetos-portfolio.md
+
+# Editores e SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Variáveis locais
+.env
+.env.*
+!.env.example
+
+# Front (etapa 5)
+web/node_modules/
+web/dist/

