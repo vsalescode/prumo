@@ -2,9 +2,9 @@
 
 [![api](https://github.com/vsalescode/prumo/actions/workflows/api.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/api.yml)
 
-Verificador de saúde de dependências: cole o `pom.xml` ou o `package.json` de um projeto e veja dependências desatualizadas, vulnerabilidades conhecidas, tecnologias perto do fim de suporte e uma nota geral.
+Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
-> Em construção. Pronto até agora: leitura de `pom.xml` e `package.json` via API.
+> Em construção. Por enquanto a API lê o `pom.xml` e o `package.json` e lista as dependências declaradas.
 
 ## Stack
 
@@ -18,13 +18,15 @@ Verificador de saúde de dependências: cole o `pom.xml` ou o `package.json` de 
 ## Estrutura
 
 ```
-api/   backend Spring Boot
-web/   front React (em breve)
+api/        backend Spring Boot
+web/        front React (em breve)
+docs/adr/   decisões de arquitetura
+CONTEXT.md  glossário do domínio
 ```
 
 ## Como rodar localmente
 
-Pré-requisitos: JDK 21 e Docker.
+Você precisa do JDK 21 e do Docker.
 
 ```bash
 docker compose up -d          # Postgres local
@@ -32,10 +34,9 @@ cd api
 ./mvnw spring-boot:run        # API em http://localhost:8080
 ```
 
-- Swagger: http://localhost:8080/swagger-ui.html
-- Saúde: http://localhost:8080/actuator/health
+Com a API no ar, o Swagger fica em http://localhost:8080/swagger-ui.html e o endpoint de saúde em http://localhost:8080/actuator/health.
 
-Tudo em container (API + banco): `docker compose --profile full up --build`.
+Para subir API e banco em containers: `docker compose --profile full up --build`.
 
 ### Exemplo
 
@@ -44,6 +45,8 @@ curl -X POST http://localhost:8080/api/v1/manifests/parse \
   -H "Content-Type: application/json" \
   -d '{"type":"NPM","content":"{\"dependencies\":{\"react\":\"^19.0.0\"}}"}'
 ```
+
+Erros voltam no formato da RFC 9457 (`application/problem+json`).
 
 ## Testes
 
@@ -54,7 +57,10 @@ cd api
 
 ## Decisões de arquitetura
 
-- **Parser de XML seguro**: o `pom.xml` vem do usuário, então DOCTYPE e entidades externas são bloqueados (proteção contra XXE).
-- **Sem baixar parent/BOM** nesta etapa: versões que só existem no parent aparecem como `INHERITED`, e propriedades não definidas no arquivo como `UNRESOLVED`.
-- **Baixo consumo de memória**: heap da JVM limitado, Serial GC, pool de conexões pequeno e virtual threads.
-- **Erros no padrão RFC 9457** (`application/problem+json`).
+As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs/adr):
+
+- [API e front no mesmo repositório](docs/adr/0001-api-e-front-no-mesmo-repositorio.md)
+- [O pom.xml é lido sem baixar parent nem BOM](docs/adr/0002-pom-lido-sem-baixar-parent-nem-bom.md)
+- [XML com DOCTYPE é recusado](docs/adr/0003-xml-com-doctype-e-recusado.md)
+
+Os termos do domínio (manifesto, coordenada, versão herdada etc.) estão definidos no [CONTEXT.md](CONTEXT.md).
