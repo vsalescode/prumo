@@ -55,7 +55,7 @@ public class PackageJsonParser implements ManifestParser {
             String version = entry.getValue().isString() ? entry.getValue().asString().strip() : null;
             String group = null;
             String name = fullName;
-            // Pacotes com escopo: "@types/node" -> group "@types", name "node".
+            // "@types/node" tem grupo "@types" e nome "node".
             int slash = fullName.indexOf('/');
             if (fullName.startsWith("@") && slash > 0) {
                 group = fullName.substring(0, slash);
