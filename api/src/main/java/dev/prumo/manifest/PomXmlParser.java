@@ -25,10 +25,10 @@ import org.xml.sax.SAXException;
  * Lê um {@code pom.xml}: dependências diretas e as do {@code dependencyManagement}.
  *
  * <p>Resolve propriedades definidas no próprio arquivo ({@code <properties>}, {@code project.version},
- * {@code project.groupId} e os equivalentes do {@code <parent>}). Não baixa o parent nem BOMs: versões
- * que só existem lá ficam marcadas como {@link Dependency.VersionStatus#INHERITED}.
+ * {@code project.groupId} e os equivalentes do {@code <parent>}). Não baixa o parent nem BOMs, então versões
+ * que só existem lá ficam marcadas como {@link Dependency.VersionStatus#INHERITED} (docs/adr/0002).
  *
- * <p>O XML vem do usuário, então DOCTYPE e entidades externas são bloqueados (proteção contra XXE).
+ * <p>O XML vem do usuário, então DOCTYPE e entidades externas são bloqueados (docs/adr/0003).
  */
 @Component
 public class PomXmlParser implements ManifestParser {
@@ -168,7 +168,7 @@ public class PomXmlParser implements ManifestParser {
         return factory;
     }
 
-    // --- utilitários de DOM (ignoram namespace, que é opcional no pom.xml) ---
+    // Utilitários de DOM. Ignoram o namespace, que é opcional no pom.xml.
 
     private static String localName(Node node) {
         return node.getLocalName() != null ? node.getLocalName() : node.getNodeName();

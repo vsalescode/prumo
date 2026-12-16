@@ -6,7 +6,7 @@ import java.util.Objects;
  * Uma dependência declarada em um manifesto.
  *
  * @param ecosystem ecossistema de origem
- * @param group     groupId no Maven; escopo do pacote no npm ({@code @types}), ou {@code null}
+ * @param group     groupId no Maven; prefixo com {@code @} no npm ({@code @types}), ou {@code null}
  * @param name      artifactId no Maven; nome do pacote no npm
  * @param version   versão declarada (já com propriedades resolvidas), ou {@code null} se não declarada
  * @param scope     escopo: {@code compile}, {@code test}, {@code managed} (Maven) ou {@code runtime}/{@code dev} (npm)

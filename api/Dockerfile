@@ -1,4 +1,4 @@
-# --- build ---
+# Build
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /workspace
 COPY .mvn .mvn
@@ -8,7 +8,7 @@ COPY src src
 RUN ./mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/prumo-api-*.jar extract --layers --launcher --destination extracted
 
-# --- runtime ---
+# Imagem final
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S prumo && adduser -S prumo -G prumo
 WORKDIR /app
