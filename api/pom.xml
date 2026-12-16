@@ -18,6 +18,7 @@
 		<springdoc.version>3.3.0</springdoc.version>
 		<resilience4j.version>2.4.0</resilience4j.version>
 		<maven-artifact.version>3.9.16</maven-artifact.version>
+		<bucket4j.version>8.23.0</bucket4j.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -70,6 +71,11 @@
 			<groupId>io.github.resilience4j</groupId>
 			<artifactId>resilience4j-retry</artifactId>
 			<version>${resilience4j.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j_jdk17-core</artifactId>
+			<version>${bucket4j.version}</version>
 		</dependency>
 		<dependency>
 			<!-- Ordenação de versões com as mesmas regras do Maven. -->
