@@ -1,7 +1,6 @@
 package dev.prumo.manifest;
 
 import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -9,26 +8,23 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
-import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
+import dev.prumo.support.SecureXml;
+
 /**
- * Lê um {@code pom.xml}: dependências diretas e as do {@code dependencyManagement}.
+ * Lê um {@code pom.xml}: o {@code <parent>} (escopo {@code parent}), as dependências diretas e as do
+ * {@code dependencyManagement}.
  *
  * <p>Resolve propriedades definidas no próprio arquivo ({@code <properties>}, {@code project.version},
- * {@code project.groupId} e os equivalentes do {@code <parent>}). Não baixa o parent nem BOMs: versões
- * que só existem lá ficam marcadas como {@link Dependency.VersionStatus#INHERITED}.
+ * {@code project.groupId} e os equivalentes do {@code <parent>}). Não baixa o parent nem BOMs, então versões
+ * que só existem lá ficam marcadas como {@link Dependency.VersionStatus#INHERITED} (docs/adr/0002).
  *
- * <p>O XML vem do usuário, então DOCTYPE e entidades externas são bloqueados (proteção contra XXE).
+ * <p>O XML vem do usuário, então é lido com {@link SecureXml}, que recusa DOCTYPE (docs/adr/0003).
  */
 @Component
 public class PomXmlParser implements ManifestParser {
@@ -53,6 +49,12 @@ public class PomXmlParser implements ManifestParser {
 
         Map<String, String> properties = collectProperties(project);
         List<Dependency> result = new ArrayList<>();
+
+        // O parent também é uma dependência: num projeto Spring Boot, é ele que fixa a versão do Boot.
+        Element parent = child(project, "parent");
+        if (parent != null && text(child(parent, "artifactId")) != null) {
+            result.add(toDependency(parent, "parent", properties));
+        }
 
         Element dependencies = child(project, "dependencies");
         if (dependencies != null) {
@@ -144,31 +146,18 @@ public class PomXmlParser implements ManifestParser {
 
     private static Document readDocument(String content) {
         try {
-            DocumentBuilder builder = secureFactory().newDocumentBuilder();
-            builder.setErrorHandler(null);
-            return builder.parse(new InputSource(new StringReader(content)));
+            return SecureXml.parse(content);
         } catch (SAXException e) {
+            if (content.contains("<!DOCTYPE")) {
+                throw new InvalidManifestException("O pom.xml não pode ter DOCTYPE.", e);
+            }
             throw new InvalidManifestException("O pom.xml não é um XML válido: " + e.getMessage(), e);
-        } catch (IOException | ParserConfigurationException e) {
+        } catch (IOException e) {
             throw new InvalidManifestException("Não foi possível ler o pom.xml.", e);
         }
     }
 
-    private static DocumentBuilderFactory secureFactory() throws ParserConfigurationException {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setNamespaceAware(true);
-        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-        factory.setXIncludeAware(false);
-        factory.setExpandEntityReferences(false);
-        return factory;
-    }
-
-    // --- utilitários de DOM (ignoram namespace, que é opcional no pom.xml) ---
+    // Utilitários de DOM. Ignoram o namespace, que é opcional no pom.xml.
 
     private static String localName(Node node) {
         return node.getLocalName() != null ? node.getLocalName() : node.getNodeName();

@@ -19,10 +19,24 @@ spring:
     enabled: true
   main:
     lazy-initialization: ${LAZY_INIT:false}
+  http:
+    clients:
+      imperative:
+        factory: jdk
+      connect-timeout: 3s
+      read-timeout: 5s
+  cache:
+    cache-names: maven-versions,npm-latest,osv-queries,osv-vulnerabilities,end-of-life
+    # Versões, vulnerabilidades e ciclos de suporte mudam pouco ao longo do dia.
+    caffeine:
+      spec: maximumSize=5000,expireAfterWrite=6h
 
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  # IP real do cliente atrás de proxy reverso. O Tomcat só aceita X-Forwarded-For vindo de
+  # endereços de rede interna, então quem chama a API direto não consegue trocar o próprio IP.
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -42,3 +56,25 @@ prumo:
   manifest:
     # Tamanho máximo do manifesto colado, em caracteres.
     max-length: 200000
+
+  analysis:
+    max-dependencies: 300
+    max-concurrent-lookups: 8
+    # Depois disso o relatório sai com o que chegou, marcado como incompleto.
+    timeout: 20s
+
+  cors:
+    # Origens do front, separadas por vírgula. Vazio desliga o CORS (em desenvolvimento o Vite faz proxy).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+  rate-limit:
+    # Por IP, só em POST /api/v1/analyses.
+    analyses-per-window: 10
+    window: 1m
+    max-tracked-clients: 10000
+
+  integrations:
+    maven-central-url: https://repo1.maven.org/maven2
+    npm-registry-url: https://registry.npmjs.org
+    osv-url: https://api.osv.dev
+    end-of-life-url: https://endoflife.date
