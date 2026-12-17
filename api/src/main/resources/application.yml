@@ -36,7 +36,8 @@ spring:
     cache-names: maven-versions,npm-latest,osv-queries,osv-vulnerabilities,end-of-life
     # Versões, vulnerabilidades e ciclos de suporte mudam pouco ao longo do dia.
     caffeine:
-      spec: maximumSize=5000,expireAfterWrite=6h
+      # recordStats liga as métricas de acerto e falta de cada cache.
+      spec: maximumSize=5000,expireAfterWrite=6h,recordStats
 
 server:
   port: ${PORT:8080}
@@ -60,8 +61,12 @@ management:
       probes:
         enabled: true
 
+# A documentação da API fica pública de propósito: é por ela que se testa a API sem o front.
 springdoc:
+  api-docs:
+    enabled: true
   swagger-ui:
+    enabled: true
     path: /swagger-ui.html
 
 prumo:
