@@ -7,16 +7,7 @@
     <meta name="description" content="Cole o pom.xml ou o package.json e veja dependências desatualizadas, vulnerabilidades e fim de suporte, com uma nota de saúde." />
     <meta name="color-scheme" content="light dark" />
     <title>Prumo · saúde das dependências</title>
-    <script>
-      // Aplica o tema antes de pintar a página, para não piscar no tema errado.
-      try {
-        var saved = localStorage.getItem('prumo-theme')
-        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-      } catch (e) {
-        document.documentElement.dataset.theme = 'light'
-      }
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
