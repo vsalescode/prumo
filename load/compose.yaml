@@ -1,0 +1,33 @@
+# Sobe API e banco com limites de recurso e roda o k6 contra eles, num projeto separado (prumo-carga),
+# com banco e volume próprios. Comandos no README, seção "Teste de carga".
+services:
+  postgres:
+    ports: !reset []
+
+  api:
+    cpus: 1.0
+    mem_limit: 1g
+    # O k6 fala com a API pela rede do compose; sem portas no host, o teste não briga com o ambiente local.
+    ports: !reset []
+    environment:
+      # O teste mede vazão, e todo o tráfego sai do mesmo IP; o limite por IP tem testes próprios.
+      PRUMO_RATELIMIT_ANALYSESPERWINDOW: 1000000
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      retries: 30
+
+  k6:
+    image: grafana/k6:1.4.2
+    profiles: ["load"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://api:8080
+    volumes:
+      # Caminhos relativos à raiz, onde está o docker-compose.yml principal.
+      - ./load:/scripts:ro
+      - ./load/resultado:/resultado
+    working_dir: /scripts
+    command: ["run", "--summary-export=/resultado/resumo.json", "analises.js"]
