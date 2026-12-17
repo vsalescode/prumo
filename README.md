@@ -5,7 +5,7 @@
 
 Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
-Teste em **https://prumodeps.pages.dev**.
+Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
 
@@ -29,10 +29,27 @@ Teste em **https://prumodeps.pages.dev**.
 | Banco | PostgreSQL |
 | Dados externos | Maven Central, npm registry, OSV.dev, endoflife.date |
 
+## Arquitetura
+
+```mermaid
+flowchart LR
+  user([Navegador]) --> web[Front React<br/>estático]
+  web -- POST /api/v1/analyses --> api[API Spring Boot]
+  api --> cache[(Cache Caffeine<br/>6 h)]
+  api --> db[(PostgreSQL<br/>histórico das análises)]
+  cache -.-> maven[Maven Central]
+  cache -.-> npm[npm registry]
+  cache -.-> osv[OSV.dev]
+  cache -.-> eol[endoflife.date]
+```
+
+O front é só HTML, CSS e JavaScript estáticos. A API lê o manifesto, consulta os quatro serviços em paralelo e guarda cada resposta num cache em memória por 6 horas, então duas análises com as mesmas dependências só vão aos serviços na primeira. Cada análise fica registrada no banco.
+
 ## Estrutura
 
 ```
 api/        backend Spring Boot
+load/       teste de carga com k6
 web/        front React
 docs/adr/   decisões de arquitetura
 CONTEXT.md  glossário do domínio
@@ -92,6 +109,34 @@ npm run test:e2e    # Playwright no build de produção, com a API simulada
 ```
 
 O e2e baixa o Chromium com `npx playwright install chromium`. Para usar um navegador já instalado, rode com `PW_CHANNEL=chrome` ou `PW_CHANNEL=msedge`.
+
+## Teste de carga
+
+O script em [load/analises.js](load/analises.js) manda análises dos três manifestos de [load/manifestos](load/manifestos) e sobe até 50 usuários simultâneos por quase 3 minutos. Antes, analisa cada manifesto uma vez para encher o cache; o que se mede é a API atendendo com o cache quente e gravando cada análise no banco.
+
+| Cenário | Resultado |
+|---|---|
+| Ambiente | API num container limitado a 1 CPU e 1 GB, Postgres no mesmo Docker |
+| Usuários simultâneos | 50 |
+| Requisições | 40.431, nenhuma com erro |
+| Vazão | 231 análises por segundo |
+| Latência | mediana 138 ms, p95 316 ms, p99 429 ms |
+| Primeira análise de um manifesto (cache frio) | de 0,6 s a 2,2 s |
+
+Para rodar (só precisa do Docker):
+
+```bash
+docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile load up --build --abort-on-container-exit --exit-code-from k6
+docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile load down -v
+```
+
+O teste roda num projeto separado, com banco próprio e sem portas no host, então não mexe no ambiente local. Ele desliga o limite por IP, porque todo o tráfego do k6 sai do mesmo endereço; o limite tem testes próprios.
+
+### Limites conhecidos
+
+- O cache e o limite por IP ficam na memória de cada instância. Com mais de uma instância, os dois precisariam ir para um lugar compartilhado, como um Redis.
+- A primeira análise de um manifesto depende da resposta dos serviços externos, por isso leva segundos e não milissegundos. Se um deles cair, o relatório sai parcial ([ADR 0004](docs/adr/0004-relatorio-parcial-quando-um-servico-falha.md)).
+- Dependências com versão herdada do parent ou de um BOM ficam sem nota ([ADR 0002](docs/adr/0002-pom-lido-sem-baixar-parent-nem-bom.md)).
 
 ## Decisões de arquitetura
 
