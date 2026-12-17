@@ -28,11 +28,14 @@ class PrumoApiApplicationTests {
     private AnalysisRepository analyses;
 
     @Test
-    void flywayCreatesTheSchema() {
+    void flywayCreatesTheTablesInTheOwnSchemaEvenWithPublicNotEmpty() {
         Integer applied = jdbc.queryForObject(
-                "select count(*) from flyway_schema_history where success", Integer.class);
+                "select count(*) from prumo.flyway_schema_history where success", Integer.class);
+        String schema = jdbc.queryForObject(
+                "select table_schema from information_schema.tables where table_name = 'analysis'", String.class);
 
         assertThat(applied).isPositive();
+        assertThat(schema).isEqualTo("prumo");
     }
 
     @Test

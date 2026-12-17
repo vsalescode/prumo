@@ -12,7 +12,9 @@ class TestcontainersConfiguration {
 	@Bean
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer(DockerImageName.parse("postgres:17-alpine"));
+		// O init script deixa o public com um objeto, como acontece no Supabase.
+		return new PostgreSQLContainer(DockerImageName.parse("postgres:17-alpine"))
+				.withInitScript("db/public-nao-vazio.sql");
 	}
 
 }
