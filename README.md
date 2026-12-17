@@ -1,17 +1,16 @@
 # Prumo
 
 [![api](https://github.com/vsalescode/prumo/actions/workflows/api.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/api.yml)
+[![web](https://github.com/vsalescode/prumo/actions/workflows/web.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/web.yml)
 
 Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
-
-> Em construção. A API já faz a análise completa; o front ainda não existe.
 
 ## Stack
 
 | Parte | Tecnologia |
 |---|---|
 | API | Java 21, Spring Boot 4, Flyway, springdoc-openapi |
-| Front | React + Vite (em breve, pasta `web/`) |
+| Front | React 19, Vite, TypeScript, Vitest, Playwright |
 | Banco | PostgreSQL |
 | Dados externos | Maven Central, npm registry, OSV.dev, endoflife.date |
 
@@ -19,7 +18,7 @@ Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.jso
 
 ```
 api/        backend Spring Boot
-web/        front React (em breve)
+web/        front React
 docs/adr/   decisões de arquitetura
 CONTEXT.md  glossário do domínio
 ```
@@ -37,6 +36,16 @@ cd api
 Com a API no ar, o Swagger fica em http://localhost:8080/swagger-ui.html e o endpoint de saúde em http://localhost:8080/actuator/health.
 
 Para subir API e banco em containers: `docker compose --profile full up --build`.
+
+O front usa o Node 26 (a mesma versão do CI):
+
+```bash
+cd web
+npm install
+npm run dev                   # http://localhost:5173, repassa /api para a API local
+```
+
+Em produção o front chama a API pelo endereço em `VITE_API_URL` (definido no build), e a API precisa liberar a origem do front em `CORS_ALLOWED_ORIGINS` (várias separadas por vírgula).
 
 ### Exemplo
 
@@ -60,8 +69,14 @@ Cada dependência começa com 100 e perde pontos por atraso (3 no patch, 10 no m
 
 ```bash
 cd api
-./mvnw verify   # unitários, @WebMvcTest e integração com Testcontainers (precisa do Docker)
+./mvnw verify       # unitários, @WebMvcTest e integração com Testcontainers (precisa do Docker)
+
+cd web
+npm test            # Vitest: regras do relatório, cliente da API e telas
+npm run test:e2e    # Playwright no build de produção, com a API simulada
 ```
+
+O e2e baixa o Chromium com `npx playwright install chromium`. Para usar um navegador já instalado, rode com `PW_CHANNEL=chrome` ou `PW_CHANNEL=msedge`.
 
 ## Decisões de arquitetura
 

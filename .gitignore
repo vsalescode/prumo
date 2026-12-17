@@ -8,6 +8,12 @@ plano-projetos-portfolio.md
 .DS_Store
 Thumbs.db
 
+# Ferramentas locais do assistente e do impeccable
+.claude/
+.impeccable/
+PRODUCT.md
+DESIGN.md
+
 # Variáveis locais
 .env
 .env.*
