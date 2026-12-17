@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dependency, report, vulnerability } from '../test/fixtures'
-import { capOf, displayId, group, riskOf } from './assess'
+import { capOf, displayId, group, riskOf, versionSources } from './assess'
 import { reason, unknownReason } from './labels'
 
 describe('riskOf', () => {
@@ -35,7 +35,26 @@ describe('group', () => {
 
     expect(grouped.attention.map((d) => d.coordinate)).toEqual(['b-critical', 'c-major', 'a-minor'])
     expect(grouped.upToDate.map((d) => d.coordinate)).toEqual(['d-ok'])
-    expect(grouped.unknown.map((d) => d.coordinate)).toEqual(['e-unknown'])
+    expect(grouped.inherited.map((d) => d.coordinate)).toEqual(['e-unknown'])
+    expect(grouped.unknown).toEqual([])
+  })
+
+  it('separa as herdadas das que ficaram sem nota por outro motivo', () => {
+    const inherited = dependency({ coordinate: 'g:herdada', score: null, update: 'UNKNOWN', versionStatus: 'INHERITED', declaredVersion: null })
+    const unresolved = dependency({ coordinate: 'g:propriedade', score: null, update: 'UNKNOWN', versionStatus: 'UNRESOLVED' })
+
+    const grouped = group([unresolved, inherited])
+
+    expect(grouped.inherited).toEqual([inherited])
+    expect(grouped.unknown).toEqual([unresolved])
+  })
+
+  it('acha o parent e os BOMs importados que definem as versões herdadas', () => {
+    const parent = dependency({ coordinate: 'org.springframework.boot:spring-boot-starter-parent', scope: 'parent' })
+    const bom = dependency({ coordinate: 'org.testcontainers:testcontainers-bom', scope: 'import' })
+    const comum = dependency({ coordinate: 'g:comum' })
+
+    expect(versionSources([comum, parent, bom])).toEqual([parent, bom])
   })
 
   it('põe uma crítica acima de uma alta mesmo quando ela tira menos pontos', () => {
@@ -81,6 +100,6 @@ describe('textos', () => {
   })
 
   it('explica por que uma versão herdada não foi avaliada', () => {
-    expect(unknownReason(dependency({ versionStatus: 'INHERITED', score: null }))).toMatch(/herdada/)
+    expect(unknownReason(dependency({ versionStatus: 'INHERITED', score: null }))).toMatch(/parent ou por um BOM/)
   })
 })
