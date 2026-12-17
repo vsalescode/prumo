@@ -88,5 +88,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [Relatório parcial quando um serviço externo falha](docs/adr/0004-relatorio-parcial-quando-um-servico-falha.md)
 - [npm sem lockfile: vale a versão mínima do intervalo](docs/adr/0005-npm-sem-lockfile-usa-a-versao-minima-do-intervalo.md)
 - [Versões do Maven pelo maven-metadata.xml](docs/adr/0006-versoes-do-maven-pelo-maven-metadata.md)
+- [Tabelas no schema prumo, e não no public](docs/adr/0007-tabelas-no-schema-prumo.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).

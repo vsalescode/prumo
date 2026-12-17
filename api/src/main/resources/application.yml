@@ -11,12 +11,19 @@ spring:
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:5}
       minimum-idle: 1
+  # As tabelas ficam no schema prumo, e não no public: o Flyway exige um schema vazio na primeira
+  # migração, e o public de provedores como o Supabase já vem com objetos (docs/adr/0007).
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: prumo
   flyway:
     enabled: true
+    schemas: prumo
+    default-schema: prumo
   main:
     lazy-initialization: ${LAZY_INIT:false}
   http:
