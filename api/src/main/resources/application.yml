@@ -63,6 +63,10 @@ prumo:
     # Depois disso o relatório sai com o que chegou, marcado como incompleto.
     timeout: 20s
 
+  cors:
+    # Origens do front, separadas por vírgula. Vazio desliga o CORS (em desenvolvimento o Vite faz proxy).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
   rate-limit:
     # Por IP, só em POST /api/v1/analyses.
     analyses-per-window: 10
