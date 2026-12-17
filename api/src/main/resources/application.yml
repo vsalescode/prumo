@@ -41,9 +41,14 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
-  # IP real do cliente atrás de proxy reverso. O Tomcat só aceita X-Forwarded-For vindo de
-  # endereços de rede interna, então quem chama a API direto não consegue trocar o próprio IP.
+  # IP real do cliente atrás de proxy reverso. O Tomcat só aceita o cabeçalho vindo de endereços
+  # de rede interna, então quem chama a API direto não consegue trocar o próprio IP.
   forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # Cabeçalho com o IP do cliente. Atrás de uma borda como a Cloudflare, o X-Forwarded-For
+      # termina no IP da borda, que muda a cada requisição; aí use CF-Connecting-IP (docs/adr/0008).
+      remote-ip-header: ${CLIENT_IP_HEADER:x-forwarded-for}
 
 management:
   endpoints:
