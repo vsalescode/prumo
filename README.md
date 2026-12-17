@@ -57,7 +57,7 @@ curl -X POST http://localhost:8080/api/v1/analyses \
 
 A resposta traz, para cada dependência, a versão mais recente, o atraso (patch, minor ou major), as vulnerabilidades do OSV.dev com a versão que corrige e o ciclo de suporte do endoflife.date, quando a tecnologia tem um. No topo vêm a nota de 0 a 100, o conceito de A a F e os avisos. Se algum desses serviços não responder, o relatório sai mesmo assim, com `"complete": false` e um aviso dizendo o que ficou de fora.
 
-Cada IP pode pedir até 10 análises por minuto; passando disso, a API responde 429 com o cabeçalho `Retry-After`. Para só listar as dependências, sem consultar nada, use `POST /api/v1/manifests/parse` com o mesmo corpo.
+Cada IP pode pedir até 10 análises por minuto; passando disso, a API responde 429 com o cabeçalho `Retry-After`. Atrás de uma borda que informa o IP do cliente num cabeçalho próprio, como a Cloudflare, defina `CLIENT_IP_HEADER` com o nome dele (`CF-Connecting-IP`). Para só listar as dependências, sem consultar nada, use `POST /api/v1/manifests/parse` com o mesmo corpo.
 
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
 
@@ -89,5 +89,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [npm sem lockfile: vale a versão mínima do intervalo](docs/adr/0005-npm-sem-lockfile-usa-a-versao-minima-do-intervalo.md)
 - [Versões do Maven pelo maven-metadata.xml](docs/adr/0006-versoes-do-maven-pelo-maven-metadata.md)
 - [Tabelas no schema prumo, e não no public](docs/adr/0007-tabelas-no-schema-prumo.md)
+- [IP do cliente pelo cabeçalho da borda](docs/adr/0008-ip-do-cliente-pelo-cabecalho-da-borda.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).
