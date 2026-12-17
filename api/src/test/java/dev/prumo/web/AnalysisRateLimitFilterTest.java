@@ -1,5 +1,6 @@
 package dev.prumo.web;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -59,6 +60,7 @@ class AnalysisRateLimitFilterTest {
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Muitas análises seguidas"))
+                .andExpect(jsonPath("$.detail").value(startsWith("Limite de 2 análises a cada minuto. Tente de novo em ")))
                 .andExpect(jsonPath("$.status").value(429));
     }
 
