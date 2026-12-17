@@ -86,6 +86,37 @@ describe('App', () => {
     expect(items()).toHaveLength(5)
   })
 
+  it('junta as herdadas num grupo que aponta o parent', async () => {
+    const user = userEvent.setup()
+    const inherited = (coordinate: string) =>
+      dependency({ coordinate, declaredVersion: null, versionStatus: 'INHERITED', resolvedVersion: null, update: 'UNKNOWN', score: null })
+    respondWith(
+      200,
+      report(
+        [
+          dependency({ coordinate: 'org.springframework.boot:spring-boot-starter-parent', scope: 'parent', declaredVersion: '3.2.0', update: 'MAJOR', score: 75 }),
+          inherited('org.springframework.boot:spring-boot-starter-webmvc'),
+          inherited('org.postgresql:postgresql'),
+          dependency({ coordinate: 'com.acme:util', declaredVersion: '${util.version}', versionStatus: 'UNRESOLVED', resolvedVersion: null, update: 'UNKNOWN', score: null }),
+        ],
+        { type: 'MAVEN', score: 75, grade: 'C' },
+      ),
+    )
+    render(<App />)
+
+    await user.type(screen.getByLabelText('Manifesto'), '<project/>')
+    await user.click(screen.getByRole('button', { name: /^Analisar/ }))
+
+    const group = (await screen.findByText('Versão herdada', { selector: 'summary' })).closest('details')!
+    expect(group).not.toHaveAttribute('open')
+    expect(within(group).getAllByRole('row').slice(1)).toHaveLength(2)
+    expect(group).toHaveTextContent('Para atualizá-las, atualize o parent spring-boot-starter-parent 3.2.0.')
+
+    const unknown = screen.getByText('Sem informação', { selector: 'summary' }).closest('details')!
+    expect(within(unknown).getAllByRole('row').slice(1)).toHaveLength(1)
+    expect(unknown).toHaveTextContent('util')
+  })
+
   it('filtra pelo estado escolhido', async () => {
     const user = userEvent.setup()
     respondWith(200, sample)

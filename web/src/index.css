@@ -638,6 +638,17 @@ a {
   transform: rotate(90deg);
 }
 
+.group-note {
+  max-width: 68ch;
+  margin: 0 0 16px;
+  color: var(--fg-muted);
+  line-height: 1.55;
+}
+
+.group-note .mono {
+  color: var(--fg);
+}
+
 /* Tabela de dependências */
 
 .deps {
