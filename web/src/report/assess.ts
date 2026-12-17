@@ -52,10 +52,15 @@ export const isEndOfLife = (d: DependencyReport) => d.support?.endOfLife === tru
 export const isOutdated = (d: DependencyReport) => d.update === 'PATCH' || d.update === 'MINOR' || d.update === 'MAJOR'
 export const isUnknown = (d: DependencyReport) => d.score === null
 export const isUpToDate = (d: DependencyReport) => d.score !== null && d.update === 'NONE' && !isVulnerable(d) && !isEndOfLife(d)
+/** Sem nota porque a versão vem do parent ou de um BOM, que o Prumo não baixa (ADR 0002). */
+export const isInherited = (d: DependencyReport) => isUnknown(d) && d.versionStatus === 'INHERITED'
 
 export interface Grouped {
   /** Dependências com algum problema, da mais grave para a menos grave. */
   attention: DependencyReport[]
+  /** Sem nota porque a versão é herdada; ficam juntas, já que se resolvem atualizando o parent ou o BOM. */
+  inherited: DependencyReport[]
+  /** Sem nota por outro motivo. */
   unknown: DependencyReport[]
   upToDate: DependencyReport[]
 }
@@ -65,7 +70,8 @@ export function group(dependencies: DependencyReport[]): Grouped {
   attention.sort(byRisk)
   return {
     attention,
-    unknown: dependencies.filter(isUnknown).sort(byName),
+    inherited: dependencies.filter(isInherited).sort(byName),
+    unknown: dependencies.filter((d) => isUnknown(d) && !isInherited(d)).sort(byName),
     upToDate: dependencies.filter(isUpToDate).sort(byName),
   }
 }
@@ -81,6 +87,11 @@ function byRisk(a: DependencyReport, b: DependencyReport): number {
 
 function byName(a: DependencyReport, b: DependencyReport): number {
   return a.coordinate.localeCompare(b.coordinate)
+}
+
+/** De onde vêm as versões herdadas: o parent e os BOMs importados no dependencyManagement. */
+export function versionSources(dependencies: DependencyReport[]): DependencyReport[] {
+  return dependencies.filter((d) => d.scope === 'parent' || d.scope === 'import')
 }
 
 /** Teto aplicado à nota do projeto, se a média passou dele. */

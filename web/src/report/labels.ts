@@ -47,7 +47,7 @@ export function reason(dependency: DependencyReport): string {
 
 /** Por que não deu para avaliar a dependência. */
 export function unknownReason(dependency: DependencyReport): string {
-  if (dependency.versionStatus === 'INHERITED') return 'Versão herdada do parent ou de um BOM, que o Prumo não baixa'
+  if (dependency.versionStatus === 'INHERITED') return 'Versão definida pelo parent ou por um BOM'
   if (dependency.versionStatus === 'UNRESOLVED') return 'A versão usa uma propriedade que não está no arquivo'
   if (dependency.vulnerabilities === null) return 'O serviço de vulnerabilidades não respondeu'
   return 'Não encontrada no registro público'

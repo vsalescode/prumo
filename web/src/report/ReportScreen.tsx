@@ -1,8 +1,8 @@
 import { ChevronRight, RotateCcw, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { AnalysisReport, DependencyReport } from '../api/types'
 import { Header } from '../layout/Header'
-import { group, isEndOfLife, isOutdated, isUnknown, isUpToDate, isVulnerable } from './assess'
+import { group, isEndOfLife, isOutdated, isUnknown, isUpToDate, isVulnerable, versionSources } from './assess'
 import { DependencyTable } from './DependencyTable'
 import { ECOSYSTEM_LABEL, FILE_NAME } from './labels'
 import { ScoreSummary } from './ScoreSummary'
@@ -102,7 +102,7 @@ function FilterChip({ active, onClick, label, count }: { active: boolean; onClic
 
 /** Problemas primeiro, pelo que mais pesa; sem informação e em dia ficam recolhidas no fim. */
 function GroupedList({ report }: { report: AnalysisReport }) {
-  const { attention, unknown, upToDate } = group(report.dependencies)
+  const { attention, inherited, unknown, upToDate } = group(report.dependencies)
   return (
     <>
       <h2 className="list-title">Atualize primeiro</h2>
@@ -110,6 +110,16 @@ function GroupedList({ report }: { report: AnalysisReport }) {
         <DependencyTable dependencies={attention} ecosystem={report.type} caption="Dependências com problema, da mais grave para a menos grave" />
       ) : (
         <p className="empty">Nenhuma dependência com problema. Tudo o que deu para avaliar está em dia.</p>
+      )}
+      {inherited.length > 0 && (
+        <details className="group">
+          <summary>
+            <ChevronRight size={16} aria-hidden="true" className="group-chevron" />
+            Versão herdada <span className="chip-count">{inherited.length}</span>
+          </summary>
+          <InheritedNote sources={versionSources(report.dependencies)} />
+          <DependencyTable dependencies={inherited} ecosystem={report.type} caption="Dependências com versão herdada do parent ou de um BOM" />
+        </details>
       )}
       {unknown.length > 0 && (
         <details className="group">
@@ -133,9 +143,32 @@ function GroupedList({ report }: { report: AnalysisReport }) {
   )
 }
 
+/** Explica por que as herdadas não têm nota e aponta o que atualizar no lugar delas. */
+function InheritedNote({ sources }: { sources: DependencyReport[] }) {
+  return (
+    <p className="group-note">
+      A versão destas dependências vem do parent ou de um BOM importado, e o Prumo não baixa esses arquivos. Para
+      atualizá-las,{' '}
+      {sources.length === 0
+        ? 'atualize o parent ou o BOM que define as versões.'
+        : sources.map((source, index) => (
+            <Fragment key={source.coordinate + source.scope}>
+              {index === 0 ? 'atualize o ' : ' e o '}
+              {source.scope === 'parent' ? 'parent' : 'BOM'}{' '}
+              <span className="mono">
+                {source.coordinate.slice(source.coordinate.lastIndexOf(':') + 1)}
+                {source.declaredVersion && ` ${source.declaredVersion}`}
+              </span>
+              {index === sources.length - 1 && '.'}
+            </Fragment>
+          ))}
+    </p>
+  )
+}
+
 function FilteredList({ report, filter }: { report: AnalysisReport; filter: (typeof FILTERS)[number] }) {
-  const { attention, unknown, upToDate } = group(report.dependencies)
-  const matching = [...attention, ...unknown, ...upToDate].filter(filter.test)
+  const { attention, inherited, unknown, upToDate } = group(report.dependencies)
+  const matching = [...attention, ...inherited, ...unknown, ...upToDate].filter(filter.test)
   return (
     <>
       <h2 className="list-title">{filter.label}</h2>
