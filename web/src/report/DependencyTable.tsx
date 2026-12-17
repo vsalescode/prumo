@@ -99,8 +99,15 @@ function hasDetail(dependency: DependencyReport): boolean {
 /** No Maven o artifactId vem em destaque e o groupId embaixo; no npm o nome já é o pacote. */
 function Coordinate({ coordinate, ecosystem, scope }: { coordinate: string; ecosystem: Ecosystem; scope: string }) {
   const separator = coordinate.lastIndexOf(':')
-  // compile e runtime são o normal; os outros escopos (test, dev, parent...) ganham uma etiqueta.
-  const scopeTag = scope !== 'compile' && scope !== 'runtime' ? <span className="deps-scope">{scope}</span> : null
+  // compile e runtime são o normal; os outros escopos (test, dev, parent...) ganham uma etiqueta. O espaço
+  // antes dela separa o escopo do nome quando o texto é copiado.
+  const scopeTag =
+    scope !== 'compile' && scope !== 'runtime' ? (
+      <>
+        {' '}
+        <span className="deps-scope">{scope}</span>
+      </>
+    ) : null
   if (ecosystem !== 'MAVEN' || separator < 0) {
     return (
       <span className="deps-coordinate">

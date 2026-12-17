@@ -67,14 +67,26 @@ public class AnalysisRateLimitFilter extends OncePerRequestFilter {
         }
         long waitSeconds = Math.max(1, Duration.ofNanos(probe.getNanosToWaitForRefill()).toSeconds());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
-                "Limite de " + properties.analysesPerWindow() + " análises a cada "
-                        + properties.window().toMinutes() + " minuto(s). Tente de novo em " + waitSeconds + " s.");
+                "Limite de " + properties.analysesPerWindow() + " análises a cada " + windowText()
+                        + ". Tente de novo em " + waitSeconds + " s.");
         problem.setTitle("Muitas análises seguidas");
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(waitSeconds));
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         json.writeValue(response.getWriter(), problem);
+    }
+
+    private String windowText() {
+        long minutes = properties.window().toMinutes();
+        if (minutes == 1) {
+            return "minuto";
+        }
+        if (minutes > 1) {
+            return minutes + " minutos";
+        }
+        long seconds = properties.window().toSeconds();
+        return seconds == 1 ? "segundo" : seconds + " segundos";
     }
 
     private Bucket newBucket() {

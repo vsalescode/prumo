@@ -142,7 +142,7 @@ class AnalysisServiceTest {
         assertThat(report.score()).isLessThanOrEqualTo(HealthScore.CRITICAL_VULNERABILITY_CAP);
         assertThat(report.grade()).isEqualTo("F");
         assertThat(report.summary()).isEqualTo(new AnalysisReport.Summary(4, 0, 3, 1, 1, 1));
-        assertThat(report.warnings()).singleElement().asString().contains("1 dependência(s) sem versão");
+        assertThat(report.warnings()).singleElement().asString().isEqualTo("1 dependência sem versão exata no arquivo (herdada, não resolvida ou intervalo aberto) não teve a versão comparada.");
         verify(repository).save(any(Analysis.class));
     }
 

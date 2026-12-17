@@ -5,6 +5,21 @@
 
 Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
+Teste em **https://prumodeps.pages.dev**.
+
+![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
+
+<details>
+<summary>Mais telas</summary>
+
+![Tela de colar o manifesto](docs/img/colar.png)
+
+![Relatório no tema escuro com a vulnerabilidade aberta](docs/img/relatorio-escuro.png)
+
+<img src="docs/img/celular.png" alt="Relatório no celular" width="320">
+
+</details>
+
 ## Stack
 
 | Parte | Tecnologia |
