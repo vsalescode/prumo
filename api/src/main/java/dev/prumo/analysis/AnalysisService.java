@@ -115,8 +115,11 @@ public class AnalysisService {
         }
         long withoutVersion = reports.stream().filter(r -> r.resolvedVersion() == null).count();
         if (withoutVersion > 0) {
-            warnings.add(withoutVersion + " dependência(s) sem versão exata no arquivo (herdada, não resolvida "
-                    + "ou intervalo aberto) não tiveram a versão comparada.");
+            warnings.add(withoutVersion == 1
+                    ? "1 dependência sem versão exata no arquivo (herdada, não resolvida ou intervalo aberto) "
+                            + "não teve a versão comparada."
+                    : withoutVersion + " dependências sem versão exata no arquivo (herdada, não resolvida "
+                            + "ou intervalo aberto) não tiveram a versão comparada.");
         }
 
         UUID id = UUID.randomUUID();
