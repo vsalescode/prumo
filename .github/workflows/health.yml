@@ -8,7 +8,13 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
+      # A API pode estar subindo quando o ping chega e responder erro por alguns segundos.
+      # --retry-all-errors repete também respostas HTTP de erro, por até 4 minutos no total.
       - name: GET /actuator/health
-        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --max-time 90 https://prumo-api-55jk.onrender.com/actuator/health
+        run: >
+          curl --fail --silent --show-error
+          --retry 8 --retry-delay 15 --retry-all-errors --retry-max-time 240
+          --max-time 100
+          https://prumo-api-55jk.onrender.com/actuator/health
