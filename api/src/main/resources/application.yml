@@ -70,6 +70,11 @@ springdoc:
     path: /swagger-ui.html
 
 prumo:
+  keep-alive:
+    # URL pública que a própria API chama de tempos em tempos para não ficar ociosa (ex.: .../actuator/health/liveness).
+    # Vazia, fica desligado.
+    url: ${KEEP_ALIVE_URL:}
+    interval: 10m
   manifest:
     # Tamanho máximo do manifesto colado, em caracteres.
     max-length: 200000
