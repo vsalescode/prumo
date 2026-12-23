@@ -18,6 +18,10 @@ Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger
 
 ![Relatório no tema escuro com a vulnerabilidade aberta](docs/img/relatorio-escuro.png)
 
+![Aba Comprometidos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
+
+![Aba Vulnerabilidades com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
+
 <img src="docs/img/celular.png" alt="Relatório no celular" width="320">
 
 </details>
@@ -131,16 +135,17 @@ O e2e baixa o Chromium com `npx playwright install chromium`. Para usar um naveg
 
 ## Teste de carga
 
-O script em [load/analises.js](load/analises.js) manda análises dos três manifestos de [load/manifestos](load/manifestos) e sobe até 50 usuários simultâneos por quase 3 minutos. Antes, analisa cada manifesto uma vez para encher o cache; o que se mede é a API atendendo com o cache quente e gravando cada análise no banco.
+O script em [load/analises.js](load/analises.js) tem dois cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as abas de alertas, sorteando a aba e o ecossistema, depois de esperar a primeira atualização agendada.
 
-| Cenário | Resultado |
-|---|---|
-| Ambiente | API num container limitado a 1 CPU e 1 GB, Postgres no mesmo Docker |
-| Usuários simultâneos | 50 |
-| Requisições | 40.431, nenhuma com erro |
-| Vazão | 231 análises por segundo |
-| Latência | mediana 138 ms, p95 316 ms, p99 429 ms |
-| Primeira análise de um manifesto (cache frio) | de 0,6 s a 2,2 s |
+A API roda num container limitado a 1 CPU e 1 GB, com o mesmo limite de memória da JVM da imagem de produção (300 MB de heap), e o Postgres fica no mesmo Docker. Resultado de 23/12/2026:
+
+| | Análises | Abas de alertas |
+|---|---|---|
+| Requisições | 36.889, nenhuma com erro | 218.433, nenhuma com erro |
+| Vazão | 217 por segundo | 1.285 por segundo |
+| Latência | mediana 181 ms, p95 332 ms, p99 477 ms | mediana 16 ms, p95 72 ms, p99 76 ms |
+
+A memória do container da API chegou a 339 MB no pico. A primeira análise de um manifesto, com o cache frio, levou de 0,8 s a 2,1 s.
 
 Para rodar (só precisa do Docker):
 
