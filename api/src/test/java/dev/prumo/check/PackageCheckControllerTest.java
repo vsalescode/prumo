@@ -69,11 +69,16 @@ class PackageCheckControllerTest {
         mvc.perform(post("/api/v1/package-checks")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"names\":[\"chalk\"]}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Pedido inválido"))
+                .andExpect(jsonPath("$.detail").value("Campos ausentes ou vazios: ecosystem."));
         mvc.perform(post("/api/v1/package-checks")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ecosystem\":\"NPM\",\"names\":[]}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Pedido inválido"))
+                .andExpect(jsonPath("$.detail").value("Campos ausentes ou vazios: names."));
         verifyNoInteractions(checker);
     }
 
