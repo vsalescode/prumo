@@ -2,6 +2,7 @@ package dev.prumo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -66,6 +67,23 @@ class PrumoApiApplicationTests {
         assertThat(eviction(CacheNames.MAVEN_VERSIONS).getMaximum()).isEqualTo(20L * 1024 * 1024);
         assertThat(eviction(CacheNames.NPM_LATEST).isWeighted()).isFalse();
         assertThat(eviction(CacheNames.NPM_LATEST).getMaximum()).isEqualTo(5_000);
+    }
+
+    @Test
+    void cachesOnlyTheCheckUsesExpireInHalfAnHour() {
+        assertThat(expiration(CacheNames.OSV_MALWARE)).isEqualTo(Duration.ofMinutes(30));
+        assertThat(expiration(CacheNames.NPM_MANIFEST)).isEqualTo(Duration.ofMinutes(30));
+        assertThat(expiration(CacheNames.PYPI_PROJECT)).isEqualTo(Duration.ofMinutes(30));
+        assertThat(expiration(CacheNames.NPM_HISTORY)).isEqualTo(Duration.ofHours(6));
+    }
+
+    private Duration expiration(String name) {
+        return nativeCache(name).policy().expireAfterWrite().orElseThrow().getExpiresAfter();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Cache<Object, Object> nativeCache(String name) {
+        return (Cache<Object, Object>) caches.getCache(name).getNativeCache();
     }
 
     private Policy.Eviction<Object, Object> eviction(String name) {
