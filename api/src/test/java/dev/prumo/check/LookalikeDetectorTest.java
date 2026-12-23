@@ -2,6 +2,7 @@ package dev.prumo.check;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -91,6 +92,21 @@ class LookalikeDetectorTest {
         assertThat(detector.find(CheckEcosystem.NPM, "exprss-validatr")).isPresent();
         // webpack tem 7 letras: duas de diferença não contam.
         assertThat(detector.find(CheckEcosystem.NPM, "wbpak")).isEmpty();
+    }
+
+    @Test
+    void twoEditsDoNotCountBelowTheTop() {
+        // express-validator na posição 1.001, logo abaixo do corte das duas letras.
+        List<String> list = new ArrayList<>();
+        for (int i = 0; i < LookalikeDetector.TWO_EDITS_TOP; i++) {
+            list.add("enchimento-" + i);
+        }
+        list.add("express-validator");
+        LookalikeDetector detector = new LookalikeDetector(small(list));
+
+        assertThat(detector.find(CheckEcosystem.NPM, "exprss-validatr")).isEmpty();
+        assertThat(detector.find(CheckEcosystem.NPM, "exprss-validator"))
+                .hasValueSatisfying(l -> assertThat(l.rank()).isEqualTo(LookalikeDetector.TWO_EDITS_TOP + 1));
     }
 
     @Test
