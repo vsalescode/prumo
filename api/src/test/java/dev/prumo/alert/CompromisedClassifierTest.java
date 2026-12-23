@@ -125,6 +125,9 @@ class CompromisedClassifierTest {
         assertThat(CompromisedClassifier.details("## Source: kam193 (e193)\nExfiltrates host info.\n\n\n---\n\nCategory: PENTEST"))
                 .isEqualTo("Exfiltrates host info.");
         assertThat(CompromisedClassifier.details("---\n\nCredit: [OpenSSF](https://github.com/ossf)")).isNull();
+        assertThat(CompromisedClassifier.details("---\n_-= Per source details. Do not edit below this line.=-_\n\n"
+                + "## Source: google-open-source-security (ea90a592)\nThis package was compromised by the worm."))
+                .isEqualTo("This package was compromised by the worm.");
         assertThat(CompromisedClassifier.details("Any computer that has this package installed or running should be "
                 + "considered fully compromised. All secrets...")).isNull();
         assertThat(CompromisedClassifier.details(null)).isNull();

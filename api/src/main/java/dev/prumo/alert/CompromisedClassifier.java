@@ -34,6 +34,12 @@ class CompromisedClassifier {
 
     /** Faixa que cobre todas as versões: {@code >= 0}, {@code > 0} ou vazia. */
     private static final Pattern WHOLE_PACKAGE = Pattern.compile("\\s*(>=?\\s*0(\\.0)*)?\\s*");
+    /**
+     * Abertura que o GitHub põe antes dos relatórios importados: um {@code ---} e o aviso "Per source details".
+     * O motivo vem depois dela, então ela sai antes de cortar no separador.
+     */
+    private static final Pattern PER_SOURCE_OPENING =
+            Pattern.compile("(?m)^---\\s*\\R+_-= Per source details\\..*=-_[ \\t]*\\R?");
     /** Linha que diz de qual análise veio o alerta, com o hash do relatório. */
     private static final Pattern SOURCE_HEADER = Pattern.compile("(?m)^## Source: .*\\R?");
     /** Linha só com {@code ---}: o que vem depois são créditos e categoria, não o motivo. */
@@ -119,7 +125,8 @@ class CompromisedClassifier {
         if (description == null || description.contains(GENERIC_MALWARE_TEXT)) {
             return null;
         }
-        String text = SOURCE_HEADER.matcher(description).replaceAll("");
+        String text = PER_SOURCE_OPENING.matcher(description).replaceAll("");
+        text = SOURCE_HEADER.matcher(text).replaceAll("");
         Matcher separator = SEPARATOR.matcher(text);
         if (separator.find()) {
             text = text.substring(0, separator.start());
