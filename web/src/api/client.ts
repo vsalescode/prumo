@@ -1,9 +1,9 @@
-import type { AnalysisReport, Ecosystem } from './types'
+import type { AlertEcosystem, AlertKind, AlertReports, AnalysisReport, Ecosystem } from './types'
 
 // Em desenvolvimento fica vazio e o Vite repassa /api para a API local (vite.config.ts).
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
-export type ApiErrorKind = 'invalid' | 'rate-limited' | 'server' | 'network'
+export type ApiErrorKind = 'invalid' | 'rate-limited' | 'unavailable' | 'server' | 'network'
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
@@ -37,6 +37,27 @@ export async function analyze(type: Ecosystem, content: string, signal?: AbortSi
   }
 
   if (response.ok) return (await response.json()) as AnalysisReport
+  throw await toApiError(response)
+}
+
+/** Uma aba de alertas. A API serve uma cópia em memória, atualizada a cada 15 minutos. */
+export async function getAlerts<K extends AlertKind>(kind: K, ecosystem: AlertEcosystem, signal?: AbortSignal): Promise<AlertReports[K]> {
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}/api/v1/alerts/${kind}?ecosystem=${ecosystem}`, {
+      headers: { Accept: 'application/json, application/problem+json' },
+      signal,
+    })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new ApiError('network', 'Sem conexão com a API', 'Não foi possível falar com o servidor. Confira a sua conexão e tente de novo.')
+  }
+
+  if (response.ok) return (await response.json()) as AlertReports[K]
+  if (response.status === 503) {
+    const problem = await readProblem(response)
+    throw new ApiError('unavailable', problem.title ?? 'Alertas indisponíveis', problem.detail ?? 'Tente de novo em alguns segundos.')
+  }
   throw await toApiError(response)
 }
 
