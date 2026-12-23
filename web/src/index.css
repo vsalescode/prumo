@@ -475,11 +475,16 @@ a {
 
 /* Relatório */
 
+/* O que não cabe desce para uma segunda linha escondida: some o item inteiro, em vez de sair cortado. */
 .report-meta {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   min-width: 0;
+  height: 20px;
+  line-height: 20px;
   color: var(--fg-muted);
   font-size: 13px;
   white-space: nowrap;
@@ -489,6 +494,12 @@ a {
 .report-meta span + span::before {
   content: '·';
   margin-right: 8px;
+}
+
+.report-analyzed {
+  margin-top: 16px;
+  color: var(--fg-muted);
+  font-size: 13px;
 }
 
 .report-file {
