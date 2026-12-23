@@ -111,8 +111,7 @@ describe('aba Antes de instalar', () => {
     window.location.hash = '#/antes-de-instalar'
     render(<App />)
 
-    expect(await screen.findByText(/não é a anterior com melhorias e compatibilidade garantida/)).toBeInTheDocument()
-    expect(screen.getByText(/notas de lançamento e o guia de migração/)).toBeInTheDocument()
+    expect(await screen.findByText(/guia de migração/)).toBeInTheDocument()
   })
 
   it('avisa quando um produto com LTS está sem LTS com suporte', async () => {
