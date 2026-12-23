@@ -10,7 +10,7 @@ import { ALERT_ECOSYSTEM_LABEL, formatTime } from './format'
 const ECOSYSTEMS: AlertEcosystem[] = ['NPM', 'MAVEN', 'PYPI']
 
 interface Props {
-  page: Exclude<Page, 'analysis' | 'before-install'>
+  page: Exclude<Page, 'home' | 'analysis' | 'before-install'>
   title: string
   lede: ReactNode
   ecosystem: AlertEcosystem

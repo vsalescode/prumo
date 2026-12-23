@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { dependency, report, vulnerability } from './test/fixtures'
 
@@ -25,6 +25,13 @@ const sample = report(
 )
 
 describe('App', () => {
+  beforeEach(() => {
+    window.location.hash = '#/saude-do-projeto'
+  })
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
   it('cola um exemplo, analisa e mostra o que atualizar primeiro', async () => {
     const user = userEvent.setup()
     respondWith(200, sample)

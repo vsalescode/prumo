@@ -67,7 +67,7 @@ describe('aba Qual versão instalar', () => {
 
   it('agrupa por categoria e indica a LTS, a mais nova e a mais antiga com suporte', async () => {
     mockApi(200, releases)
-    window.location.hash = '#/antes-de-instalar'
+    window.location.hash = '#/qual-versao-instalar'
     render(<App />)
 
     const languages = (await screen.findByRole('heading', { name: 'Linguagens' })).closest('section')!
@@ -88,13 +88,13 @@ describe('aba Qual versão instalar', () => {
     expect(screen.queryByRole('heading', { name: 'Bancos de dados' })).not.toBeInTheDocument()
 
     expect(screen.getByRole('link', { name: 'Qual versão instalar' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Qual versão instalar' })).toHaveAttribute('href', '#/antes-de-instalar')
+    expect(screen.getByRole('link', { name: 'Qual versão instalar' })).toHaveAttribute('href', '#/qual-versao-instalar')
   })
 
   it('mostra o aviso da API quando o painel ainda não foi montado e tenta de novo', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(503, { title: 'Versões indisponíveis', detail: 'As versões ainda estão sendo carregadas.' })
-    window.location.hash = '#/antes-de-instalar'
+    window.location.hash = '#/qual-versao-instalar'
     render(<App />)
 
     expect(await screen.findByText('Versões indisponíveis')).toBeInTheDocument()
@@ -111,7 +111,7 @@ describe('aba Qual versão instalar', () => {
       ...releases,
       products: [product({ product: 'DJANGO', name: 'Django', category: 'FRAMEWORK', usesLts: true, newest: null })],
     })
-    window.location.hash = '#/antes-de-instalar'
+    window.location.hash = '#/qual-versao-instalar'
     render(<App />)
 
     const django = (await screen.findByRole('rowheader', { name: /Django/ })).closest('tr')!
@@ -122,7 +122,7 @@ describe('aba Qual versão instalar', () => {
   it('mostra o aviso de painel incompleto e não reaproveita essa resposta ao voltar para a aba', async () => {
     const incomplete = { ...releases, complete: false, warnings: ['Não deu para carregar Go agora.'] }
     const fetchMock = mockApi(200, incomplete)
-    window.location.hash = '#/antes-de-instalar'
+    window.location.hash = '#/qual-versao-instalar'
     const first = render(<App />)
 
     expect(await screen.findByText('Painel incompleto')).toBeInTheDocument()
@@ -137,7 +137,7 @@ describe('aba Qual versão instalar', () => {
   it('reaproveita o painel completo por 30 minutos e depois busca de novo', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-23T10:00:00Z'))
     const fetchMock = mockApi(200, releases)
-    window.location.hash = '#/antes-de-instalar'
+    window.location.hash = '#/qual-versao-instalar'
     const first = render(<App />)
     await screen.findByRole('heading', { name: 'Linguagens' })
     first.unmount()

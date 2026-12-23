@@ -14,7 +14,7 @@ export function Header({ children }: { children?: ReactNode }) {
   return (
     <header className="header">
       <div className="header-inner">
-        <a className="brand" href={routeHref('analysis')}>
+        <a className="brand" href={routeHref('home')} aria-current={route.page === 'home' ? 'page' : undefined}>
           <PlumbBob />
           Prumo
         </a>

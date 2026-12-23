@@ -1,0 +1,67 @@
+import { Bug, ChevronRight, HeartPulse, PackageCheck, ShieldAlert, type LucideIcon } from 'lucide-react'
+import { Header } from '../layout/Header'
+import { routeHref, type Page } from '../layout/route'
+
+const PATHS: { page: Page; title: string; description: string; Icon: LucideIcon }[] = [
+  {
+    page: 'analysis',
+    title: 'Saúde do projeto',
+    description:
+      'Cole o pom.xml ou o package.json e veja o que atualizar primeiro: atraso, vulnerabilidades e fim de suporte de cada dependência, com uma nota de 0 a 100.',
+    Icon: HeartPulse,
+  },
+  {
+    page: 'before-install',
+    title: 'Qual versão instalar',
+    description:
+      'A versão que vale instalar hoje de cada linguagem, framework e banco, com a data em que o suporte acaba.',
+    Icon: PackageCheck,
+  },
+  {
+    page: 'compromised',
+    title: 'Pacotes maliciosos',
+    description:
+      'Os alertas de malware mais recentes do npm, do Maven e do PyPI, com destaque para pacotes de verdade que tiveram uma versão sequestrada.',
+    Icon: ShieldAlert,
+  },
+  {
+    page: 'vulnerabilities',
+    title: 'Vulnerabilidades recentes',
+    description:
+      'As vulnerabilidades publicadas mais recentemente no npm, no Maven e no PyPI, com as versões afetadas e a versão que corrige.',
+    Icon: Bug,
+  },
+]
+
+/** Tela inicial: diz o que o Prumo faz e leva a cada aba. */
+export function HomeScreen() {
+  return (
+    <>
+      <Header />
+      <main className="home">
+        <h1 className="home-title">Seu projeto está no prumo?</h1>
+        <p className="home-lede">
+          O Prumo confere as dependências do seu projeto com dados públicos: o que está atrasado, o que tem
+          vulnerabilidade e o que está saindo de suporte. Funciona colando texto, sem conta, sem token e sem acesso ao
+          repositório.
+        </p>
+
+        <h2 className="home-heading">O que você quer ver?</h2>
+        <ul className="home-paths">
+          {PATHS.map(({ page, title, description, Icon }) => (
+            <li key={page}>
+              <a className="home-path" href={routeHref(page)}>
+                <Icon className="home-path-icon" size={20} aria-hidden="true" />
+                <span className="home-path-text">
+                  <span className="home-path-title">{title}</span>
+                  <span className="home-path-description">{description}</span>
+                </span>
+                <ChevronRight className="home-path-arrow" size={18} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>
+  )
+}
