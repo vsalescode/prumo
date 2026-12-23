@@ -1,6 +1,6 @@
-// Teste de carga de POST /api/v1/analyses. Como rodar: README, seção "Teste de carga".
+// Teste de carga da API: análises de manifesto e abas de alertas. Como rodar: README, seção "Teste de carga".
 import http from 'k6/http'
-import { check } from 'k6'
+import { check, sleep } from 'k6'
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080'
 
@@ -10,21 +10,27 @@ const MANIFESTOS = [
   { type: 'NPM', content: open('./manifestos/package-antigo.json') },
 ]
 
+const ABAS = ['compromised', 'vulnerabilities']
+const ECOSSISTEMAS = ['NPM', 'MAVEN', 'PYPI']
+
+// Os dois cenários têm o mesmo perfil e rodam um depois do outro, para cada um ser medido sozinho.
+const PERFIL = [
+  { duration: '30s', target: 25 },
+  { duration: '1m', target: 50 },
+  { duration: '1m', target: 50 },
+  { duration: '20s', target: 0 },
+]
+
 export const options = {
   scenarios: {
-    analises: {
-      executor: 'ramping-vus',
-      stages: [
-        { duration: '30s', target: 25 },
-        { duration: '1m', target: 50 },
-        { duration: '1m', target: 50 },
-        { duration: '20s', target: 0 },
-      ],
-    },
+    analises: { executor: 'ramping-vus', stages: PERFIL, exec: 'analise' },
+    alertas: { executor: 'ramping-vus', stages: PERFIL, exec: 'alerta', startTime: '3m20s' },
   },
   thresholds: {
-    http_req_failed: ['rate<0.01'],
-    http_req_duration: ['p(95)<500'],
+    'http_req_failed{scenario:analises}': ['rate<0.01'],
+    'http_req_duration{scenario:analises}': ['p(95)<500'],
+    'http_req_failed{scenario:alertas}': ['rate<0.01'],
+    'http_req_duration{scenario:alertas}': ['p(95)<200'],
   },
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
 }
@@ -37,18 +43,40 @@ function analisar(manifesto) {
 
 // A primeira análise de cada manifesto consulta os serviços externos e enche o cache.
 // O teste mede o que vem depois: a API atendendo com o cache quente e gravando cada análise no banco.
+// As abas de alertas só respondem depois da primeira atualização agendada; o setup espera por ela.
 export function setup() {
   for (const manifesto of MANIFESTOS) {
     const res = analisar(manifesto)
     if (res.status !== 200) throw new Error(`aquecimento falhou: HTTP ${res.status}`)
     console.log(`aquecimento ${manifesto.type}: ${Math.round(res.timings.duration)} ms`)
   }
+  for (const aba of ABAS) {
+    for (const ecossistema of ECOSSISTEMAS) {
+      let res
+      for (let tentativa = 0; tentativa < 60; tentativa++) {
+        res = http.get(`${BASE_URL}/api/v1/alerts/${aba}?ecosystem=${ecossistema}`, { tags: { name: 'espera' } })
+        if (res.status === 200) break
+        sleep(2)
+      }
+      if (res.status !== 200) throw new Error(`aba ${aba} ${ecossistema} não carregou: HTTP ${res.status}`)
+    }
+  }
 }
 
-export default function () {
+export function analise() {
   const res = analisar(MANIFESTOS[Math.floor(Math.random() * MANIFESTOS.length)])
   check(res, {
     'status 200': (r) => r.status === 200,
     'relatório completo': (r) => r.status === 200 && r.json('complete') === true,
+  })
+}
+
+export function alerta() {
+  const aba = ABAS[Math.floor(Math.random() * ABAS.length)]
+  const ecossistema = ECOSSISTEMAS[Math.floor(Math.random() * ECOSSISTEMAS.length)]
+  const res = http.get(`${BASE_URL}/api/v1/alerts/${aba}?ecosystem=${ecossistema}`)
+  check(res, {
+    'status 200': (r) => r.status === 200,
+    'aba completa': (r) => r.status === 200 && r.json('complete') === true,
   })
 }
