@@ -421,6 +421,10 @@ describe('parseNames no PyPI', () => {
     })
   })
 
+  it('não junta o comentário terminado em barra com a linha seguinte', () => {
+    expect(parseNames('# instale assim \\\npip install flask', 'PYPI').names).toEqual(['flask'])
+  })
+
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {
     const text = 'pip install flask; pip install httpx && uv add ruff\nnumpy; python_version >= "3.9"'
 

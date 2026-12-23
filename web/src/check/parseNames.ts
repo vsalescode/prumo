@@ -258,7 +258,9 @@ function lines(text: string): string[] {
   let pending: string[] = []
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim()
-    const continues = /(^|\s)[\\`^]$/.test(line)
+    // Comentário não continua: num `# veja abaixo \`, a barra é texto.
+    const isComment = line.startsWith('#') || line.startsWith('//')
+    const continues = !isComment && /(^|\s)[\\`^]$/.test(line)
     pending.push(continues ? line.slice(0, -1).trim() : line)
     if (!continues) {
       joined.push(pending.join(' ').trim())
