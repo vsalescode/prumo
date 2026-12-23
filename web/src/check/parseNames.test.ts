@@ -533,6 +533,12 @@ describe('parseNames no PyPI', () => {
     expect(parseNames('[tool.ruff]\nline-length = 100\n\nnumpy==1.0\npandas', 'PYPI').names).toEqual(['numpy', 'pandas'])
   })
 
+  it('pula a dependência do Poetry que não vem do registro', () => {
+    const text = '[tool.poetry.dependencies]\nmylib = { path = "../mylib" }\nother = { git = "https://x/y.git" }\nhttpx = "^0.27"'
+
+    expect(parseNames(text, 'PYPI')).toEqual({ names: ['httpx'], ignored: [] })
+  })
+
   it('lê as tabelas de dependências do Poetry', () => {
     const text = [
       '[tool.poetry.dependencies]',

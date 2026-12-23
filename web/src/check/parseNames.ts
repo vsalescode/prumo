@@ -444,7 +444,11 @@ function tomlNames(line: string, toml: TomlState, reading: Reading): string[] | 
     if (!closesArray(value.slice(1))) toml.array = isDependencies ? 'dependencies' : 'other'
     return isDependencies ? requirementNames(value, reading) : []
   }
-  if (toml.section !== null && POETRY_TABLE.test(toml.section)) return key.toLowerCase() === 'python' ? [] : [key]
+  if (toml.section !== null && POETRY_TABLE.test(toml.section)) {
+    // `mylib = { path = "../mylib" }` e `{ git = ... }` não vêm do registro: não há o que procurar nele.
+    if (key.toLowerCase() === 'python' || /\b(path|git|url)\s*=/.test(value)) return []
+    return [key]
+  }
   // Fora de seção, `requests==2.31` também tem um `=`: é linha de requirements.txt, e não de TOML.
   return toml.section === null ? null : []
 }
