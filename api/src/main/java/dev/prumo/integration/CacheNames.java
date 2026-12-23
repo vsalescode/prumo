@@ -8,6 +8,7 @@ public final class CacheNames {
     public static final String NPM_LATEST = "npm-latest";
     public static final String NPM_HISTORY = "npm-history";
     public static final String NPM_MANIFEST = "npm-manifest";
+    public static final String NPM_DOWNLOADS = "npm-downloads";
     public static final String PYPI_HISTORY = "pypi-history";
     public static final String OSV_QUERIES = "osv-queries";
     public static final String OSV_VULNERABILITIES = "osv-vulnerabilities";

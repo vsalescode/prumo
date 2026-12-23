@@ -8,6 +8,7 @@ public enum ExternalService {
     NPM_REGISTRY("npm registry"),
     /** Histórico de pacotes no npm, para as abas de alertas: circuito separado para não afetar a análise. */
     NPM_HISTORY("npm registry"),
+    NPM_DOWNLOADS("npm downloads"),
     PYPI("PyPI"),
     OSV("OSV.dev"),
     END_OF_LIFE("endoflife.date"),

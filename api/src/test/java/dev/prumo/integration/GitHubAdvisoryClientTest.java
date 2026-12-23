@@ -121,6 +121,7 @@ class GitHubAdvisoryClientTest {
     private GitHubAdvisoryClient client(String token) {
         IntegrationProperties base = TestIntegrations.properties();
         IntegrationProperties properties = new IntegrationProperties(base.mavenCentralUrl(), base.npmRegistryUrl(),
+                base.npmDownloadsUrl(),
                 base.pypiUrl(), base.osvUrl(), base.endOfLifeUrl(), base.githubApiUrl(), token);
         return new GitHubAdvisoryClient(builder, properties, TestIntegrations.caller());
     }
