@@ -53,22 +53,23 @@ public class LookalikeDetector {
         if (popular.rank(ecosystem, normalized).isPresent() || normalized.length() < MIN_LENGTH) {
             return Optional.empty();
         }
+        String scope = scopeOf(normalized);
         List<Map.Entry<String, String>> ranked = byRank.get(ecosystem);
         for (int i = 0; i < ranked.size(); i++) {
             int rank = i + 1;
-            if (isTypo(normalized, ranked.get(i).getKey(), rank)) {
+            if (isTypo(normalized, scope, ranked.get(i).getKey(), rank)) {
                 return Optional.of(new Lookalike(ranked.get(i).getValue(), rank));
             }
         }
         return Optional.empty();
     }
 
-    private static boolean isTypo(String name, String popularName, int rank) {
+    /** @param scope escopo de {@code name}, calculado uma vez por consulta em vez de uma vez por nome popular */
+    private static boolean isTypo(String name, String scope, String popularName, int rank) {
         String a = name;
         String b = popularName;
         // Com o mesmo escopo do npm, vale só o nome depois da barra: @types/ip e @types/ms não se parecem.
-        String scope = scopeOf(a);
-        if (scope != null && scope.equals(scopeOf(b))) {
+        if (scope != null && popularName.startsWith(scope)) {
             a = a.substring(scope.length());
             b = b.substring(scope.length());
             if (a.length() < MIN_LENGTH) {
