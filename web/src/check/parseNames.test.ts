@@ -88,12 +88,26 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'zod', 'helmet'], ignored: [] })
   })
 
-  it('lê a lista separada por espaço e manda a frase inteira para os ignorados', () => {
-    const text = 'react react-dom vite, axios\nUse o pacote express para o servidor\nzod é ótimo'
+  it('manda para os ignorados o item de várias palavras, sem tirar nomes dele', () => {
+    const text = [
+      'react react-dom vite, axios',
+      'Use o pacote express para o servidor',
+      'next dev',
+      '- Tailwind CSS',
+      'found 0 vulnerabilities',
+    ].join('\n')
 
     expect(parseNames(text, 'NPM')).toEqual({
-      names: ['react', 'react-dom', 'vite', 'axios'],
-      ignored: ['Use o pacote express para o servidor', 'zod é ótimo'],
+      names: ['axios'],
+      ignored: ['react react-dom vite', 'Use o pacote express para o servidor', 'next dev', 'Tailwind CSS', 'found 0 vulnerabilities'],
+    })
+  })
+
+  it('lê o nome seguido da versão', () => {
+    expect(parseNames('- react 18\n- express v4\n+ zod 3.23.8', 'NPM').names).toEqual(['react', 'express', 'zod'])
+    expect(parseNames('requests 2.31.0\nSuccessfully installed urllib3-2.0.4 idna-3.6', 'PYPI')).toEqual({
+      names: ['requests'],
+      ignored: ['Successfully installed urllib3-2.0.4 idna-3.6'],
     })
   })
 

@@ -458,24 +458,24 @@ function commandTokens(command: string, reading: Reading, commandLine: boolean):
   // Num comando, `> log.txt` e `< entrada` mandam a saída para um arquivo: o arquivo não é pacote.
   if (asCommand) return installArguments(words(content.replace(/(^|\s)\d*(>>?|<)\s*\S*/g, ' ')))
 
-  // Fora de comando, os itens vêm separados por vírgula, ou por espaço (`react react-dom vite`). O item com palavra comum,
-  // como "use o pacote express" ou "Pronto", é frase, e vai inteiro para os ignorados, em vez de virar nomes. Com mais de
-  // uma palavra, basta uma que não seja nome para a frase toda ir também. As opções são as do arquivo do ecossistema: o
-  // requirements.txt aceita `-r outros.txt`.
+  // Fora de comando, os itens vêm separados por vírgula, e cada um tem que ser um nome só, com a versão no fim ou não
+  // (`react 18`). O item de várias palavras vai inteiro para os ignorados, à vista: tanto pode ser lista separada por
+  // espaço (`react react-dom vite`) quanto comando de framework (`next dev`), nome escrito como na prosa (`Tailwind
+  // CSS`) ou saída de terminal, e só a pessoa sabe. Palavra comum sozinha, como "Pronto", também vai. As opções são as
+  // do arquivo do ecossistema: o requirements.txt aceita `-r outros.txt`.
   const options = ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS
   return content.split(',').flatMap((item) => {
-    const itemWords = packageArguments(words(item), 'all', options)
-    const isPhrase = itemWords.some((word) => isCommonWord(word))
-      || (itemWords.length > 1 && itemWords.some((word) => !looksLikeName(word, ecosystem)))
-    if (!isPhrase) return itemWords
-    reading.ignored.push(itemWords.join(' '))
+    const itemWords = withoutTrailingVersion(packageArguments(words(item), 'all', options))
+    if (itemWords.length === 1 && !isCommonWord(itemWords[0])) return itemWords
+    if (itemWords.length > 0) reading.ignored.push(itemWords.join(' '))
     return []
   })
 }
 
-function looksLikeName(word: string, ecosystem: CheckEcosystem): boolean {
-  const name = withoutVersion(word, ecosystem)
-  return name !== null && isValidName(name, ecosystem)
+/** `react 18`, `express v4` e `requests 2.31.0` são o nome seguido da versão. */
+function withoutTrailingVersion(itemWords: string[]): string[] {
+  const isVersion = itemWords.length === 2 && /^v?\d+(\.[\w-]+)*$/i.test(itemWords[1])
+  return isVersion ? itemWords.slice(0, 1) : itemWords
 }
 
 function isCommonWord(word: string): boolean {
