@@ -475,16 +475,17 @@ a {
 
 /* Relatório */
 
-/* O que não cabe desce para uma segunda linha escondida: some o item inteiro, em vez de sair cortado. */
+/* O que não cabe desce para uma segunda linha escondida e some inteiro. O nome do arquivo, que fica sempre, encurta
+   com reticências. */
 .report-meta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: safe flex-end;
   align-items: center;
   column-gap: 8px;
   min-width: 0;
-  height: 20px;
-  line-height: 20px;
+  height: 1.5em;
+  line-height: 1.5;
   color: var(--fg-muted);
   font-size: 13px;
   white-space: nowrap;
@@ -503,6 +504,9 @@ a {
 }
 
 .report-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--fg);
   font-family: var(--font-mono);
   font-weight: 500;
@@ -943,6 +947,14 @@ a {
   font-size: 13px;
 }
 
+.alerts-coverage {
+  margin: -12px 0 28px;
+  max-width: 82ch;
+  color: var(--fg-muted);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+
 .alerts .alert {
   margin: 0 0 24px;
   align-items: center;
@@ -1347,6 +1359,39 @@ a {
   transform: translateX(3px);
 }
 
+/* Abaixo disso as quatro abas, o resumo do relatório e os botões não cabem numa linha: as abas descem para uma segunda
+   linha, que rola de lado se não couber. */
+@media (max-width: 1140px) {
+  /* As abas descem para uma segunda linha, que rola de lado se não couber. */
+  .header-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 56px;
+    row-gap: 0;
+    column-gap: 12px;
+  }
+
+  .brand {
+    height: 56px;
+  }
+
+  .header-nav {
+    order: 3;
+    width: calc(100% + 48px);
+    margin: 0 -24px;
+    padding: 0 14px;
+    height: 44px;
+    overflow-x: auto;
+    border-top: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+
+  /* O cabeçalho ganhou a segunda linha, então o painel da nota gruda mais abaixo. */
+  .report-aside {
+    top: 132px;
+  }
+}
+
 /* Telas estreitas: a coluna da nota sobe e cada dependência vira um bloco. */
 @media (max-width: 960px) {
   .report {
@@ -1379,30 +1424,6 @@ a {
 
   .report-meta span:nth-child(n + 2) {
     display: none;
-  }
-
-  /* As abas descem para uma segunda linha, que rola de lado se não couber. */
-  .header-inner {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: 56px;
-    row-gap: 0;
-    column-gap: 12px;
-  }
-
-  .brand {
-    height: 56px;
-  }
-
-  .header-nav {
-    order: 3;
-    width: calc(100% + 48px);
-    margin: 0 -24px;
-    padding: 0 14px;
-    height: 44px;
-    overflow-x: auto;
-    border-top: 1px solid var(--border);
-    scrollbar-width: none;
   }
 
   .home {
