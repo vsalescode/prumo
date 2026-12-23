@@ -1,0 +1,120 @@
+[
+  {
+    "ghsa_id": "GHSA-26xg-pprf-xrpv",
+    "cve_id": "CVE-2026-150361",
+    "html_url": "https://github.com/advisories/GHSA-26xg-pprf-xrpv",
+    "summary": "zeep: XML Signature Wrapping in WS-Security signature verification",
+    "description": "### Summary\n\nzeep's WS-Security signature verification (`zeep.wsse.signature.Signature`,\n`MemorySignature`, `BinarySignature` and `verify_envelope()`) is vulnerable to\nXML Signature Wrapping (XSW). Verification checked that the signature was\ncryptographically valid for the elements it referenced, but not that those\nelements were the ones the application processes. An attacker holding any\nmessage signed by the trusted party can make zeep accept a message with an\narbitrary, unsigned SOAP Body.\n\n### Details\n\nFor every `ds:Reference` in the signature, zeep looked up the first element\nanywhere in t",
+    "type": "reviewed",
+    "severity": "high",
+    "published_at": "2026-12-22T19:48:55Z",
+    "withdrawn_at": null,
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": null,
+        "score": 0
+      },
+      "cvss_v4": {
+        "vector_string": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N",
+        "score": 8.7
+      }
+    },
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "zeep"
+        },
+        "vulnerable_version_range": ">= 0.26.0, < 5.0.0",
+        "first_patched_version": "5.0.0"
+      }
+    ]
+  },
+  {
+    "ghsa_id": "GHSA-q57w-g8rw-8595",
+    "cve_id": "CVE-2026-86600",
+    "html_url": "https://github.com/advisories/GHSA-q57w-g8rw-8595",
+    "summary": "Snowflake drivers: Workload identity attestation generated before login host validation",
+    "description": "In affected Snowflake drivers, WORKLOAD_IDENTITY authentication requests a cloud workload-identity token and attaches it to the login request without verifying that the configured host is a Snowflake endpoint. An attacker who can modify the connection configuration can cause the driver to mint a fresh attestation and send it to a host they control. The captured token can be replayed to Snowflake for its remaining lifetime in accounts where that workload identity is already registered. On Azure, the token audience is also taken from connection configuration. Combined with an attacker-controlled",
+    "type": "reviewed",
+    "severity": "high",
+    "published_at": "2026-12-22T19:45:53Z",
+    "withdrawn_at": null,
+    "cvss_severities": {
+      "cvss_v3": {
+        "vector_string": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N",
+        "score": 8.2
+      },
+      "cvss_v4": {
+        "vector_string": null,
+        "score": 0
+      }
+    },
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "snowflake-sdk"
+        },
+        "vulnerable_version_range": ">= 2.1.1, < 3.3.0",
+        "first_patched_version": "3.3.0"
+      },
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "snowflake-connector-python"
+        },
+        "vulnerable_version_range": ">= 3.14.1, < 4.7.3",
+        "first_patched_version": "4.7.3"
+      },
+      {
+        "package": {
+          "ecosystem": "maven",
+          "name": "net.snowflake:snowflake-jdbc"
+        },
+        "vulnerable_version_range": ">= 3.24.0, < 4.3.4",
+        "first_patched_version": "4.3.4"
+      },
+      {
+        "package": {
+          "ecosystem": "maven",
+          "name": "net.snowflake:snowflake-jdbc-thin"
+        },
+        "vulnerable_version_range": ">= 3.24.0, < 4.3.4",
+        "first_patched_version": "4.3.4"
+      },
+      {
+        "package": {
+          "ecosystem": "maven",
+          "name": "net.snowflake:snowflake-jdbc-fips"
+        },
+        "vulnerable_version_range": ">= 3.24.0, < 4.3.4",
+        "first_patched_version": "4.3.4"
+      },
+      {
+        "package": {
+          "ecosystem": "go",
+          "name": "github.com/snowflakedb/gosnowflake"
+        },
+        "vulnerable_version_range": ">= 1.15.0, <= 1.19.1",
+        "first_patched_version": null
+      },
+      {
+        "package": {
+          "ecosystem": "nuget",
+          "name": "Snowflake.Data"
+        },
+        "vulnerable_version_range": ">= 4.7.0, < 6.1.0",
+        "first_patched_version": "6.1.0"
+      },
+      {
+        "package": {
+          "ecosystem": "go",
+          "name": "github.com/snowflakedb/gosnowflake/v2"
+        },
+        "vulnerable_version_range": "< 2.2.0",
+        "first_patched_version": "2.2.0"
+      }
+    ]
+  }
+]

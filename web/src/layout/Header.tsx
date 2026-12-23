@@ -1,14 +1,35 @@
 import type { ReactNode } from 'react'
+import { routeHref, useRoute, type Page } from './route'
 import { ThemeToggle } from './ThemeToggle'
 
+const PAGES: { page: Page; label: string }[] = [
+  { page: 'analysis', label: 'Análise' },
+  { page: 'compromised', label: 'Comprometidos' },
+  { page: 'vulnerabilities', label: 'Vulnerabilidades' },
+]
+
 export function Header({ children }: { children?: ReactNode }) {
+  const route = useRoute()
   return (
     <header className="header">
       <div className="header-inner">
-        <span className="brand">
+        <a className="brand" href={routeHref('analysis')}>
           <PlumbBob />
           Prumo
-        </span>
+        </a>
+        <nav className="header-nav" aria-label="Ferramentas">
+          {PAGES.map(({ page, label }) => (
+            <a
+              key={page}
+              // As abas de alertas mantêm o ecossistema escolhido ao trocar de uma para a outra.
+              href={routeHref(page, page === 'analysis' ? undefined : route.ecosystem)}
+              className="header-link"
+              aria-current={route.page === page ? 'page' : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
         <div className="header-content">{children}</div>
         <ThemeToggle />
       </div>

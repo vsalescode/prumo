@@ -1,0 +1,37 @@
+{
+  "info": {
+    "name": "pymilvus"
+  },
+  "releases": {
+    "0.1.0": [
+      {
+        "upload_time_iso_8601": "2019-06-16T07:50:40.087675Z",
+        "yanked": false
+      }
+    ],
+    "0.1.1": [
+      {
+        "upload_time_iso_8601": "2019-06-18T06:37:22.570986Z",
+        "yanked": false
+      }
+    ],
+    "0.1.10": [
+      {
+        "upload_time_iso_8601": "2019-06-26T10:52:46.916668Z",
+        "yanked": false
+      }
+    ],
+    "0.1.11": [
+      {
+        "upload_time_iso_8601": "2019-06-28T09:34:54.943252Z",
+        "yanked": false
+      }
+    ],
+    "0.1.12": [
+      {
+        "upload_time_iso_8601": "2019-06-28T11:49:59.166137Z",
+        "yanked": false
+      }
+    ]
+  }
+}

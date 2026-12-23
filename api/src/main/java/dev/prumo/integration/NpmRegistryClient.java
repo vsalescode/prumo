@@ -11,7 +11,7 @@ import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.JsonNode;
 
-/** Versão mais recente ({@code latest}) de um pacote no npm registry. */
+/** Versão mais recente ({@code latest}) e histórico de um pacote no npm registry. */
 @Component
 public class NpmRegistryClient {
 
@@ -50,5 +50,21 @@ public class NpmRegistryClient {
                 return Optional.empty();
             }
         });
+    }
+
+    /**
+     * Primeira publicação e número de versões, pelo campo {@code time} do documento do pacote. O campo guarda
+     * também as versões já despublicadas, então o histórico continua lá depois que o npm tira o malware do ar.
+     * O documento é lido em streaming (ver {@link HistoryReader}).
+     *
+     * @return vazio se o pacote não existe
+     */
+    @Cacheable(cacheNames = CacheNames.NPM_HISTORY, key = "#packageName")
+    public Optional<PackageHistory> history(String packageName) {
+        if (packageName == null || !PACKAGE_NAME.matcher(packageName).matches()) {
+            return Optional.empty();
+        }
+        URI uri = URI.create(baseUrl + "/" + packageName.replace("/", "%2F"));
+        return caller.call(ExternalService.NPM_HISTORY, () -> JsonStream.get(rest, uri, HistoryReader::npm));
     }
 }
