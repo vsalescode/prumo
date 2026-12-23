@@ -53,7 +53,23 @@ interface OptionRules {
   packageValue: ReadonlySet<string>
   /** Opções cujo valor é mais um pacote a instalar, como `uvx --with rich ruff`. */
   extraPackage?: ReadonlySet<string>
+  /** Programas que o npx e o uvx rodam com nome diferente do pacote que os traz. */
+  binaries: ReadonlyMap<string, string>
 }
+
+/**
+ * Num projeto, `npx tsc` roda o tsc do typescript instalado, e o tutorial conta com isso. Consultar o pacote `tsc`, que é
+ * outro, daria o veredito de um pacote que ninguém quis instalar.
+ */
+const JS_BINARIES: ReadonlyMap<string, string> = new Map([
+  ['tsc', 'typescript'], ['tsserver', 'typescript'], ['ng', '@angular/cli'], ['vue', '@vue/cli'], ['nest', '@nestjs/cli'],
+  ['cap', '@capacitor/cli'], ['ncu', 'npm-check-updates'], ['sls', 'serverless'], ['firebase', 'firebase-tools'],
+  ['netlify', 'netlify-cli'], ['sequelize', 'sequelize-cli'], ['eas', 'eas-cli'],
+])
+const PYTHON_BINARIES: ReadonlyMap<string, string> = new Map([
+  ['http', 'httpie'], ['https', 'httpie'], ['django-admin', 'django'], ['pip-compile', 'pip-tools'],
+  ['pip-sync', 'pip-tools'],
+])
 
 // Cada ferramenta tem as suas: o -f do npm é --force, e o do pip é --find-links; o -w do npm leva o workspace, e o do
 // pnpm não leva nada.
@@ -64,16 +80,19 @@ const NPM_OPTIONS: OptionRules = {
     '--proxy', '--https-proxy', '--cafile', '--save-prefix', '--location', '--script-shell',
   ]),
   packageValue: new Set(['-p', '--package']),
+  binaries: JS_BINARIES,
 }
 const PNPM_OPTIONS: OptionRules = {
   withValue: new Set([
     '--registry', '--filter', '-F', '-C', '--dir', '--loglevel', '--reporter', '--store-dir', '--virtual-store-dir',
   ]),
   packageValue: new Set(['--package']),
+  binaries: JS_BINARIES,
 }
 const YARN_AND_BUN_OPTIONS: OptionRules = {
   withValue: new Set(['--registry', '--cwd', '--network-timeout', '--modules-folder', '--cache-folder', '--backend']),
   packageValue: new Set(['-p', '--package']),
+  binaries: JS_BINARIES,
 }
 const PYTHON_OPTIONS: OptionRules = {
   withValue: new Set([
@@ -87,6 +106,7 @@ const PYTHON_OPTIONS: OptionRules = {
   ]),
   packageValue: new Set(['--from', '--spec']),
   extraPackage: new Set(['--with']),
+  binaries: PYTHON_BINARIES,
 }
 
 function optionsOf(tool: string): OptionRules {
@@ -551,8 +571,11 @@ function packageArguments(words: string[], args: PackageArguments, options: Opti
       if (inlineValue === undefined) i++
     } else if (!word.startsWith('-')) {
       if (args === 'first' && packageOption) break
+      if (args === 'first') {
+        result.push(options.binaries.get(word.toLowerCase()) ?? word)
+        break
+      }
       result.push(word)
-      if (args === 'first') break
     }
   }
   return result

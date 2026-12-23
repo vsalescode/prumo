@@ -40,6 +40,12 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['create-react-app', 'degit', 'typescript', 'cowsay'], ignored: [] })
   })
 
+  it('consulta o pacote que traz o programa que o npx roda, e não um pacote de mesmo nome', () => {
+    expect(parseNames('npx tsc --init\nnpx ng new app\npnpm dlx ncu -u\nnpx vite', 'NPM').names)
+      .toEqual(['typescript', '@angular/cli', 'npm-check-updates', 'vite'])
+    expect(parseNames('uvx http GET example.com\npipx run pip-compile', 'PYPI').names).toEqual(['httpie', 'pip-tools'])
+  })
+
   it('lê o pacote com nome de ferramenta logo depois do verbo', () => {
     expect(parseNames('npm install -g yarn pnpm\nsudo npm i npm@latest', 'NPM').names).toEqual(['yarn', 'pnpm', 'npm'])
   })
