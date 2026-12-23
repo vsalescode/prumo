@@ -11,7 +11,7 @@ public record RiskSignal(Kind kind, String detail) {
     public enum Kind {
         /** Registro de malware que vale para o pacote, ou para a versão que se instala hoje. Detalhe: os IDs. */
         MALWARE,
-        /** Malware só em versões específicas de um pacote estabelecido, como num sequestro. Detalhe: as versões. */
+        /** Malware só em versões específicas de um pacote estabelecido, como num sequestro. Detalhe: as versões, ou o ID do registro quando ele só traz faixas. */
         COMPROMISED_VERSIONS,
         /** O npm trocou o pacote pelo marcador {@code 0.0.1-security}. */
         REMOVED_BY_NPM,

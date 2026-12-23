@@ -96,8 +96,8 @@ public class RiskAssessor {
     }
 
     /**
-     * Malware em versões específicas só fica restrito a elas num pacote com uso comprovado e quando a versão de hoje
-     * está limpa, como o {@code pymilvus} 3.0.6. Num pacote novo, como o {@code termtint}, a lista costuma ser todas as
+     * Malware em versões específicas só fica restrito a elas num pacote com uso comprovado, quando a versão de hoje está
+     * limpa e nenhuma faixa do registro ficou sem fim, como o {@code pymilvus} 3.0.6. Num pacote novo, como o {@code termtint}, a lista costuma ser todas as
      * versões que ele tem.
      */
     private static void addMalware(RegistryFacts facts, List<MalwareReport> malware, boolean unproven,
@@ -105,12 +105,13 @@ public class RiskAssessor {
         Set<String> malwareIds = new LinkedHashSet<>();
         Set<String> compromised = new LinkedHashSet<>();
         for (MalwareReport report : malware) {
-            boolean wholePackage = report.allVersions() || unproven || facts.latestVersion() == null
+            boolean wholePackage = report.openEnded() || unproven || facts.latestVersion() == null
                     || report.versions().contains(facts.latestVersion());
             if (wholePackage) {
                 malwareIds.add(report.id());
             } else {
-                compromised.addAll(report.versions());
+                // Registro só com faixas fechadas não enumera as versões: o ID é o que dá para mostrar.
+                compromised.addAll(report.versions().isEmpty() ? List.of(report.id()) : report.versions());
             }
         }
         if (!malwareIds.isEmpty()) {

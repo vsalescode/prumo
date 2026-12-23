@@ -106,6 +106,23 @@ class RiskAssessorTest {
     }
 
     @Test
+    void openRangeCondemnsAnEstablishedPackageEvenWhenItStartsLater() {
+        // Faixa a partir da 2.0.0 sem fim: a versão de hoje e as próximas estão dentro.
+        MalwareReport open = new MalwareReport("MAL-3", null, false, true, List.of());
+
+        assertThat(ASSESSOR.assess(CheckEcosystem.NPM, "chalk", npm("5.4.1", YEARS_AGO, 300_000_000L),
+                List.of(open))).containsExactly(new RiskSignal(Kind.MALWARE, "MAL-3"));
+    }
+
+    @Test
+    void closedRangeWithoutVersionListIsNotDropped() {
+        MalwareReport ranged = new MalwareReport("GHSA-x", null, false, false, List.of());
+
+        assertThat(ASSESSOR.assess(CheckEcosystem.NPM, "chalk", npm("5.4.1", YEARS_AGO, 300_000_000L),
+                List.of(ranged))).containsExactly(new RiskSignal(Kind.COMPROMISED_VERSIONS, "GHSA-x"));
+    }
+
+    @Test
     void malwareInSomeVersionsOfANewPackageCondemnsThePackage() {
         // O termtint lista as três versões que tinha, e o npm já o trocou pelo marcador.
         MalwareReport termtint = new MalwareReport("MAL-2026-22296", null, false, false, List.of("1.0.1", "1.0.2", "1.0.0"));
