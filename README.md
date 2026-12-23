@@ -190,7 +190,7 @@ As métricas só ficam expostas no teste de carga. Em produção, o actuator exp
 
 ### Limites conhecidos
 
-- O cache das análises guarda até 5.000 respostas por serviço durante 6 horas. O `maven-versions` é a exceção: como guarda a lista inteira de versões de cada artefato, e um artefato pode passar de 1.900 versões, o limite dele é de 300 mil versões no total, uns 17 MB de heap.
+- O cache das análises guarda até 5.000 respostas por serviço durante 6 horas. O `maven-versions` é a exceção: como guarda a lista inteira de versões de cada artefato, e um artefato pode passar de 1.900 versões, o limite dele é de 20 MB de heap estimado, contando a lista, a chave e o próprio nó do cache. Coordenadas inventadas também entram nessa conta.
 - O cache e o limite por IP ficam na memória de cada instância. Com mais de uma instância, os dois precisariam ir para um lugar compartilhado, como um Redis.
 - A primeira análise de um manifesto depende da resposta dos serviços externos, por isso leva segundos e não milissegundos. Se um deles cair, o relatório sai parcial ([ADR 0004](docs/adr/0004-relatorio-parcial-quando-um-servico-falha.md)).
 - Dependências com versão herdada do parent ou de um BOM ficam sem nota ([ADR 0002](docs/adr/0002-pom-lido-sem-baixar-parent-nem-bom.md)).
