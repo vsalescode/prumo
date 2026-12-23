@@ -42,9 +42,11 @@ class LookalikeDetectorTest {
     }
 
     @Test
-    void falseAlarmsStayRareAmongLegitimatePackages() {
+    void falseAlarmRateAgainstASmallerListStaysUnderTheLimit() {
         // O detector monta com a parte de cima de cada lista e julga a parte de baixo, que são pacotes legítimos e
         // muito usados. Cada acusação ali é alarme falso. A amostra pega um nome a cada cinco, para o teste ser rápido.
+        // Em produção o detector compara com a lista inteira, que tem mais vizinhos: a taxa real tende a ser um pouco
+        // maior que a medida aqui. Por isso a acusação é um aviso, não um veredito.
         assertThat(falseAlarmRate(CheckEcosystem.NPM, 10_000)).isLessThan(0.02);
         assertThat(falseAlarmRate(CheckEcosystem.PYPI, 7_500)).isLessThan(0.04);
     }
