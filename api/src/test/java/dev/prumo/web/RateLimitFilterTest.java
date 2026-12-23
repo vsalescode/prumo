@@ -106,8 +106,10 @@ class RateLimitFilterTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.title").value("Muitas verificações seguidas"))
                 .andExpect(jsonPath("$.detail").value(startsWith("Limite de 2 verificações a cada minuto.")));
-        mvc.perform(analysisFrom("10.0.0.6")).andExpect(status().isOk());
         mvc.perform(checkFrom("10.0.0.6")).andExpect(status().isOk());
+        mvc.perform(checkFrom("10.0.0.6")).andExpect(status().isOk());
+        mvc.perform(checkFrom("10.0.0.6")).andExpect(status().isTooManyRequests());
+        mvc.perform(analysisFrom("10.0.0.6")).andExpect(status().isOk());
     }
 
     @Test
