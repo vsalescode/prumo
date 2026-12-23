@@ -21,7 +21,8 @@ final class MavenVersionsWeigher implements Weigher<Object, Object> {
     public int weigh(Object key, Object value) {
         long bytes = ENTRY + (key instanceof String coordinate ? string(coordinate) : 16);
         if (value instanceof List<?> versions) {
-            bytes += 16 + align(16 + 4L * versions.size());
+            // O objeto da lista do List.copyOf (24 bytes) e o array de referências.
+            bytes += 24 + align(16 + 4L * versions.size());
             for (Object version : versions) {
                 bytes += version instanceof String text ? string(text) : 16;
             }

@@ -61,7 +61,7 @@ class PrumoApiApplicationTests {
     }
 
     @Test
-    void mavenVersionsIsLimitedByVersionsAndTheOtherCachesByEntries() {
+    void mavenVersionsIsLimitedByHeapAndTheOtherCachesByEntries() {
         assertThat(eviction(CacheNames.MAVEN_VERSIONS).isWeighted()).isTrue();
         assertThat(eviction(CacheNames.MAVEN_VERSIONS).getMaximum()).isEqualTo(20L * 1024 * 1024);
         assertThat(eviction(CacheNames.NPM_LATEST).isWeighted()).isFalse();
