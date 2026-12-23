@@ -44,6 +44,17 @@ describe('parseNames no npm', () => {
     expect(parseNames('npm install -g yarn pnpm\nsudo npm i npm@latest', 'NPM').names).toEqual(['yarn', 'pnpm', 'npm'])
   })
 
+  it('pula o valor só das opções que levam valor naquela ferramenta', () => {
+    const text = [
+      'npm i -f lodash',
+      'npm i -w packages/web --registry https://r.example.com axios',
+      'pnpm add -w -D zod --filter web',
+      'npx --package=typescript tsc',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['lodash', 'axios', 'zod', 'typescript'], ignored: [] })
+  })
+
   it('separa os comandos encadeados na mesma linha', () => {
     const text = 'npm i express && npm i -D vitest || yarn add zod; pnpm add hono | npm i ms'
 
@@ -138,6 +149,17 @@ describe('parseNames no PyPI', () => {
       names: ['uv', 'poetry', 'pip', 'fastapi', 'ruff', 'black'],
       ignored: [],
     })
+  })
+
+  it('pula o valor das opções do pip, do uv e do poetry', () => {
+    const text = [
+      'pip install -f ./wheels -i https://pypi.example.com/simple httpx',
+      'poetry add --group dev pytest',
+      'uv add --optional web -p 3.12 starlette',
+      'uvx --from httpie http GET example.com',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({ names: ['httpx', 'pytest', 'starlette', 'httpie'], ignored: [] })
   })
 
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {

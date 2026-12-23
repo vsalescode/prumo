@@ -46,11 +46,44 @@ const COMMAND_STARTS = new Set([
   'brew', 'apt', 'apt-get', 'sh', 'bash', 'code', 'cat', 'touch', 'rm', 'cp', 'mv', 'ls', 'nvm', 'corepack',
 ])
 
-/** Opções que levam um valor em seguida, como `-r requirements.txt`: o valor também não é nome. */
-const OPTIONS_WITH_VALUE = new Set([
-  '-r', '--requirement', '-c', '--constraint', '-e', '--editable', '-i', '--index-url', '--extra-index-url',
-  '-f', '--find-links', '-t', '--target', '--prefix', '--registry', '--tag',
-])
+/** As opções de uma ferramenta que mudam o que vem depois delas. */
+interface OptionRules {
+  /** Opções que levam um valor em seguida, como `-r requirements.txt`: o valor não é nome. */
+  withValue: ReadonlySet<string>
+  /** Opções cujo valor é o pacote que o comando roda, como `npx -p typescript tsc` ou `uvx --from httpie http`. */
+  packageValue: ReadonlySet<string>
+}
+
+// Cada ferramenta tem as suas: o -f do npm é --force, e o do pip é --find-links; o -w do npm leva o workspace, e o do
+// pnpm não leva nada.
+const NPM_OPTIONS: OptionRules = {
+  withValue: new Set(['--registry', '--tag', '-w', '--workspace', '--prefix', '--cache']),
+  packageValue: new Set(['-p', '--package']),
+}
+const PNPM_OPTIONS: OptionRules = {
+  withValue: new Set(['--registry', '--filter', '-F', '-C', '--dir']),
+  packageValue: new Set(['--package']),
+}
+const YARN_AND_BUN_OPTIONS: OptionRules = {
+  withValue: new Set(['--registry', '--cwd']),
+  packageValue: new Set(['-p', '--package']),
+}
+const PYTHON_OPTIONS: OptionRules = {
+  withValue: new Set([
+    '-r', '--requirement', '-c', '--constraint', '-e', '--editable', '-i', '--index-url', '--extra-index-url', '--index',
+    '-f', '--find-links', '-t', '--target', '--prefix', '--root', '--trusted-host', '--cache-dir', '--no-binary',
+    '--only-binary', '-p', '--python', '--python-version', '--platform', '-G', '--group', '-E', '--extras', '--extra',
+    '--optional', '--source', '--rev', '--tag', '--branch',
+  ]),
+  packageValue: new Set(['--from', '--spec']),
+}
+
+function optionsOf(tool: string): OptionRules {
+  if (tool === 'npm' || tool === 'npx') return NPM_OPTIONS
+  if (tool === 'pnpm') return PNPM_OPTIONS
+  if (tool === 'yarn' || tool === 'bun' || tool === 'bunx') return YARN_AND_BUN_OPTIONS
+  return PYTHON_OPTIONS
+}
 
 /** Chaves de um package.json que não são dependências. */
 const PACKAGE_JSON_KEYS = new Set([
@@ -138,7 +171,8 @@ function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
   const words = content.split(/[\s,]+/).map(unquote).filter((word) => word !== '')
   // Uma palavra sozinha é item de lista, mesmo que seja `yarn` ou `node`, que também são pacotes.
   if (words.length > 1 && COMMAND_STARTS.has(words[0].toLowerCase())) return installArguments(words)
-  return packageArguments(words, 'all')
+  // Fora de comando, as opções são as do arquivo do ecossistema: o requirements.txt aceita `-r outros.txt`.
+  return packageArguments(words, 'all', ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS)
 }
 
 /** Os pacotes de um comando de instalação, ou nenhum, se o comando não instala. */
@@ -149,26 +183,25 @@ function installArguments(words: string[]): string[] {
     const prefixWords = prefix.split(' ')
     if (prefixWords.every((word, i) => lower[i] === word)) {
       // O verbo fecha o comando: em `pip install uv`, o uv é o pacote.
-      return packageArguments(command.slice(prefixWords.length), args)
+      return packageArguments(command.slice(prefixWords.length), args, optionsOf(lower[0]))
     }
   }
   return []
 }
 
-function packageArguments(words: string[], args: PackageArguments): string[] {
+function packageArguments(words: string[], args: PackageArguments, options: OptionRules): string[] {
   const result: string[] = []
   let packageOption = false
   for (let i = 0; i < words.length; i++) {
     const word = words[i]
-    if (args === 'first' && (word === '-p' || word === '--package')) {
-      // `npx -p typescript tsc`: o pacote vem na opção, e o argumento é o programa.
+    const [option, inlineValue] = splitOption(word)
+    if (args === 'first' && options.packageValue.has(option)) {
+      // O pacote veio na opção, e o argumento é o programa que ele instala.
       packageOption = true
-      if (i + 1 < words.length) result.push(words[++i])
-    } else if (args === 'first' && word.startsWith('--package=')) {
-      packageOption = true
-      result.push(word.slice('--package='.length))
-    } else if (OPTIONS_WITH_VALUE.has(word)) {
-      i++
+      const value = inlineValue ?? words[++i]
+      if (value !== undefined) result.push(value)
+    } else if (options.withValue.has(option)) {
+      if (inlineValue === undefined) i++
     } else if (!word.startsWith('-')) {
       if (args === 'first' && packageOption) break
       result.push(word)
@@ -176,6 +209,12 @@ function packageArguments(words: string[], args: PackageArguments): string[] {
     }
   }
   return result
+}
+
+/** `--package=x` vira `['--package', 'x']`; uma opção sem `=` ou uma palavra comum fica sem valor. */
+function splitOption(word: string): [string, string | undefined] {
+  const equals = word.indexOf('=')
+  return word.startsWith('--') && equals > 0 ? [word.slice(0, equals), word.slice(equals + 1)] : [word, undefined]
 }
 
 function unquote(word: string): string {
