@@ -40,6 +40,22 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['create-react-app', 'degit', 'typescript', 'cowsay'], ignored: [] })
   })
 
+  it('consulta o pacote create- que os comandos create e init rodam', () => {
+    const text = [
+      'npm create vite@latest meu-app -- --template react',
+      'npm init vite',
+      'npm init -y',
+      'yarn create react-app x',
+      'pnpm create @tanstack/start',
+      'bun create @scope',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({
+      names: ['create-vite', 'create-react-app', '@tanstack/create-start', '@scope/create'],
+      ignored: [],
+    })
+  })
+
   it('consulta o pacote que traz o programa que o npx roda, e não um pacote de mesmo nome', () => {
     expect(parseNames('npx tsc --init\nnpx ng new app\npnpm dlx ncu -u\nnpx vite', 'NPM').names)
       .toEqual(['typescript', '@angular/cli', 'npm-check-updates', 'vite'])

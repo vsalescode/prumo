@@ -19,13 +19,16 @@ const PYPI_NAME = /^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/
 
 /**
  * Depois do verbo, os argumentos são todos pacotes (`npm install a b`), ou só o primeiro é, e o resto vai para o
- * programa que ele roda (`npx create-vite meu-app`).
+ * programa que ele roda (`npx create-vite meu-app`). No `create`, o primeiro é o nome curto do pacote: `npm create vite`
+ * roda o `create-vite`.
  */
-type PackageArguments = 'all' | 'first'
+type PackageArguments = 'all' | 'first' | 'create'
 
 /** Os comandos que instalam ou rodam um pacote do registro, pelas palavras que os abrem. */
 const INSTALL_COMMANDS: ReadonlyArray<readonly [string, PackageArguments]> = [
   ['npm install', 'all'], ['npm i', 'all'], ['npm add', 'all'], ['npm exec', 'first'], ['npx', 'first'],
+  ['npm create', 'create'], ['npm init', 'create'], ['yarn create', 'create'], ['pnpm create', 'create'],
+  ['bun create', 'create'],
   ['pnpm add', 'all'], ['pnpm install', 'all'], ['pnpm i', 'all'], ['pnpm dlx', 'first'],
   ['yarn add', 'all'], ['yarn global add', 'all'], ['yarn dlx', 'first'],
   ['bun add', 'all'], ['bun install', 'all'], ['bun i', 'all'], ['bun x', 'first'], ['bunx', 'first'],
@@ -667,6 +670,10 @@ function packageArguments(words: string[], args: PackageArguments, options: Opti
       if (inlineValue === undefined) i++
     } else if (!word.startsWith('-')) {
       if (args === 'first' && packageOption) break
+      if (args === 'create') {
+        result.push(createPackage(word))
+        break
+      }
       if (args === 'first') {
         result.push(options.binaries.get(word.toLowerCase()) ?? word)
         break
@@ -675,6 +682,15 @@ function packageArguments(words: string[], args: PackageArguments, options: Opti
     }
   }
   return result
+}
+
+/** O pacote que `npm create <nome>` roda: `vite@latest` é `create-vite`; `@scope` é `@scope/create`. */
+function createPackage(initializer: string): string {
+  const versionAt = initializer.indexOf('@', 1)
+  const name = versionAt === -1 ? initializer : initializer.slice(0, versionAt)
+  if (!name.startsWith('@')) return `create-${name}`
+  const slash = name.indexOf('/')
+  return slash === -1 ? `${name}/create` : `${name.slice(0, slash)}/create-${name.slice(slash + 1)}`
 }
 
 /** `--package=x` vira `['--package', 'x']`; uma opção sem `=` ou uma palavra comum fica sem valor. */
