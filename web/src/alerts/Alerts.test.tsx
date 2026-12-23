@@ -99,6 +99,10 @@ describe('abas de alertas', () => {
     expect(screen.getByText(/executes on import/)).toHaveAttribute('lang', 'en')
     expect(screen.getByRole('radio', { name: 'PyPI' })).toBeChecked()
     expect(screen.getByRole('link', { name: 'Pacotes maliciosos' })).toHaveAttribute('aria-current', 'page')
+    // A aba diz que cobre só os alertas mais recentes, e desde quando.
+    expect(screen.getByText(/A lista traz só os \d+ alertas mais recentes do PyPI, publicados desde \d+ de dezembro\./)).toHaveTextContent(
+      'pode ter alertas mais antigos',
+    )
 
     const group = screen.getByText('Criados para atacar', { selector: 'summary' }).closest('details')!
     expect(group).not.toHaveAttribute('open')

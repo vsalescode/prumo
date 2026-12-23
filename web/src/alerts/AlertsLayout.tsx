@@ -5,7 +5,7 @@ import type { AlertEcosystem } from '../api/types'
 import { Header } from '../layout/Header'
 import { LoadError, Skeleton } from '../layout/PageStates'
 import { routeHref, type Page } from '../layout/route'
-import { ALERT_ECOSYSTEM_LABEL, formatTime } from './format'
+import { ALERT_ECOSYSTEM_LABEL, formatDay, formatTime } from './format'
 
 const ECOSYSTEMS: AlertEcosystem[] = ['NPM', 'MAVEN', 'PYPI']
 
@@ -14,11 +14,20 @@ interface Props {
   title: string
   lede: ReactNode
   ecosystem: AlertEcosystem
-  state: { status: 'loading' } | { status: 'error'; error: ApiError } | { status: 'ready'; updatedAt: string; warnings: string[] }
+  state:
+    | { status: 'loading' }
+    | { status: 'error'; error: ApiError }
+    | { status: 'ready'; updatedAt: string; warnings: string[]; coverage: Coverage }
   onRetry: () => void
   /** Frase a mais no rodapé, sobre o que o Prumo acrescenta aos dados públicos. */
   sourceNote?: ReactNode
   children?: ReactNode
+}
+
+/** Quantos alertas a aba tem e desde quando: a lista é só a dos mais recentes, não o histórico inteiro. */
+export interface Coverage {
+  count: number
+  since: string | null
 }
 
 /** Moldura das abas de alertas: título, escolha do ecossistema, hora da atualização e os estados de carga. */
@@ -58,6 +67,13 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
           )}
         </div>
 
+        {state.status === 'ready' && state.coverage.count > 0 && (
+          <p className="alerts-coverage">
+            {coverageText(state.coverage, ALERT_ECOSYSTEM_LABEL[ecosystem])} Um pacote que não aparece aqui pode ter
+            alertas mais antigos.
+          </p>
+        )}
+
         {state.status === 'ready' && state.warnings.length > 0 && (
           <div className="alert alert-warning" role="status">
             <TriangleAlert size={18} className="alert-icon" aria-hidden="true" />
@@ -93,4 +109,10 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
       </main>
     </>
   )
+}
+
+function coverageText({ count, since }: Coverage, ecosystemLabel: string): string {
+  const what = count === 1 ? `o alerta mais recente do ${ecosystemLabel}` : `os ${count} alertas mais recentes do ${ecosystemLabel}`
+  if (since === null) return `A lista traz só ${what}.`
+  return count === 1 ? `A lista traz só ${what}, publicado em ${formatDay(since)}.` : `A lista traz só ${what}, publicados desde ${formatDay(since)}.`
 }

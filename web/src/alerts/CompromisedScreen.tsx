@@ -2,7 +2,7 @@ import { ChevronRight, OctagonAlert } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { AlertEcosystem, CompromisedPackage } from '../api/types'
 import { AlertsLayout } from './AlertsLayout'
-import { ALERT_ECOSYSTEM_LABEL, formatPublished, formatRanges, historyNote } from './format'
+import { ALERT_ECOSYSTEM_LABEL, formatPublished, formatRanges, historyNote, oldestPublished } from './format'
 import { SourceLink } from './SourceLink'
 import { useAlerts } from './useAlerts'
 
@@ -27,7 +27,16 @@ export function CompromisedScreen({ ecosystem }: { ecosystem: AlertEcosystem }) 
         </>
       }
       ecosystem={ecosystem}
-      state={alerts.status === 'ready' ? { status: 'ready', updatedAt: alerts.report.updatedAt, warnings: alerts.report.warnings } : alerts}
+      state={
+        alerts.status === 'ready'
+          ? {
+              status: 'ready',
+              updatedAt: alerts.report.updatedAt,
+              warnings: alerts.report.warnings,
+              coverage: { count: alerts.report.packages.length, since: oldestPublished(alerts.report.packages) },
+            }
+          : alerts
+      }
       onRetry={alerts.retry}
       sourceNote="A separação entre versão sequestrada e pacote criado para atacar é do Prumo, feita a partir do histórico do pacote no registro, e pode errar."
     >
