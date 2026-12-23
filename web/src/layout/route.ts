@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { AlertEcosystem } from '../api/types'
 
-export type Page = 'analysis' | 'compromised' | 'vulnerabilities'
+export type Page = 'analysis' | 'before-install' | 'compromised' | 'vulnerabilities'
+
+/** Páginas que mostram um ecossistema por vez e guardam a escolha na URL. */
+export const ECOSYSTEM_PAGES: Page[] = ['compromised', 'vulnerabilities']
 
 export interface Route {
   page: Page
@@ -11,6 +14,7 @@ export interface Route {
 /** Caminho de cada página no hash da URL, para o link abrir na aba certa e o voltar do navegador funcionar. */
 export const PAGE_PATH: Record<Page, string> = {
   analysis: '#/',
+  'before-install': '#/antes-de-instalar',
   compromised: '#/comprometidos',
   vulnerabilities: '#/vulnerabilidades',
 }
@@ -26,7 +30,7 @@ export function parseRoute(hash: string): Route {
 }
 
 export function routeHref(page: Page, ecosystem?: AlertEcosystem): string {
-  if (page === 'analysis' || !ecosystem) return PAGE_PATH[page]
+  if (!ECOSYSTEM_PAGES.includes(page) || !ecosystem) return PAGE_PATH[page]
   return `${PAGE_PATH[page]}?ecossistema=${ECOSYSTEM_PARAM[ecosystem]}`
 }
 

@@ -1,4 +1,4 @@
-import type { AlertEcosystem, AlertKind, AlertReports, AnalysisReport, Ecosystem } from './types'
+import type { AlertEcosystem, AlertKind, AlertReports, AnalysisReport, CurrentReleases, Ecosystem } from './types'
 
 // Em desenvolvimento fica vazio e o Vite repassa /api para a API local (vite.config.ts).
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -41,10 +41,20 @@ export async function analyze(type: Ecosystem, content: string, signal?: AbortSi
 }
 
 /** Uma aba de alertas. A API serve uma cópia em memória, atualizada a cada 15 minutos. */
-export async function getAlerts<K extends AlertKind>(kind: K, ecosystem: AlertEcosystem, signal?: AbortSignal): Promise<AlertReports[K]> {
+export function getAlerts<K extends AlertKind>(kind: K, ecosystem: AlertEcosystem, signal?: AbortSignal): Promise<AlertReports[K]> {
+  return getSnapshot<AlertReports[K]>(`/api/v1/alerts/${kind}?ecosystem=${ecosystem}`, 'Alertas indisponíveis', signal)
+}
+
+/** O painel "Qual versão eu instalo?". Também é uma cópia em memória, montada de hora em hora. */
+export function getReleases(signal?: AbortSignal): Promise<CurrentReleases> {
+  return getSnapshot<CurrentReleases>('/api/v1/releases', 'Versões indisponíveis', signal)
+}
+
+/** Lê uma cópia que a API guarda em memória. O 503 quer dizer que ela ainda não foi montada. */
+async function getSnapshot<T>(path: string, unavailableTitle: string, signal?: AbortSignal): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${BASE_URL}/api/v1/alerts/${kind}?ecosystem=${ecosystem}`, {
+    response = await fetch(`${BASE_URL}${path}`, {
       headers: { Accept: 'application/json, application/problem+json' },
       signal,
     })
@@ -53,10 +63,10 @@ export async function getAlerts<K extends AlertKind>(kind: K, ecosystem: AlertEc
     throw new ApiError('network', 'Sem conexão com a API', 'Não foi possível falar com o servidor. Confira a sua conexão e tente de novo.')
   }
 
-  if (response.ok) return (await response.json()) as AlertReports[K]
+  if (response.ok) return (await response.json()) as T
   if (response.status === 503) {
     const problem = await readProblem(response)
-    throw new ApiError('unavailable', problem.title ?? 'Alertas indisponíveis', problem.detail ?? 'Tente de novo em alguns segundos.')
+    throw new ApiError('unavailable', problem.title ?? unavailableTitle, problem.detail ?? 'Tente de novo em alguns segundos.')
   }
   throw await toApiError(response)
 }

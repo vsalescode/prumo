@@ -48,22 +48,35 @@ public class EndOfLifeClient {
         });
     }
 
-    static List<ReleaseCycle> parse(JsonNode cycles) {
+    /** Lê a resposta de {@code /api/{produto}.json}: um ciclo por item, do mais novo para o mais antigo. */
+    public static List<ReleaseCycle> parse(JsonNode cycles) {
         List<ReleaseCycle> result = new ArrayList<>();
         for (JsonNode node : cycles) {
             JsonNode cycle = node.get("cycle");
             if (cycle == null || cycle.isNull()) {
                 continue;
             }
-            // "eol" é uma data ("2025-06-30") ou um booleano (true = já acabou, false = sem data prevista).
+            // "eol" e "lts" são uma data ou um booleano. No eol, true = já acabou e false = sem data prevista;
+            // no lts, true = é LTS e uma data = vira LTS naquele dia. O support (fim do suporte ativo) também.
             JsonNode eol = node.path("eol");
-            boolean flag = eol.isBoolean() && eol.asBoolean();
-            LocalDate date = eol.isString() ? date(eol.asString()) : null;
-            JsonNode latest = node.get("latest");
-            result.add(new ReleaseCycle(cycle.asString(), flag, date,
-                    latest == null || latest.isNull() ? null : latest.asString()));
+            JsonNode lts = node.path("lts");
+            result.add(new ReleaseCycle(cycle.asString(),
+                    eol.isBoolean() && eol.asBoolean(), dateOf(eol),
+                    text(node.get("latest")),
+                    dateOf(node.path("releaseDate")),
+                    lts.isBoolean() && lts.asBoolean(), dateOf(lts),
+                    dateOf(node.path("latestReleaseDate")),
+                    dateOf(node.path("support"))));
         }
         return List.copyOf(result);
+    }
+
+    private static String text(JsonNode node) {
+        return node == null || node.isNull() ? null : node.asString();
+    }
+
+    private static LocalDate dateOf(JsonNode node) {
+        return node.isString() ? date(node.asString()) : null;
     }
 
     private static LocalDate date(String text) {

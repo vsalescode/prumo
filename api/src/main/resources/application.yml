@@ -101,6 +101,12 @@ prumo:
     refresh-interval: 15m
     max-concurrent-lookups: 4
 
+  releases:
+    # O painel "Qual versão eu instalo?" é montado só por esta atualização agendada; a requisição lê a cópia em memória.
+    # Os ciclos passam pelo cache do endoflife.date (6h), então a maioria das atualizações nem sai para a internet.
+    refresh-enabled: ${RELEASES_REFRESH_ENABLED:true}
+    refresh-interval: 1h
+
   integrations:
     maven-central-url: https://repo1.maven.org/maven2
     npm-registry-url: https://registry.npmjs.org

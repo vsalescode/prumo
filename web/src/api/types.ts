@@ -119,3 +119,35 @@ export interface AlertReports {
   compromised: CompromisedReport
   vulnerabilities: VulnerabilitiesReport
 }
+
+export type ProductCategory = 'LANGUAGE' | 'FRAMEWORK' | 'DATABASE'
+
+export interface ReleaseCycleInfo {
+  cycle: string
+  latest: string | null
+  latestReleaseDate: string | null
+  releaseDate: string | null
+  lts: boolean
+  /** Fim do suporte; null quando não há data prevista. */
+  eolDate: string | null
+}
+
+export interface ProductReleases {
+  product: string
+  name: string
+  category: ProductCategory
+  usesLts: boolean
+  recommended: ReleaseCycleInfo
+  /** O ciclo mais novo, quando não é o recomendado. */
+  newest: ReleaseCycleInfo | null
+  /** O ciclo mais antigo que ainda tem suporte; null quando só o recomendado tem. */
+  oldestSupported: string | null
+  url: string
+}
+
+export interface CurrentReleases {
+  updatedAt: string
+  complete: boolean
+  warnings: string[]
+  products: ProductReleases[]
+}

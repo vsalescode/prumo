@@ -7,6 +7,8 @@ Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.jso
 
 Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Comprometidos**, com os pacotes maliciosos e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
 
+Para quem está começando, a aba **Antes de instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
+
 Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
@@ -21,6 +23,8 @@ Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger
 ![Aba Comprometidos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
 
 ![Aba Vulnerabilidades com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
+
+![Aba Antes de instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
 
 <img src="docs/img/celular.png" alt="Relatório no celular" width="320">
 
@@ -52,11 +56,15 @@ flowchart LR
   api --> alerts[(Abas de alertas<br/>em memória)]
   job[Atualização a cada 15 min] -.-> gh[GitHub Advisory Database]
   job -.-> alerts
+  web -- GET /api/v1/releases --> api
+  api --> releases[(Versões indicadas<br/>em memória)]
+  job2[Atualização a cada hora] -.-> eol
+  job2 -.-> releases
 ```
 
 O front é só HTML, CSS e JavaScript estáticos. A API lê o manifesto, consulta os quatro serviços em paralelo e guarda cada resposta num cache em memória por 6 horas, então duas análises com as mesmas dependências só vão aos serviços na primeira. Cada análise fica registrada no banco.
 
-As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)).
+As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)). A aba Antes de instalar faz o mesmo com os ciclos do endoflife.date, atualizados a cada hora ([ADR 0011](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)).
 
 ## Estrutura
 
@@ -114,6 +122,14 @@ curl "http://localhost:8080/api/v1/alerts/vulnerabilities?ecosystem=NPM"
 `ecosystem` aceita `NPM`, `MAVEN` e `PYPI`. Nos comprometidos, cada pacote vem com `kind`: `HIJACKED` para uma versão sequestrada de um pacote que já existia (no registro havia pelo menos 90 dias antes do alerta, com mais de 3 versões), `MALICIOUS` para um pacote criado para atacar e `UNVERIFIED` quando o registro não respondeu. Logo depois de a API subir, as abas respondem 503 com `Retry-After` até a primeira atualização terminar.
 
 A API do GitHub aceita 60 requisições por hora por IP sem token. As 6 chamadas a cada 15 minutos cabem nisso, mas, se o IP de saída for dividido com outros serviços, defina `GITHUB_TOKEN` com um token sem nenhuma permissão extra.
+
+### Versões
+
+```bash
+curl http://localhost:8080/api/v1/releases
+```
+
+Para cada produto vêm o ciclo indicado (`recommended`), com a última versão, se é LTS e a data de fim de suporte; o ciclo mais novo (`newest`), só quando é outro; e o ciclo mais antigo que ainda tem suporte (`oldestSupported`). Como nas abas de alertas, a rota responde 503 com `Retry-After` até a primeira atualização terminar.
 
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
 
@@ -192,5 +208,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [IP do cliente pelo cabeçalho da borda](docs/adr/0008-ip-do-cliente-pelo-cabecalho-da-borda.md)
 - [Abas de alertas pelo GitHub Advisory Database, em memória](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)
 - [Métricas da API só no teste de carga, com Prometheus e Grafana locais](docs/adr/0010-metricas-so-no-teste-de-carga.md)
+- [Versão indicada pelo endoflife.date, atualizada de hora em hora](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).

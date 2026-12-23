@@ -49,6 +49,24 @@ class EndOfLifeClientTest {
     }
 
     @Test
+    void readsReleaseDatesAndLtsGivenAsDateOrBoolean() {
+        server.expect(requestTo(TestIntegrations.EOL + "/api/nodejs.json")).andRespond(
+                withSuccess(Fixtures.read("external/eol-nodejs.json"), MediaType.APPLICATION_JSON));
+
+        List<ReleaseCycle> cycles = client.cycles("nodejs").orElseThrow();
+        ReleaseCycle node26 = cycles.getFirst();
+        ReleaseCycle node25 = cycles.get(1);
+
+        assertThat(node26.releaseDate()).isEqualTo(LocalDate.of(2026, 5, 5));
+        assertThat(node26.latestReleaseDate()).isEqualTo(LocalDate.of(2026, 12, 17));
+        assertThat(node26.isLts(LocalDate.of(2026, 9, 1))).isFalse();
+        assertThat(node26.isLts(LocalDate.of(2026, 10, 28))).isTrue();
+        assertThat(node26.hasLtsInfo()).isTrue();
+        assertThat(node25.isLts(LocalDate.of(2026, 12, 23))).isFalse();
+        assertThat(node25.hasLtsInfo()).isFalse();
+    }
+
+    @Test
     void longestCyclePrefixWins() {
         List<ReleaseCycle> cycles = List.of(
                 new ReleaseCycle("3", false, null, null),

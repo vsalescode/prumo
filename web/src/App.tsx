@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CompromisedScreen } from './alerts/CompromisedScreen'
 import { VulnerabilitiesScreen } from './alerts/VulnerabilitiesScreen'
+import { BeforeInstallScreen } from './releases/BeforeInstallScreen'
 import { analyze, ApiError } from './api/client'
 import type { AnalysisReport, Ecosystem } from './api/types'
 import { useRoute } from './layout/route'
@@ -58,6 +59,7 @@ export default function App() {
   }
 
   // O estado da análise fica aqui em cima, então ir a outra aba e voltar não perde o que foi colado.
+  if (route.page === 'before-install') return <BeforeInstallScreen />
   if (route.page === 'compromised') return <CompromisedScreen ecosystem={route.ecosystem} />
   if (route.page === 'vulnerabilities') return <VulnerabilitiesScreen ecosystem={route.ecosystem} />
 

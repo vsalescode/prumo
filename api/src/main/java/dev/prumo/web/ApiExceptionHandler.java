@@ -10,6 +10,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import dev.prumo.alert.AlertsUnavailableException;
 import dev.prumo.manifest.InvalidManifestException;
+import dev.prumo.release.ReleasesUnavailableException;
 
 /** Erros no formato RFC 9457 (application/problem+json). */
 @RestControllerAdvice
@@ -26,6 +27,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleAlertsUnavailable(AlertsUnavailableException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
         problem.setTitle("Alertas indisponíveis");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "30")
+                .body(problem);
+    }
+
+    @ExceptionHandler(ReleasesUnavailableException.class)
+    ResponseEntity<ProblemDetail> handleReleasesUnavailable(ReleasesUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Versões indisponíveis");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .header(HttpHeaders.RETRY_AFTER, "30")
                 .body(problem);

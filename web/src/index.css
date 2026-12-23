@@ -1168,6 +1168,67 @@ a {
   color: var(--fg);
 }
 
+/* Antes de instalar */
+
+.releases-group + .releases-group {
+  margin-top: 48px;
+}
+
+.releases-group-title {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.releases {
+  table-layout: fixed;
+}
+
+.releases thead th:nth-child(1) {
+  width: 26%;
+}
+
+.releases thead th:nth-child(2) {
+  width: 22%;
+}
+
+.releases thead th:nth-child(3),
+.releases thead th:nth-child(4) {
+  width: 16%;
+}
+
+.alerts-table .releases-name {
+  width: auto;
+  font-weight: 600;
+}
+
+.releases-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.releases-name a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.releases-install .mono {
+  font-weight: 600;
+}
+
+.releases-muted {
+  color: var(--fg-muted);
+}
+
+.releases-muted .mono {
+  color: var(--fg);
+}
+
+.releases .deps-scope {
+  margin-left: 8px;
+}
+
 /* Telas estreitas: a coluna da nota sobe e cada dependência vira um bloco. */
 
 @media (max-width: 960px) {
@@ -1284,9 +1345,15 @@ a {
     margin-top: 6px;
   }
 
+  /* No celular, "a mesma" e "só a indicada" só ocupam espaço: a linha mostra o que muda. */
+  .releases .releases-default {
+    display: none;
+  }
+
   .alerts-table td[data-label='Versões']::before,
   .alerts-table td[data-label='Publicado']::before,
-  .alerts-table td[data-label='Publicada']::before {
+  .alerts-table td[data-label='Publicada']::before,
+  .releases td[data-label]::before {
     content: attr(data-label) ' ';
     font-family: var(--font-sans);
     color: var(--fg-muted);

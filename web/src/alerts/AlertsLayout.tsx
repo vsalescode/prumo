@@ -1,15 +1,16 @@
-import { CircleAlert, RotateCcw, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ApiError } from '../api/client'
 import type { AlertEcosystem } from '../api/types'
 import { Header } from '../layout/Header'
+import { LoadError, Skeleton } from '../layout/PageStates'
 import { routeHref, type Page } from '../layout/route'
 import { ALERT_ECOSYSTEM_LABEL, formatTime } from './format'
 
 const ECOSYSTEMS: AlertEcosystem[] = ['NPM', 'MAVEN', 'PYPI']
 
 interface Props {
-  page: Exclude<Page, 'analysis'>
+  page: Exclude<Page, 'analysis' | 'before-install'>
   title: string
   lede: ReactNode
   ecosystem: AlertEcosystem
@@ -71,21 +72,9 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
           </div>
         )}
 
-        {state.status === 'loading' && <Skeleton />}
+        {state.status === 'loading' && <Skeleton label="Carregando os alertas" />}
 
-        {state.status === 'error' && (
-          <div className="alert" role="alert">
-            <CircleAlert size={18} className="alert-icon" aria-hidden="true" />
-            <div>
-              <p className="alert-title">{state.error.title}</p>
-              <p className="alert-body">{state.error.message}</p>
-            </div>
-            <button type="button" className="button button-secondary" onClick={onRetry}>
-              <RotateCcw size={15} aria-hidden="true" />
-              Tentar de novo
-            </button>
-          </div>
-        )}
+        {state.status === 'error' && <LoadError error={state.error} onRetry={onRetry} />}
 
         {state.status === 'ready' && children}
 
@@ -103,19 +92,5 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
         </footer>
       </main>
     </>
-  )
-}
-
-function Skeleton() {
-  return (
-    <div className="skeleton" aria-busy="true" aria-live="polite">
-      <span className="visually-hidden">Carregando os alertas</span>
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="skeleton-row" aria-hidden="true">
-          <span className="skeleton-bar" style={{ width: `${28 + ((i * 17) % 30)}%` }} />
-          <span className="skeleton-bar skeleton-bar-short" />
-        </div>
-      ))}
-    </div>
   )
 }
