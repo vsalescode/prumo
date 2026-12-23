@@ -1,8 +1,9 @@
 import { CircleAlert, LoaderCircle, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, type FormEvent } from 'react'
 import type { ApiError } from '../api/client'
 import type { Ecosystem } from '../api/types'
 import { Header } from '../layout/Header'
+import { useCountdown } from '../layout/useCountdown'
 import { FILE_NAME } from '../report/labels'
 import { detectEcosystem, EXAMPLES } from './examples'
 
@@ -157,20 +158,4 @@ export function PasteScreen(props: Props) {
       </main>
     </>
   )
-}
-
-/** Segundos restantes até poder analisar de novo depois de um 429; 0 quando não há espera. */
-function useCountdown(error: ApiError | null): number {
-  const [now, setNow] = useState(() => Date.now())
-  const seconds = error?.retryAfterSeconds ?? null
-
-  useEffect(() => {
-    if (seconds === null) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [error, seconds])
-
-  if (error === null || seconds === null) return 0
-  const remaining = Math.ceil((error.receivedAt + seconds * 1000 - now) / 1000)
-  return Math.min(seconds, Math.max(0, remaining))
 }
