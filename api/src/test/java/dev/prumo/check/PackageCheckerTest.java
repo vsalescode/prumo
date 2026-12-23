@@ -155,17 +155,23 @@ class PackageCheckerTest {
         PackageChecker limited = checker(50, 3, Duration.ofSeconds(10));
         AtomicInteger running = new AtomicInteger();
         AtomicInteger peak = new AtomicInteger();
+        // As duas consultas de cada nome dividem o mesmo limite, então as duas contam no pico.
         when(registry.facts(any(), anyString())).thenAnswer(invocation -> {
             peak.accumulateAndGet(running.incrementAndGet(), Math::max);
             Thread.sleep(20);
             running.decrementAndGet();
             return Optional.of(CHALK);
         });
-        when(osv.malware(anyString(), anyString())).thenReturn(List.of());
+        when(osv.malware(anyString(), anyString())).thenAnswer(invocation -> {
+            peak.accumulateAndGet(running.incrementAndGet(), Math::max);
+            Thread.sleep(20);
+            running.decrementAndGet();
+            return List.of();
+        });
         List<String> names = IntStream.range(0, 20).mapToObj(i -> "pkg-" + i).toList();
 
         assertThat(limited.check(CheckEcosystem.NPM, names)).hasSize(20);
-        assertThat(peak.get()).isLessThanOrEqualTo(3);
+        assertThat(peak.get()).isEqualTo(3);
     }
 
     @Test
