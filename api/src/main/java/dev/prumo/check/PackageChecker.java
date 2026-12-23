@@ -127,9 +127,16 @@ public class PackageChecker {
                 future.cancel(false);
                 return failed(service, "passou do prazo da verificação");
             } catch (ExecutionException e) {
-                ExternalService failing = e.getCause() instanceof ExternalServiceException external
-                        ? external.service() : service;
-                return failed(failing, String.valueOf(e.getCause().getMessage()));
+                Throwable cause = e.getCause();
+                if (cause instanceof ExternalServiceException external) {
+                    return failed(external.service(), String.valueOf(cause.getMessage()));
+                }
+                if (cause instanceof TimeoutException) {
+                    return failed(service, "passou do prazo da verificação");
+                }
+                // Não é o serviço que falhou: é erro do Prumo. Vai ao log inteiro, mas o pacote ainda sai sem veredito.
+                log.error("erro inesperado ao consultar {} na verificação de pacotes", service.displayName(), cause);
+                return Lookup.failed(service.displayName());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return failed(service, "verificação interrompida");

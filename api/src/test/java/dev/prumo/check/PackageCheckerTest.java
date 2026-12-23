@@ -96,6 +96,17 @@ class PackageCheckerTest {
     }
 
     @Test
+    void bugInsideALookupStillLeavesThePackageWithoutVerdict() {
+        when(registry.facts(CheckEcosystem.NPM, "chalk")).thenThrow(new IllegalStateException("bug"));
+        when(osv.malware("npm", "chalk")).thenReturn(List.of());
+
+        PackageCheck check = checker.check(CheckEcosystem.NPM, List.of("chalk")).get(0);
+
+        assertThat(check.verdict()).isEqualTo(Verdict.UNCHECKED);
+        assertThat(check.unavailable()).containsExactly("npm registry");
+    }
+
+    @Test
     void answerAfterTheDeadlineCountsAsNoAnswer() {
         PackageChecker hurried = checker(50, 8, Duration.ofMillis(200));
         when(registry.facts(CheckEcosystem.NPM, "chalk")).thenAnswer(invocation -> {
