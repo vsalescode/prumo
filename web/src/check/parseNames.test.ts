@@ -273,6 +273,55 @@ describe('parseNames no PyPI', () => {
     expect(parseNames(text, 'PYPI')).toEqual({ names: ['flask', 'httpx', 'ruff', 'numpy'], ignored: [] })
   })
 
+  it('lê as listas de dependências do pyproject.toml, numa linha ou em várias', () => {
+    const text = [
+      '```toml',
+      '[build-system]',
+      'requires = ["setuptools>=61", "wheel"]',
+      '[project]',
+      'name = "meu-app"',
+      'classifiers = [',
+      '  "Programming Language :: Python",',
+      ']',
+      'dependencies = [',
+      '  "requests[socks]>=2.31",',
+      '  "tomli; python_version < \'3.11\'",',
+      ']',
+      '[project.optional-dependencies]',
+      'dev = ["pytest>=8", \'ruff\']',
+      '[dependency-groups]',
+      'lint = [',
+      '  "mypy"]',
+      '```',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({
+      names: ['setuptools', 'wheel', 'requests', 'tomli', 'pytest', 'ruff', 'mypy'],
+      ignored: [],
+    })
+  })
+
+  it('lê a lista do pyproject.toml numa linha só, sem a seção', () => {
+    expect(parseNames('dependencies = ["requests>=2", "httpx"]', 'PYPI')).toEqual({ names: ['requests', 'httpx'], ignored: [] })
+  })
+
+  it('lê as tabelas de dependências do Poetry', () => {
+    const text = [
+      '[tool.poetry.dependencies]',
+      'python = "^3.11"',
+      'fastapi = "^0.110"',
+      'uvicorn = { version = "^0.29", extras = ["standard"] }',
+      '[tool.poetry.group.dev.dependencies]',
+      '"pytest-cov" = "^5"',
+      '[tool.poetry.dependencies.sqlalchemy]',
+      'version = "^2"',
+      '[tool.poetry]',
+      'name = "app"',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({ names: ['fastapi', 'uvicorn', 'pytest-cov', 'sqlalchemy'], ignored: [] })
+  })
+
   it('trata como repetidos os nomes iguais pela PEP 503', () => {
     expect(parseNames('Typing_Extensions, typing-extensions, typing.extensions', 'PYPI').names)
       .toEqual(['Typing_Extensions'])
@@ -287,6 +336,8 @@ describe('parseNames com texto enorme', () => {
     ['ponto e vírgula no meio de uma palavra', 'npm i a' + ';'.repeat(40_000) + 'b'],
     ['package.json com aspas sem dois-pontos', '{' + '"a" '.repeat(10_000) + '"b"' + ' '.repeat(40_000)],
     ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
+    ['seção de TOML sem fechar', '[' + ' '.repeat(40_000) + 'x'],
+    ['chave de TOML sem igual', 'a' + ' '.repeat(40_000) + '[x'],
   ])('lê %s em tempo linear', (_, text) => {
     const start = performance.now()
     parseNames(text, 'PYPI')

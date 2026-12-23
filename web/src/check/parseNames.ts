@@ -142,15 +142,22 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
   return (ecosystem === 'NPM' ? NPM_NAME : PYPI_NAME).test(name)
 }
 
-/** Os trechos de cada linha que podem ser nome, lendo o package.json pelo objeto em que cada chave está. */
+/**
+ * Os trechos de cada linha que podem ser nome. O package.json e o pyproject.toml são lidos pelo contexto de cada linha:
+ * o objeto do JSON, a seção do TOML e a lista aberta em que ela está.
+ */
 function candidates(text: string, ecosystem: CheckEcosystem): string[] {
   let objects: (string | null)[] = []
+  let toml: TomlState = { section: null, array: null }
   return lines(text).flatMap((line) => {
     // Cada bloco de código começa do zero: um `{` sem fechar num bloco não muda a leitura do seguinte.
     if (line.startsWith('```')) {
       objects = []
+      toml = { section: null, array: null }
       return []
     }
+    const fromToml = ecosystem === 'PYPI' ? tomlNames(line, toml, ecosystem) : null
+    if (fromToml !== null) return fromToml
     // Dentro de um objeto ou lista, até um item solto como `"dist",` é JSON, e não item de lista.
     const isJson = /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) || (objects.length > 0 && /^["{}[\]]/.test(line))
     return isJson ? packageJsonKeys(line, objects) : tokens(clean(line), ecosystem)
@@ -214,6 +221,62 @@ function dependencyName(key: string, value: string, objects: (string | null)[]):
     return versionAt === -1 ? target : target.slice(0, versionAt)
   }
   return key
+}
+
+interface TomlState {
+  /** A seção aberta por último, como `project` ou `tool.poetry.dependencies`. */
+  section: string | null
+  /** A lista aberta numa linha e ainda não fechada: de dependências, ou outra, como `classifiers`. */
+  array: 'dependencies' | 'other' | null
+}
+
+const TOML_HEADER = /^\[\[?([^\]]+)\]\]?$/
+const TOML_ASSIGNMENT = /^("[^"]+"|[\w.-]+)\s*=\s*(.*)$/
+const QUOTED = /"([^"]*)"|'([^']*)'/g
+/** As seções em que cada chave é um pacote, como `requests = "^2.31"` no Poetry. */
+const POETRY_TABLE = /^tool\.poetry(\.group\.[\w-]+)?\.(dev-)?dependencies$/
+/** A seção de um pacote só, como `[tool.poetry.dependencies.requests]`. */
+const POETRY_PACKAGE_TABLE = /^tool\.poetry(\.group\.[\w-]+)?\.(dev-)?dependencies\.("?)([\w.-]+)\3$/
+
+/**
+ * Os nomes de uma linha de pyproject.toml, ou `null` se a linha não é de TOML. Contam as listas de dependências
+ * (`dependencies`, `requires`, os grupos de `optional-dependencies` e `dependency-groups`) e as chaves das tabelas do
+ * Poetry. As outras linhas de uma seção, como `name = "app"` e a lista `classifiers`, não rendem nada.
+ */
+function tomlNames(line: string, toml: TomlState, ecosystem: CheckEcosystem): string[] | null {
+  if (toml.array !== null) {
+    const names = toml.array === 'dependencies' ? requirementNames(line, ecosystem) : []
+    if (closesArray(line)) toml.array = null
+    return names
+  }
+  const header = TOML_HEADER.exec(line)
+  if (header) {
+    toml.section = header[1].trim()
+    const packageTable = POETRY_PACKAGE_TABLE.exec(toml.section)
+    return packageTable ? [packageTable[4]] : []
+  }
+  const assignment = TOML_ASSIGNMENT.exec(line)
+  if (!assignment) return null
+  const key = assignment[1].replaceAll('"', '')
+  const value = assignment[2]
+  if (value.startsWith('[')) {
+    const isDependencies = /(^|-)dependencies$|^requires$/.test(key)
+      || toml.section === 'project.optional-dependencies' || toml.section === 'dependency-groups'
+    if (!closesArray(value.slice(1))) toml.array = isDependencies ? 'dependencies' : 'other'
+    return isDependencies ? requirementNames(value, ecosystem) : []
+  }
+  if (toml.section !== null && POETRY_TABLE.test(toml.section)) return key.toLowerCase() === 'python' ? [] : [key]
+  // Fora de seção, `requests==2.31` também tem um `=`: é linha de requirements.txt, e não de TOML.
+  return toml.section === null ? null : []
+}
+
+/** Os nomes dos requisitos entre aspas de um trecho de lista, como `"requests[socks]>=2; python_version>'3.8'"`. */
+function requirementNames(text: string, ecosystem: CheckEcosystem): string[] {
+  return [...text.matchAll(QUOTED)].flatMap(([, double, single]) => tokens(double ?? single, ecosystem))
+}
+
+function closesArray(text: string): boolean {
+  return text.replace(QUOTED, '').includes(']')
 }
 
 /** Candidatos a nome de uma linha, já sem as palavras do comando e as opções. */
