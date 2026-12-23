@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { report } from '../test/fixtures'
-import { analyze, ApiError } from './client'
+import { analyze, ApiError, checkPackages } from './client'
 
 function stubFetch(response: Response | Error) {
   const fetchMock = vi.fn(() => (response instanceof Error ? Promise.reject(response) : Promise.resolve(response)))
@@ -64,3 +64,39 @@ describe('analyze', () => {
     expect(error.kind).toBe('network')
   })
 })
+
+describe('checkPackages', () => {
+  it('envia o ecossistema e os nomes e devolve um veredito por nome', async () => {
+    const body = { ecosystem: 'NPM', packages: [{ name: 'lodahs', verdict: 'NOT_FOUND', signals: [], suggestion: 'lodash', unavailable: [] }] }
+    const fetchMock = stubFetch(new Response(JSON.stringify(body), { status: 200 }))
+
+    const result = await checkPackages('NPM', ['lodahs'])
+
+    expect(result.packages[0].suggestion).toBe('lodash')
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/package-checks', expect.objectContaining({ method: 'POST', body: '{"ecosystem":"NPM","names":["lodahs"]}' }))
+  })
+
+  it('usa a mensagem da API quando a lista é recusada', async () => {
+    stubFetch(problem(400, { title: 'Lista de pacotes inválida', detail: 'nome repetido: typing-extensions' }))
+
+    const error = await captureError(checkPackages('PYPI', ['Typing_Extensions', 'typing-extensions']))
+
+    expect(error.kind).toBe('invalid')
+    expect(error.message).toBe('nome repetido: typing-extensions')
+  })
+
+  it('fala de verificação, não de análise, quando a API não manda texto', async () => {
+    stubFetch(new Response('', { status: 429, headers: { 'Retry-After': '10' } }))
+    const limited = await captureError(checkPackages('NPM', ['chalk']))
+    stubFetch(new Response('', { status: 400 }))
+    const invalid = await captureError(checkPackages('NPM', ['chalk']))
+    stubFetch(new Response('', { status: 502 }))
+    const failed = await captureError(checkPackages('NPM', ['chalk']))
+
+    expect(limited.title).toBe('Muitas verificações seguidas')
+    expect(limited.retryAfterSeconds).toBe(10)
+    expect(invalid.title).toBe('Lista de pacotes inválida')
+    expect(failed.title).toBe('A verificação falhou')
+  })
+})
+
