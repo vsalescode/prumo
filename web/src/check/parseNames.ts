@@ -224,11 +224,16 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
 function candidates(text: string, reading: Reading): string[] {
   let objects: (string | null)[] = []
   let toml: TomlState = { section: null, array: null }
+  // A coluna do pacote na tabela do markdown aberta, ou `null` fora de tabela.
+  let tableColumn: number | null = null
   return lines(text).flatMap((line, index, all) => {
-    // Tabela do markdown: o pacote fica na primeira coluna; o cabeçalho e o separador não têm pacote.
-    if (line.startsWith('|')) {
-      if (isTableSeparator(line) || isTableSeparator(all[index + 1] ?? '')) return []
-      return lineTokens(line.split('|')[1], reading)
+    if (!line.includes('|')) tableColumn = null
+    else if (isTableSeparator(line)) return []
+    else if (isTableSeparator(all[index + 1] ?? '')) {
+      tableColumn = packageColumn(tableCells(line))
+      return []
+    } else if (tableColumn !== null) {
+      return tableRowTokens(tableCells(line), tableColumn, reading)
     }
     // Cada bloco de código começa do zero: um `{` sem fechar num bloco não muda a leitura do seguinte.
     if (line.startsWith('```')) {
@@ -245,7 +250,37 @@ function candidates(text: string, reading: Reading): string[] {
 }
 
 function isTableSeparator(line: string): boolean {
-  return /^\|[\s:|-]+$/.test(line) && line.includes('-')
+  return /^[\s:|-]+$/.test(line) && line.includes('-') && line.includes('|')
+}
+
+/** As células de uma linha de tabela, com ou sem as barras nas pontas. */
+function tableCells(line: string): string[] {
+  const cells = line.split('|').map((cell) => cell.trim())
+  if (line.startsWith('|')) cells.shift()
+  if (line.endsWith('|')) cells.pop()
+  return cells
+}
+
+/**
+ * A coluna do pacote, pelo cabeçalho: "Pacote", "Package", "Biblioteca" e parecidos. Sem um deles, a primeira coluna
+ * que não é numeração (`#`, `Nº`).
+ */
+function packageColumn(header: string[]): number {
+  const named = header.findIndex((cell) =>
+    /^(pacote|package|biblioteca|library|lib|depend[eê]ncia|dependency|m[oó]dulo|module|nome|name)s?$/i.test(clean(cell)),
+  )
+  if (named !== -1) return named
+  const numbered = /^(#|n[º°o]?\.?|nº)$/i.test(clean(header[0] ?? ''))
+  return numbered ? 1 : 0
+}
+
+/** Os candidatos de uma linha de tabela: o comando entre crases de qualquer coluna, ou a célula da coluna do pacote. */
+function tableRowTokens(cells: string[], column: number, reading: Reading): string[] {
+  const commandSpans = cells
+    .flatMap((cell) => [...cell.matchAll(/`([^`]+)`/g)].map(([, span]) => clean(span)))
+    .filter(isCommand)
+  if (commandSpans.length > 0) return commandSpans.flatMap((span) => tokens(span, reading))
+  return lineTokens(cells[column] ?? '', reading)
 }
 
 /**

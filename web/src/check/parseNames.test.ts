@@ -88,6 +88,24 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'zod', 'helmet'], ignored: [] })
   })
 
+  it('acha a coluna do pacote pelo cabeçalho, mesmo numerada ou por categoria', () => {
+    const numbered = '| # | Pacote | Uso |\n|---|---|---|\n| 1 | express | servidor |\n| 2 | zod | validação |'
+    const byCategory = '| Categoria | Package |\n|---|---|\n| Servidor | express |'
+    const noHeaderName = '| # | Item |\n|---|---|\n| 1 | cors |'
+
+    expect(parseNames(numbered, 'NPM')).toEqual({ names: ['express', 'zod'], ignored: [] })
+    expect(parseNames(byCategory, 'NPM')).toEqual({ names: ['express'], ignored: [] })
+    expect(parseNames(noHeaderName, 'NPM')).toEqual({ names: ['cors'], ignored: [] })
+  })
+
+  it('prefere o comando entre crases de qualquer coluna e lê a tabela sem barras nas pontas', () => {
+    const withCommand = '| Biblioteca | Instalação |\n|---|---|\n| React Router | `npm i react-router-dom` |'
+    const bare = 'Pacote | Função\n--- | ---\nexpress | servidor\n\nnpm i ms | grep x'
+
+    expect(parseNames(withCommand, 'NPM')).toEqual({ names: ['react-router-dom'], ignored: [] })
+    expect(parseNames(bare, 'NPM')).toEqual({ names: ['express', 'ms'], ignored: [] })
+  })
+
   it('manda para os ignorados o item de várias palavras, sem tirar nomes dele', () => {
     const text = [
       'react react-dom vite, axios',
