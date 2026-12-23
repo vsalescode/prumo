@@ -237,6 +237,8 @@ describe('parseNames com texto enorme', () => {
   it.each([
     ['espaços no meio da linha', 'a' + ' '.repeat(40_000) + 'b'],
     ['colchetes sem fechar', '['.repeat(40_000)],
+    ['aspas no meio de uma palavra', 'a' + "'".repeat(40_000) + 'b'],
+    ['ponto e vírgula no meio de uma palavra', 'npm i a' + ';'.repeat(40_000) + 'b'],
     ['package.json com aspas sem dois-pontos', '{' + '"a" '.repeat(10_000) + '"b"' + ' '.repeat(40_000)],
     ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
   ])('lê %s em tempo linear', (_, text) => {

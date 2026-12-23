@@ -287,8 +287,15 @@ function splitOption(word: string): [string, string | undefined] {
   return word.startsWith('--') && equals > 0 ? [word.slice(0, equals), word.slice(equals + 1)] : [word, undefined]
 }
 
+const QUOTES = `"'\``
+
+/** A palavra sem aspas nas pontas e sem `;` no fim. Laço em vez de regex: `["']+$` recomeça em cada aspa do meio. */
 function unquote(word: string): string {
-  return word.replace(/^["'`]+|["'`;]+$/g, '')
+  let start = 0
+  let end = word.length
+  while (start < end && QUOTES.includes(word[start])) start++
+  while (end > start && (QUOTES.includes(word[end - 1]) || word[end - 1] === ';')) end--
+  return word.slice(start, end)
 }
 
 /**
