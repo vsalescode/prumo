@@ -1,5 +1,16 @@
 # Sobe API e banco com limites de recurso e roda o k6 contra eles, num projeto separado (prumo-carga),
-# com banco e volume próprios. Comandos no README, seção "Teste de carga".
+# com banco e volume próprios. Com o perfil grafana, sobem também Prometheus e Grafana para acompanhar o teste.
+# Comandos no README, seção "Teste de carga".
+
+# Configuração comum aos dois jeitos de rodar o k6.
+x-k6: &k6
+  image: grafana/k6:1.4.2
+  volumes:
+    # Caminhos relativos à raiz, onde está o docker-compose.yml principal.
+    - ./load:/scripts:ro
+    - ./load/resultado:/resultado
+  working_dir: /scripts
+
 services:
   postgres:
     ports: !reset []
@@ -12,22 +23,64 @@ services:
     environment:
       # O teste mede vazão, e todo o tráfego sai do mesmo IP; o limite por IP tem testes próprios.
       PRUMO_RATELIMIT_ANALYSESPERWINDOW: 1000000
+      # Só aqui o actuator expõe as métricas para o Prometheus. Em produção, ele expõe só o health.
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+      # Histograma das requisições que entram e saem da API, para o Grafana calcular o p95.
+      MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILESHISTOGRAM_HTTP: "true"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
       interval: 5s
       retries: 30
 
   k6:
-    image: grafana/k6:1.4.2
+    <<: *k6
     profiles: ["load"]
     depends_on:
       api:
         condition: service_healthy
     environment:
       BASE_URL: http://api:8080
-    volumes:
-      # Caminhos relativos à raiz, onde está o docker-compose.yml principal.
-      - ./load:/scripts:ro
-      - ./load/resultado:/resultado
-    working_dir: /scripts
     command: ["run", "--summary-export=/resultado/resumo.json", "analises.js"]
+
+  # O mesmo teste, mandando os números para o Prometheus enquanto roda.
+  k6-grafana:
+    <<: *k6
+    profiles: ["grafana"]
+    depends_on:
+      api:
+        condition: service_healthy
+      prometheus:
+        condition: service_started
+    environment:
+      BASE_URL: http://api:8080
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),med
+    command: ["run", "--out", "experimental-prometheus-rw", "--summary-export=/resultado/resumo.json", "analises.js"]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["grafana"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./load/grafana/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana-oss:12.1.0
+    profiles: ["grafana"]
+    depends_on:
+      - prometheus
+    environment:
+      # Grafana local, sem login. A porta só abre no 127.0.0.1, então ninguém da rede chega nele.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/prumo.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./load/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./load/grafana/dashboards:/var/lib/grafana/dashboards:ro

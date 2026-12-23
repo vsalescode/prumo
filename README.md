@@ -34,6 +34,7 @@ Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger
 | Front | React 19, Vite, TypeScript, Vitest, Playwright |
 | Banco | PostgreSQL |
 | Dados externos | Maven Central, npm registry, PyPI, OSV.dev, endoflife.date, GitHub Advisory Database |
+| Teste de carga | k6, Prometheus, Grafana |
 
 ## Arquitetura
 
@@ -61,7 +62,7 @@ As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alerta
 
 ```
 api/        backend Spring Boot
-load/       teste de carga com k6
+load/       teste de carga com k6, e Prometheus e Grafana para acompanhar
 web/        front React
 docs/adr/   decisões de arquitetura
 CONTEXT.md  glossário do domínio
@@ -156,6 +157,21 @@ docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profi
 
 O teste roda num projeto separado, com banco próprio e sem portas no host, então não mexe no ambiente local. Ele desliga o limite por IP, porque todo o tráfego do k6 sai do mesmo endereço; o limite tem testes próprios.
 
+### Acompanhar no Grafana
+
+Com o perfil `grafana`, sobem também um Prometheus e um Grafana com o painel do Prumo já montado. O k6 manda os números dele para o Prometheus, que também coleta as métricas da API a cada 5 segundos. O painel mostra o teste do lado do cliente (vazão, p95, usuários e erros) e o que acontece dentro da API: latência por rota, memória, CPU, acerto de cada cache, chamadas e latência dos serviços externos, o estado dos circuit breakers e as conexões com o banco.
+
+```bash
+docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile grafana up --build -d
+docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile grafana down -v
+```
+
+O painel abre em http://localhost:3000, sem login, e o teste leva uns 7 minutos. Quando o k6 termina, o resto continua no ar até o `down -v`, então dá para olhar o painel com calma depois.
+
+![Painel do Prumo no Grafana durante o teste de carga](docs/img/grafana.png)
+
+As métricas só ficam expostas no teste de carga. Em produção, o actuator expõe só o health ([ADR 0010](docs/adr/0010-metricas-so-no-teste-de-carga.md)).
+
 ### Limites conhecidos
 
 - O cache e o limite por IP ficam na memória de cada instância. Com mais de uma instância, os dois precisariam ir para um lugar compartilhado, como um Redis.
@@ -175,5 +191,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [Tabelas no schema prumo, e não no public](docs/adr/0007-tabelas-no-schema-prumo.md)
 - [IP do cliente pelo cabeçalho da borda](docs/adr/0008-ip-do-cliente-pelo-cabecalho-da-borda.md)
 - [Abas de alertas pelo GitHub Advisory Database, em memória](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)
+- [Métricas da API só no teste de carga, com Prometheus e Grafana locais](docs/adr/0010-metricas-so-no-teste-de-carga.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).
