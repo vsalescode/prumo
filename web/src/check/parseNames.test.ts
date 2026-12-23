@@ -324,6 +324,23 @@ describe('parseNames no PyPI', () => {
     })
   })
 
+  it('lê o comando quebrado em várias linhas no bash, no PowerShell e no cmd', () => {
+    const text = [
+      'pip install \\',
+      '  flask gunicorn \\',
+      '  uvicorn',
+      'pip install httpx `',
+      '  rich',
+      'pip install typer ^',
+      '  click',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({
+      names: ['flask', 'gunicorn', 'uvicorn', 'httpx', 'rich', 'typer', 'click'],
+      ignored: [],
+    })
+  })
+
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {
     const text = 'pip install flask; pip install httpx && uv add ruff\nnumpy; python_version >= "3.9"'
 

@@ -175,12 +175,25 @@ function candidates(text: string, ecosystem: CheckEcosystem): string[] {
   })
 }
 
-/** Linhas com conteúdo e sem comentários. As cercas de código ficam, para `candidates` saber onde um bloco começa. */
+/**
+ * Linhas com conteúdo e sem comentários. As cercas de código ficam, para `candidates` saber onde um bloco começa. A linha
+ * que termina no sinal que a continua (barra invertida no bash, acento grave no PowerShell, circunflexo no cmd) se
+ * junta à seguinte, para um comando quebrado em várias linhas ser lido inteiro.
+ */
 function lines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('//'))
+  const joined: string[] = []
+  let pending: string[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    const continues = /(^|\s)[\\`^]$/.test(line)
+    pending.push(continues ? line.slice(0, -1).trim() : line)
+    if (!continues) {
+      joined.push(pending.join(' ').trim())
+      pending = []
+    }
+  }
+  if (pending.length > 0) joined.push(pending.join(' ').trim())
+  return joined.filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('//'))
 }
 
 /** Os candidatos de uma linha de texto. Numa frase, só conta o comando entre crases: "Instale com `npm i zod`.". */
@@ -196,7 +209,7 @@ function lineTokens(line: string, ecosystem: CheckEcosystem): string[] {
 /**
  * A linha sem marcador de lista, sem a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`,
  * `` `código` ``), sem o que vem antes do comando (o ambiente virtual `(venv)`, o prompt `$ `, `~/app$ ` ou
- * `PS C:\app> `, o `RUN` do Dockerfile e variáveis como `NODE_ENV=dev`) e sem a barra que continua a linha seguinte.
+ * `PS C:\app> `, o `RUN` do Dockerfile e variáveis como `NODE_ENV=dev`).
  */
 function clean(line: string): string {
   const cleaned = line
@@ -206,7 +219,6 @@ function clean(line: string): string {
     .replace(/^\([\w.-]*\)\s+/, '')
     .replace(/^(\S*\$|>|PS [^>]*>|[A-Za-z]:\\[^>]*>)\s*/, '')
     .replace(/^RUN\s+/, '')
-    .replace(/\s\\$/, '')
   return withoutEnvironment(cleaned)
 }
 
