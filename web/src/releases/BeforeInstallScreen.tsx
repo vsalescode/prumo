@@ -26,6 +26,13 @@ export function BeforeInstallScreen() {
           instalar hoje de cada linguagem, framework e banco. Quando o projeto tem versão LTS, de suporte longo, ela é a
           indicada: é a escolha segura para quem está começando.
         </p>
+        <p className="alerts-lede">
+          Trocar de versão principal, como do Java 21 para o 25, não é só ganhar melhorias: cada uma é uma evolução da
+          plataforma, que traz recursos novos, mas também pode mudar comportamentos, marcar recursos como obsoletos e
+          remover alguns. Leia as notas de lançamento e o guia de migração antes de trocar. Se o seu projeto está numa
+          versão anterior, ela serve enquanto não for mais velha que a Mais antiga com suporte. Já as atualizações da mesma versão,
+          como de 25.0.1 para 25.0.2, trazem correções e valem instalar.
+        </p>
 
         {state.status === 'ready' && (
           <div className="alerts-toolbar">

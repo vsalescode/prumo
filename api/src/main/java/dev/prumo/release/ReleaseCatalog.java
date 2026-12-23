@@ -29,15 +29,21 @@ import dev.prumo.release.CurrentReleases.ProductReleases;
  * (ADR 0009): só {@link #refresh()} consulta o endoflife.date, e a requisição lê a cópia guardada.
  *
  * <p>Cada produto tem a hora da própria consulta. Se a consulta de um produto falha, ele fica com a versão
- * anterior e, depois de duas atualizações perdidas, aparece no aviso de atraso. Se o endoflife.date responde
+ * anterior e, depois de duas horas sem resposta, aparece no aviso de atraso. Se o endoflife.date responde
  * que o produto não existe ou não tem mais ciclo com suporte, a versão anterior sai do painel: ela deixou de
  * valer. A atualização monta a cópia inteira e só então a troca, então uma leitura nunca mistura duas rodadas.
+ *
+ * <p>Uma rodada com falha pede a próxima mais cedo ({@link #refreshDue()}): sem isso, um endoflife.date fora do ar
+ * no deploy deixaria a aba sem nada por uma hora inteira. A espera dobra a cada rodada com falha seguida, para uma
+ * falha que não passa (um produto com resposta quebrada, por exemplo) não repetir as 15 consultas a cada 5 minutos.
  */
 @Service
 @EnableConfigurationProperties(ReleaseProperties.class)
 public class ReleaseCatalog {
 
     private static final Logger log = LoggerFactory.getLogger(ReleaseCatalog.class);
+
+    private static final Duration CLOCK_SLACK = Duration.ofSeconds(30);
 
     private final EndOfLifeClient endOfLife;
     private final ReleaseProperties properties;
@@ -93,18 +99,46 @@ public class ReleaseCatalog {
         return new CurrentReleases(oldest, warnings.isEmpty(), List.copyOf(warnings), List.copyOf(list));
     }
 
+    /**
+     * Se já é hora de outra rodada: na primeira vez, quando passou o {@code refresh-interval} ou, se algum produto
+     * falhou, quando passou a espera de {@link #retryWait(int)}. Um produto que o endoflife.date não tem não conta
+     * como falha: perguntar de novo em 5 minutos não traria outra resposta.
+     *
+     * <p>A folga de {@link #CLOCK_SLACK} cobre o relógio da tarefa, que não é o mesmo do {@link Clock}: sem ela, um
+     * ajuste de segundos no relógio do sistema faria a rodada da hora cair no acordar seguinte.
+     */
+    public boolean refreshDue() {
+        Snapshot current = snapshot;
+        if (!current.refreshed()) {
+            return true;
+        }
+        Duration wait = current.failedRounds() > 0 ? retryWait(current.failedRounds()) : properties.refreshInterval();
+        return !clock.instant().plus(CLOCK_SLACK).isBefore(current.refreshedAt().plus(wait));
+    }
+
+    /** {@code retry-interval} na primeira falha, o dobro a cada falha seguida, no máximo o {@code refresh-interval}. */
+    Duration retryWait(int failedRounds) {
+        Duration wait = properties.retryInterval();
+        for (int i = 1; i < failedRounds && wait.compareTo(properties.refreshInterval()) < 0; i++) {
+            wait = wait.multipliedBy(2);
+        }
+        return wait.compareTo(properties.refreshInterval()) < 0 ? wait : properties.refreshInterval();
+    }
+
     /** Consulta os ciclos de cada produto, monta a cópia nova e troca a anterior de uma vez. */
     public void refresh() {
         Snapshot previous = snapshot;
         LocalDate today = LocalDate.now(clock);
         Map<TrackedProduct, Entry> entries = new EnumMap<>(TrackedProduct.class);
         Map<TrackedProduct, Gap> gaps = new EnumMap<>(TrackedProduct.class);
+        boolean failures = false;
         for (TrackedProduct product : TrackedProduct.values()) {
             Optional<List<ReleaseCycle>> cycles;
             try {
                 cycles = endOfLife.releaseCycles(product.endOfLifeId());
             } catch (RuntimeException e) {
                 log.warn("Atualização das versões de {} falhou: {}", product.endOfLifeId(), e.toString());
+                failures = true;
                 Entry kept = previous.entries().get(product);
                 if (kept != null) {
                     entries.put(product, kept);
@@ -121,7 +155,9 @@ public class ReleaseCatalog {
                 gaps.put(product, Gap.NO_SUPPORTED_CYCLE);
             }
         }
-        snapshot = new Snapshot(true, Collections.unmodifiableMap(entries), Collections.unmodifiableMap(gaps));
+        int failedRounds = failures ? previous.failedRounds() + 1 : 0;
+        snapshot = new Snapshot(true, clock.instant(), failedRounds, Collections.unmodifiableMap(entries),
+                Collections.unmodifiableMap(gaps));
     }
 
     /** Cada produto atrasado com a própria idade: uma idade só para todos diria que alguns são mais velhos do que são. */
@@ -166,9 +202,15 @@ public class ReleaseCatalog {
     private record Entry(ProductReleases releases, Instant fetchedAt) {
     }
 
-    /** Uma rodada de atualização inteira; a requisição lê sempre uma só. */
-    private record Snapshot(boolean refreshed, Map<TrackedProduct, Entry> entries, Map<TrackedProduct, Gap> gaps) {
+    /**
+     * Uma rodada de atualização inteira; a requisição lê sempre uma só.
+     *
+     * @param failedRounds quantas rodadas seguidas, até esta, tiveram a consulta de algum produto falhando, mesmo que
+     *                     ele tenha ficado com a versão anterior; zero numa rodada limpa
+     */
+    private record Snapshot(boolean refreshed, Instant refreshedAt, int failedRounds,
+            Map<TrackedProduct, Entry> entries, Map<TrackedProduct, Gap> gaps) {
 
-        static final Snapshot NOT_LOADED = new Snapshot(false, Map.of(), Map.of());
+        static final Snapshot NOT_LOADED = new Snapshot(false, Instant.EPOCH, 0, Map.of(), Map.of());
     }
 }
