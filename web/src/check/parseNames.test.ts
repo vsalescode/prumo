@@ -132,6 +132,52 @@ describe('parseNames no npm', () => {
     expect(parseNames('"express": "^4.19.2",\n"version": "1.0.0",\n"zod": "^3"', 'NPM').names).toEqual(['express', 'zod'])
   })
 
+  it('não toma por dependência os itens de lista do package.json, um por linha', () => {
+    const text = [
+      '{',
+      '  "files": [',
+      '    "dist",',
+      '    "src"',
+      '  ],',
+      '  "eslintConfig": {',
+      '    "extends": [',
+      '      "react-app"',
+      '    ]',
+      '  },',
+      '  "dependencies": { "a": "^1" }',
+      '}',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['a'], ignored: [] })
+  })
+
+  it('lê o objeto de dependências colado sem a chave da seção', () => {
+    expect(parseNames('{\n  "express": "^4",\n  "zod": "^3",\n  "homepage": "https://x.dev"\n}', 'NPM').names)
+      .toEqual(['express', 'zod'])
+  })
+
+  it('pula a dependência que não vem do registro e lê o pacote do alias npm:', () => {
+    const text = JSON.stringify({
+      dependencies: {
+        '@acme/ui': 'workspace:*',
+        'react-17': 'npm:react@17',
+        legacy: 'npm:@scope/old@1',
+        fork: 'github:me/fork',
+        loc: 'file:../loc',
+        short: 'me/repo',
+        lodash: 'latest',
+      },
+    })
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['react', '@scope/old', 'lodash'], ignored: [] })
+  })
+
+  it('começa cada bloco de código do zero no package.json', () => {
+    const text = '```js\n{\n```\n\n```json\n"express": "^4"\n```'
+
+    expect(parseNames(text, 'NPM').names).toEqual(['express'])
+  })
+
   it('separa o que não é nome de pacote do registro', () => {
     const result = parseNames('lodash\nuser/repo\nhttps://github.com/x/y.git\n./local-pkg\nisto-é-inválido', 'NPM')
 

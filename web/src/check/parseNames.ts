@@ -89,13 +89,22 @@ function optionsOf(tool: string): OptionRules {
 const DEPENDENCY_SECTIONS = new Set(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'])
 
 /**
- * Campos de primeiro nível do package.json. Num trecho colado sem a chave da seção, como `"express": "^4"`, qualquer
- * outra chave com texto conta como dependência; estas não.
+ * Campos de primeiro nível do package.json com texto. Num objeto sem a chave da seção, como `{ "express": "^4" }`, ou num
+ * trecho solto, conta como dependência a chave cujo valor parece versão; estas nunca contam.
  */
 const PACKAGE_JSON_FIELDS = new Set([
-  'name', 'version', 'description', 'main', 'module', 'types', 'type', 'license', 'private', 'author', 'homepage',
-  'packageManager', 'sideEffects',
+  'name', 'version', 'description', 'main', 'module', 'types', 'typings', 'type', 'license', 'private', 'author',
+  'homepage', 'packageManager', 'sideEffects', 'browser', 'bin', 'repository', 'funding', 'unpkg', 'jsdelivr', 'exports',
 ])
+
+/** Valor de dependência que parece versão: faixa, número, `*`, `latest` ou alias `npm:`. */
+const VERSION_LIKE = /^(npm:|[\^~<>=*]|v?\d|[xX]$|latest$|next$)/
+
+/**
+ * Valor de dependência que não vem do registro: pacote do próprio monorepo, pasta local, repositório git ou link. Não há
+ * o que procurar no registro para ele.
+ */
+const OUTSIDE_REGISTRY = /^(workspace:|file:|link:|portal:|patch:|git[+:]|github:|gitlab:|bitbucket:|https?:|[\w.-]+\/)/
 
 /** Uma chave com o que vem depois dela, ou uma chave ou colchete que abre ou fecha um objeto ou uma lista. */
 const JSON_PIECE = /"([^"]*)"\s*:\s*(\{|\[|"[^"]*")?|[{}[\]]/g
@@ -135,18 +144,25 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
 
 /** Os trechos de cada linha que podem ser nome, lendo o package.json pelo objeto em que cada chave está. */
 function candidates(text: string, ecosystem: CheckEcosystem): string[] {
-  const objects: (string | null)[] = []
-  return lines(text).flatMap((line) =>
-    /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) ? packageJsonKeys(line, objects) : tokens(clean(line), ecosystem),
-  )
+  let objects: (string | null)[] = []
+  return lines(text).flatMap((line) => {
+    // Cada bloco de código começa do zero: um `{` sem fechar num bloco não muda a leitura do seguinte.
+    if (line.startsWith('```')) {
+      objects = []
+      return []
+    }
+    // Dentro de um objeto ou lista, até um item solto como `"dist",` é JSON, e não item de lista.
+    const isJson = /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) || (objects.length > 0 && /^["{}[\]]/.test(line))
+    return isJson ? packageJsonKeys(line, objects) : tokens(clean(line), ecosystem)
+  })
 }
 
-/** Linhas com conteúdo, sem cercas de código e comentários. */
+/** Linhas com conteúdo e sem comentários. As cercas de código ficam, para `candidates` saber onde um bloco começa. */
 function lines(text: string): string[] {
   return text
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('```') && !line.startsWith('#') && !line.startsWith('//'))
+    .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('//'))
 }
 
 /**
@@ -175,17 +191,29 @@ function packageJsonKeys(line: string, objects: (string | null)[]): string[] {
       else objects.pop()
     } else if (value === '{' || value === '[') {
       objects.push(key)
-    } else if (value !== undefined && isDependency(key, objects)) {
-      keys.push(key)
+    } else if (value !== undefined) {
+      const name = dependencyName(key, value.slice(1, -1), objects)
+      if (name !== null) keys.push(name)
     }
   }
   return keys
 }
 
-function isDependency(key: string, objects: (string | null)[]): boolean {
-  if (objects.length === 0) return !PACKAGE_JSON_FIELDS.has(key)
-  const section = objects[objects.length - 1]
-  return section !== null && DEPENDENCY_SECTIONS.has(section)
+/** O pacote do registro que a entrada `"chave": "valor"` instala, ou `null` se ela não é dependência do registro. */
+function dependencyName(key: string, value: string, objects: (string | null)[]): string | null {
+  const section = objects.length === 0 ? null : objects[objects.length - 1]
+  const inSection = section !== null && DEPENDENCY_SECTIONS.has(section)
+  // Fora de seção, só no primeiro nível (trecho solto ou objeto sem a chave da seção), e só com valor de versão.
+  const looseEntry = objects.length <= 1 && section === null && !PACKAGE_JSON_FIELDS.has(key) && VERSION_LIKE.test(value)
+  if (!inSection && !looseEntry) return null
+  if (OUTSIDE_REGISTRY.test(value)) return null
+  // `"react-17": "npm:react@17"` instala o react: o nome da chave é só o apelido.
+  if (value.startsWith('npm:')) {
+    const target = value.slice('npm:'.length)
+    const versionAt = target.indexOf('@', 1)
+    return versionAt === -1 ? target : target.slice(0, versionAt)
+  }
+  return key
 }
 
 /** Candidatos a nome de uma linha, já sem as palavras do comando e as opções. */
