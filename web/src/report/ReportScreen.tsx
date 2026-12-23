@@ -37,7 +37,6 @@ export function ReportScreen({ report, onNewAnalysis }: Props) {
           <span>
             {total} {total === 1 ? 'dependência' : 'dependências'}
           </span>
-          <span>analisado às {time}</span>
         </p>
         <button type="button" className="button button-secondary" onClick={onNewAnalysis}>
           <RotateCcw size={15} aria-hidden="true" />
@@ -49,6 +48,10 @@ export function ReportScreen({ report, onNewAnalysis }: Props) {
         <h1 className="visually-hidden">Relatório do {fileName}</h1>
         <aside className="report-aside">
           <ScoreSummary report={report} />
+          {/* Fica aqui e não no cabeçalho, onde não sobra espaço ao lado das abas. */}
+          <p className="report-analyzed">
+            Analisado às <time dateTime={report.analyzedAt}>{time}</time>
+          </p>
         </aside>
 
         <div className="report-main">

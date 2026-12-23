@@ -83,8 +83,14 @@ function mockApi(responses: Record<string, { status: number; body: object }>) {
 }
 
 describe('abas de alertas', () => {
-  beforeEach(() => forgetAlerts())
+  beforeEach(() => {
+    forgetAlerts()
+    // A data dos alertas leva o ano quando ele não é o corrente: o relógio fica fixo para o texto não mudar na virada.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-23T12:00:00Z'))
+  })
   afterEach(() => {
+    vi.useRealTimers()
     window.location.hash = ''
   })
 
@@ -99,6 +105,13 @@ describe('abas de alertas', () => {
     expect(screen.getByText(/executes on import/)).toHaveAttribute('lang', 'en')
     expect(screen.getByRole('radio', { name: 'PyPI' })).toBeChecked()
     expect(screen.getByRole('link', { name: 'Pacotes maliciosos' })).toHaveAttribute('aria-current', 'page')
+    // A aba diz como a lista é feita, quantos alertas traz e desde quando.
+    expect(
+      screen.getByText(
+        'O Prumo busca no GitHub só os alertas mais recentes, até 100 por ecossistema. Nesta lista estão 3 alertas do PyPI, ' +
+          'publicados desde 22 de dezembro. Se houver alertas mais antigos que esses, eles ficam de fora.',
+      ),
+    ).toBeInTheDocument()
 
     const group = screen.getByText('Criados para atacar', { selector: 'summary' }).closest('details')!
     expect(group).not.toHaveAttribute('open')
@@ -112,7 +125,34 @@ describe('abas de alertas', () => {
     window.location.hash = '#/pacotes-maliciosos'
     render(<App />)
 
-    expect(await screen.findByText(/Nenhuma versão sequestrada entre os 1 alertas mais recentes do npm/)).toBeInTheDocument()
+    expect(await screen.findByText(/Nenhuma versão sequestrada nos alertas do npm/)).toBeInTheDocument()
+  })
+
+  it('conta alertas, não pacotes, e trata o singular', async () => {
+    // Um alerta só, com dois pacotes do ecossistema.
+    const packages = [pkg({ name: 'a' }), pkg({ name: 'b' })]
+    mockApi({ '/alerts/compromised': { status: 200, body: { ...compromised, ecosystem: 'NPM', packages } } })
+    window.location.hash = '#/pacotes-maliciosos'
+    render(<App />)
+
+    expect(await screen.findByText(/Nesta lista está 1 alerta do npm, publicado em 22 de dezembro\./)).toBeInTheDocument()
+  })
+
+  it('não fala em data quando os alertas vêm sem ela', async () => {
+    mockApi({ '/alerts/compromised': { status: 200, body: { ...compromised, ecosystem: 'NPM', packages: [pkg({ publishedAt: null })] } } })
+    window.location.hash = '#/pacotes-maliciosos'
+    render(<App />)
+
+    expect(await screen.findByText(/Nesta lista está 1 alerta do npm\.$/)).toBeInTheDocument()
+  })
+
+  it('não mostra a linha de cobertura com a lista vazia', async () => {
+    mockApi({ '/alerts/compromised': { status: 200, body: { ...compromised, ecosystem: 'NPM', packages: [] } } })
+    window.location.hash = '#/pacotes-maliciosos'
+    render(<App />)
+
+    await screen.findByText(/Nenhuma versão sequestrada nos alertas do npm/)
+    expect(screen.queryByText(/O Prumo busca no GitHub/)).not.toBeInTheDocument()
   })
 
   it('troca de ecossistema pela URL', async () => {
@@ -123,11 +163,11 @@ describe('abas de alertas', () => {
     })
     window.location.hash = '#/pacotes-maliciosos'
     render(<App />)
-    await screen.findByText(/alertas mais recentes do npm/)
+    await screen.findByText(/nos alertas do npm/)
 
     await user.click(screen.getByRole('radio', { name: 'Maven' }))
 
-    expect(await screen.findByText(/alertas mais recentes do Maven/)).toBeInTheDocument()
+    expect(await screen.findByText(/nos alertas do Maven/)).toBeInTheDocument()
     expect(window.location.hash).toBe('#/pacotes-maliciosos?ecossistema=maven')
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })

@@ -45,6 +45,7 @@ describe('App', () => {
     expect(screen.getByText('59')).toBeInTheDocument()
     expect(screen.getByLabelText('Conceito F')).toBeInTheDocument()
     expect(screen.getByText(/Limitada a 59 por uma vulnerabilidade crítica/)).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary')).getByText(/Analisado às/)).toBeInTheDocument()
 
     const rows = within(screen.getAllByRole('table')[0]).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('minimist')

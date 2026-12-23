@@ -32,6 +32,22 @@ export function formatPublished(iso: string | null, now = Date.now()): string {
   return date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** A publicação mais antiga da lista, ou null se nenhum alerta tem data. */
+export function oldestPublished(items: { publishedAt: string | null }[]): string | null {
+  let oldest: string | null = null
+  for (const { publishedAt } of items) {
+    if (publishedAt !== null && (oldest === null || Date.parse(publishedAt) < Date.parse(oldest))) oldest = publishedAt
+  }
+  return oldest
+}
+
+/** Dia da publicação ("20 de dezembro"), com o ano só quando não é o ano corrente. */
+export function formatDay(iso: string, now = new Date()): string {
+  const date = new Date(iso)
+  const sameYear = date.getFullYear() === now.getFullYear()
+  return date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) })
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }

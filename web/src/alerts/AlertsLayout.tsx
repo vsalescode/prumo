@@ -5,7 +5,7 @@ import type { AlertEcosystem } from '../api/types'
 import { Header } from '../layout/Header'
 import { LoadError, Skeleton } from '../layout/PageStates'
 import { routeHref, type Page } from '../layout/route'
-import { ALERT_ECOSYSTEM_LABEL, formatTime } from './format'
+import { ALERT_ECOSYSTEM_LABEL, formatDay, formatTime } from './format'
 
 const ECOSYSTEMS: AlertEcosystem[] = ['NPM', 'MAVEN', 'PYPI']
 
@@ -14,11 +14,20 @@ interface Props {
   title: string
   lede: ReactNode
   ecosystem: AlertEcosystem
-  state: { status: 'loading' } | { status: 'error'; error: ApiError } | { status: 'ready'; updatedAt: string; warnings: string[] }
+  state:
+    | { status: 'loading' }
+    | { status: 'error'; error: ApiError }
+    | { status: 'ready'; updatedAt: string; warnings: string[]; coverage: Coverage }
   onRetry: () => void
   /** Frase a mais no rodapé, sobre o que o Prumo acrescenta aos dados públicos. */
   sourceNote?: ReactNode
   children?: ReactNode
+}
+
+/** Quantos alertas a aba tem e desde quando: a lista é só a dos mais recentes, não o histórico inteiro. */
+export interface Coverage {
+  count: number
+  since: string | null
 }
 
 /** Moldura das abas de alertas: título, escolha do ecossistema, hora da atualização e os estados de carga. */
@@ -58,6 +67,12 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
           )}
         </div>
 
+        {state.status === 'ready' && state.coverage.count > 0 && (
+          <p className="alerts-coverage">
+            {coverageText(state.coverage, ALERT_ECOSYSTEM_LABEL[ecosystem])}
+          </p>
+        )}
+
         {state.status === 'ready' && state.warnings.length > 0 && (
           <div className="alert alert-warning" role="status">
             <TriangleAlert size={18} className="alert-icon" aria-hidden="true" />
@@ -93,4 +108,14 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
       </main>
     </>
   )
+}
+
+function coverageText({ count, since }: Coverage, ecosystemLabel: string): string {
+  // Não dá para saber se o ecossistema tem mais alertas que os buscados, então o texto diz como a lista é feita em vez
+  // de afirmar que ela está cortada.
+  const intro = 'O Prumo busca no GitHub só os alertas mais recentes, até 100 por ecossistema.'
+  const what = count === 1 ? `Nesta lista está 1 alerta do ${ecosystemLabel}` : `Nesta lista estão ${count} alertas do ${ecosystemLabel}`
+  if (since === null) return `${intro} ${what}.`
+  const when = count === 1 ? `publicado em ${formatDay(since)}` : `publicados desde ${formatDay(since)}`
+  return `${intro} ${what}, ${when}. Se houver alertas mais antigos que esses, eles ficam de fora.`
 }
