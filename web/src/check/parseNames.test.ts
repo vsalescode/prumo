@@ -82,11 +82,52 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'zod', 'helmet'], ignored: [] })
   })
 
-  it('manda para os ignorados o item de várias palavras, em vez de tirar nomes da frase', () => {
-    expect(parseNames('react react-dom vite, axios', 'NPM')).toEqual({
-      names: ['axios'],
-      ignored: ['react react-dom vite'],
+  it('lê a lista separada por espaço e manda a frase inteira para os ignorados', () => {
+    const text = 'react react-dom vite, axios\nUse o pacote express para o servidor\nzod é ótimo'
+
+    expect(parseNames(text, 'NPM')).toEqual({
+      names: ['react', 'react-dom', 'vite', 'axios'],
+      ignored: ['Use o pacote express para o servidor', 'zod é ótimo'],
     })
+  })
+
+  it('lê o que vem depois de um rótulo, e não o rótulo', () => {
+    const text = [
+      'Importante: rode npm i zod antes',
+      'Dica: express, cors',
+      'Passo 1: npm install helmet',
+      'Note: this is required',
+      '**Dependencies:**',
+      'Usage:',
+      'express: framework web',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({
+      names: ['express', 'cors', 'helmet'],
+      ignored: ['rode npm i zod antes', 'this is required'],
+    })
+  })
+
+  it('não tira nome de YAML de CI, de cópia de resposta nem de linha de código', () => {
+    const text = [
+      '- run: npm ci',
+      '- uses: actions/checkout@v4',
+      'name: CI',
+      'bash',
+      'Copy code',
+      'npm install express',
+      'Pronto.',
+      'else:',
+      'return',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['express'], ignored: ['bash', 'Copy code', 'Pronto', 'return'] })
+  })
+
+  it('tira a pontuação de fim de frase, os marcadores + e – e o link do markdown', () => {
+    const text = 'Rode npm install express.\n+ zod.\n– ms!\n- [helmet](https://www.npmjs.com/package/helmet)'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['zod', 'ms', 'helmet'], ignored: ['Rode npm install express'] })
   })
 
   it('pula as outras opções do npm que levam valor e o redirecionamento de saída', () => {

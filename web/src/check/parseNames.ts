@@ -96,6 +96,36 @@ function optionsOf(tool: string): OptionRules {
   return PYTHON_OPTIONS
 }
 
+/**
+ * Palavras de frase, de rótulo e de bloco de código, em português e em inglês. Um item de lista com uma delas é frase, e
+ * não nome. Ficam de fora as que também são pacotes muito usados, como `next`, `react` e `typescript`.
+ */
+const COMMON_WORDS = new Set([
+  'o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'de', 'do', 'da', 'dos', 'das', 'e', 'é', 'em', 'no', 'na', 'nos',
+  'nas', 'para', 'pra', 'por', 'pelo', 'pela', 'com', 'sem', 'que', 'se', 'ou', 'ao', 'aos', 'à', 'às', 'este', 'esta',
+  'estes', 'estas', 'esse', 'essa', 'esses', 'essas', 'isso', 'isto', 'aqui', 'agora', 'depois', 'antes', 'então',
+  'também', 'já', 'só', 'mais', 'seu', 'sua', 'seus', 'suas', 'você', 'vocês', 'não', 'sim', 'como', 'quando', 'onde',
+  'usar', 'usando', 'instale', 'instalar', 'rode', 'rodar', 'execute', 'executar', 'crie', 'criar', 'adicione',
+  'adicionar', 'veja', 'precisa', 'vai', 'pronto', 'feito', 'nota', 'dica', 'importante', 'exemplo', 'obs',
+  'observação', 'atenção', 'aviso', 'passo', 'uso', 'resumo', 'saída', 'resultado', 'pacote', 'pacotes', 'biblioteca',
+  'bibliotecas', 'dependência', 'dependências', 'nome', 'versão', 'descrição', 'função', 'comando', 'comandos',
+  'código', 'instalação', 'configuração', 'opcional', 'projeto', 'arquivo',
+  'the', 'an', 'of', 'to', 'in', 'on', 'at', 'for', 'with', 'and', 'or', 'is', 'are', 'be', 'this', 'that', 'these',
+  'those', 'it', 'you', 'your', 'we', 'not', 'yes', 'use', 'using', 'install', 'installing', 'run', 'then', 'now',
+  'here', 'done', 'note', 'tip', 'important', 'example', 'warning', 'usage', 'step', 'output', 'result', 'package',
+  'packages', 'library', 'libraries', 'dependency', 'dependencies', 'name', 'version', 'description', 'command',
+  'commands', 'code', 'installation', 'setup', 'optional', 'required', 'project', 'file', 'also', 'first', 'please',
+  'bash', 'sh', 'shell', 'zsh', 'powershell', 'cmd', 'console', 'terminal', 'text', 'plaintext', 'javascript', 'js',
+  'python', 'copy', 'return', 'else', 'elif', 'pass', 'def', 'import', 'from', 'const', 'let', 'var', 'function',
+  'class', 'if', 'true', 'false', 'null', 'none', 'undefined',
+])
+
+/** Chaves de configuração cujo valor não é pacote: `name: CI` e `uses: actions/checkout@v4` de um YAML não rendem nada. */
+const VALUE_KEYS = new Set([
+  'name', 'version', 'description', 'uses', 'with', 'id', 'title', 'url', 'image', 'author', 'license', 'shell',
+  'runs-on', 'if', 'env', 'on', 'path',
+])
+
 /** As seções do package.json cujas chaves são nomes de pacote. */
 const DEPENDENCY_SECTIONS = new Set(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'])
 
@@ -120,13 +150,27 @@ const OUTSIDE_REGISTRY = /^(workspace:|file:|link:|portal:|patch:|git[+:]|github
 /** Uma chave com o que vem depois dela, ou uma chave ou colchete que abre ou fecha um objeto ou uma lista. */
 const JSON_PIECE = /"([^"]*)"\s*:\s*(\{|\[|"[^"]*")?|[{}[\]]/g
 
+/** O que a leitura carrega de uma linha para a outra. */
+interface Reading {
+  ecosystem: CheckEcosystem
+  /** Trechos que vão para os ignorados mesmo tendo forma de nome, como "Pronto" ou "use o pacote express". */
+  ignored: string[]
+}
+
 export function parseNames(text: string, ecosystem: CheckEcosystem): ParsedNames {
   const names: string[] = []
   const ignored: string[] = []
   const seen = new Set<string>()
   const ignoredSeen = new Set<string>()
+  const ignore = (token: string) => {
+    if (!ignoredSeen.has(token)) {
+      ignoredSeen.add(token)
+      ignored.push(token)
+    }
+  }
 
-  for (const token of candidates(text, ecosystem)) {
+  const reading: Reading = { ecosystem, ignored: [] }
+  for (const token of candidates(text, reading)) {
     const name = withoutVersion(token, ecosystem)
     if (name !== null && isValidName(name, ecosystem)) {
       const key = normalize(name, ecosystem)
@@ -134,11 +178,11 @@ export function parseNames(text: string, ecosystem: CheckEcosystem): ParsedNames
         seen.add(key)
         names.push(name)
       }
-    } else if (!ignoredSeen.has(token)) {
-      ignoredSeen.add(token)
-      ignored.push(token)
+    } else {
+      ignore(token)
     }
   }
+  reading.ignored.forEach(ignore)
   return { names, ignored }
 }
 
@@ -157,14 +201,14 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
  * Os trechos de cada linha que podem ser nome. O package.json e o pyproject.toml são lidos pelo contexto de cada linha:
  * o objeto do JSON, a seção do TOML e a lista aberta em que ela está.
  */
-function candidates(text: string, ecosystem: CheckEcosystem): string[] {
+function candidates(text: string, reading: Reading): string[] {
   let objects: (string | null)[] = []
   let toml: TomlState = { section: null, array: null }
   return lines(text).flatMap((line, index, all) => {
     // Tabela do markdown: o pacote fica na primeira coluna; o cabeçalho e o separador não têm pacote.
     if (line.startsWith('|')) {
       if (isTableSeparator(line) || isTableSeparator(all[index + 1] ?? '')) return []
-      return lineTokens(line.split('|')[1], ecosystem)
+      return lineTokens(line.split('|')[1], reading)
     }
     // Cada bloco de código começa do zero: um `{` sem fechar num bloco não muda a leitura do seguinte.
     if (line.startsWith('```')) {
@@ -172,11 +216,11 @@ function candidates(text: string, ecosystem: CheckEcosystem): string[] {
       toml = { section: null, array: null }
       return []
     }
-    const fromToml = ecosystem === 'PYPI' ? tomlNames(line, toml, ecosystem) : null
+    const fromToml = reading.ecosystem === 'PYPI' ? tomlNames(line, toml, reading) : null
     if (fromToml !== null) return fromToml
     // Dentro de um objeto ou lista, até um item solto como `"dist",` é JSON, e não item de lista.
     const isJson = /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) || (objects.length > 0 && /^["{}[\]]/.test(line))
-    return isJson ? packageJsonKeys(line, objects) : lineTokens(line, ecosystem)
+    return isJson ? packageJsonKeys(line, objects) : lineTokens(line, reading)
   })
 }
 
@@ -205,24 +249,35 @@ function lines(text: string): string[] {
   return joined.filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('//'))
 }
 
-/** Os candidatos de uma linha de texto. Numa frase, só conta o comando entre crases: "Instale com `npm i zod`.". */
-function lineTokens(line: string, ecosystem: CheckEcosystem): string[] {
+/**
+ * Os candidatos de uma linha de texto. Numa frase, só conta o comando entre crases: "Instale com `npm i zod`.". Um rótulo
+ * antes de dois-pontos, como "Dica:", "Passo 1:" ou o `run:` de um YAML, não é nome: conta o que vem depois dele.
+ */
+function lineTokens(line: string, reading: Reading): string[] {
   const cleaned = clean(line)
-  if (line.includes('`') && !isCommand(cleaned)) {
+  if (isCommand(cleaned)) return tokens(cleaned, reading)
+  if (line.includes('`')) {
     const commandSpans = [...line.matchAll(/`([^`]+)`/g)].map(([, span]) => clean(span)).filter(isCommand)
-    if (commandSpans.length > 0) return commandSpans.flatMap((span) => tokens(span, ecosystem))
+    if (commandSpans.length > 0) return commandSpans.flatMap((span) => tokens(span, reading))
   }
-  return tokens(cleaned, ecosystem)
+  const label = /^([^:]{1,60}):\s+(.+)$/.exec(cleaned)
+  if (label) {
+    const head = label[1].trim()
+    if (VALUE_KEYS.has(head.toLowerCase())) return []
+    if (/\s/.test(head) || isCommonWord(head)) return tokens(label[2], reading)
+  }
+  return tokens(cleaned, reading)
 }
 
 /**
  * A linha sem marcador de lista, sem a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`,
- * `` `código` ``), sem o que vem antes do comando (o ambiente virtual `(venv)`, o prompt `$ `, `~/app$ ` ou
+ * `` `código` ``, o link `[nome](url)`), sem o que vem antes do comando (o ambiente virtual `(venv)`, o prompt `$ `, `~/app$ ` ou
  * `PS C:\app> `, o `RUN` do Dockerfile e variáveis como `NODE_ENV=dev`).
  */
 function clean(line: string): string {
   const cleaned = line
-    .replace(/^([-*•]|\d+[.)])\s+/, '')
+    .replace(/^([-*•+–◦‣]|\d+[.)])\s+/, '')
+    .replace(/\[([^[\]]*)\]\([^()]*\)/g, '$1')
     .replace(/[*`]/g, '')
     .replace(/\b__|__\b/g, '')
     .replace(/^\([\w.-]*\)\s+/, '')
@@ -297,9 +352,9 @@ const POETRY_PACKAGE_TABLE = /^tool\.poetry(\.group\.[\w-]+)?\.(dev-)?dependenci
  * (`dependencies`, `requires`, os grupos de `optional-dependencies` e `dependency-groups`) e as chaves das tabelas do
  * Poetry. As outras linhas de uma seção, como `name = "app"` e a lista `classifiers`, não rendem nada.
  */
-function tomlNames(line: string, toml: TomlState, ecosystem: CheckEcosystem): string[] | null {
+function tomlNames(line: string, toml: TomlState, reading: Reading): string[] | null {
   if (toml.array !== null) {
-    const names = toml.array === 'dependencies' ? requirementNames(line, ecosystem) : []
+    const names = toml.array === 'dependencies' ? requirementNames(line, reading) : []
     if (closesArray(line)) toml.array = null
     return names
   }
@@ -317,7 +372,7 @@ function tomlNames(line: string, toml: TomlState, ecosystem: CheckEcosystem): st
     const isDependencies = /(^|-)dependencies$|^requires$/.test(key)
       || toml.section === 'project.optional-dependencies' || toml.section === 'dependency-groups'
     if (!closesArray(value.slice(1))) toml.array = isDependencies ? 'dependencies' : 'other'
-    return isDependencies ? requirementNames(value, ecosystem) : []
+    return isDependencies ? requirementNames(value, reading) : []
   }
   if (toml.section !== null && POETRY_TABLE.test(toml.section)) return key.toLowerCase() === 'python' ? [] : [key]
   // Fora de seção, `requests==2.31` também tem um `=`: é linha de requirements.txt, e não de TOML.
@@ -325,8 +380,8 @@ function tomlNames(line: string, toml: TomlState, ecosystem: CheckEcosystem): st
 }
 
 /** Os nomes dos requisitos entre aspas de um trecho de lista, como `"requests[socks]>=2; python_version>'3.8'"`. */
-function requirementNames(text: string, ecosystem: CheckEcosystem): string[] {
-  return [...text.matchAll(QUOTED)].flatMap(([, double, single]) => tokens(double ?? single, ecosystem))
+function requirementNames(text: string, reading: Reading): string[] {
+  return [...text.matchAll(QUOTED)].flatMap(([, double, single]) => tokens(double ?? single, reading))
 }
 
 function closesArray(text: string): boolean {
@@ -334,7 +389,7 @@ function closesArray(text: string): boolean {
 }
 
 /** Candidatos a nome de uma linha, já sem as palavras do comando e as opções. */
-function tokens(line: string, ecosystem: CheckEcosystem): string[] {
+function tokens(line: string, reading: Reading): string[] {
   // Comentário no fim da linha, como no requirements.txt. Nome de pacote não tem " #".
   // Nenhuma regex daqui começa por `\s*` ou `\s+`, nem varre até o fim da linha a partir de cada `[`: o texto colado
   // pode ser enorme, e uma regex que recomeça em cada espaço leva segundos numa linha de 40 mil caracteres.
@@ -344,7 +399,7 @@ function tokens(line: string, ecosystem: CheckEcosystem): string[] {
   // Numa linha que começa por comando, tudo o que vem encadeado também é comando: em `pip install x | tee log.txt`,
   // o `tee log.txt` não é lista de pacotes.
   const commandLine = isCommand(content)
-  return commands(content, commandLine).flatMap((command) => commandTokens(command, ecosystem, commandLine))
+  return commands(content, commandLine).flatMap((command) => commandTokens(command, reading, commandLine))
 }
 
 /** Se o trecho abre com uma ferramenta seguida de mais alguma coisa. Uma palavra sozinha, como `yarn`, é item de lista. */
@@ -368,7 +423,8 @@ function commands(content: string, commandLine: boolean): string[] {
   return commandLine ? parts.flatMap((part) => part.split(';')) : parts
 }
 
-function commandTokens(command: string, ecosystem: CheckEcosystem, commandLine: boolean): string[] {
+function commandTokens(command: string, reading: Reading, commandLine: boolean): string[] {
+  const { ecosystem } = reading
   const asCommand = commandLine || isCommand(command)
   let content = asCommand ? command : withoutDescription(command)
   if (ecosystem === 'PYPI') {
@@ -382,27 +438,55 @@ function commandTokens(command: string, ecosystem: CheckEcosystem, commandLine: 
   // Num comando, `> log.txt` e `< entrada` mandam a saída para um arquivo: o arquivo não é pacote.
   if (asCommand) return installArguments(words(content.replace(/(^|\s)\d*(>>?|<)\s*\S*/g, ' ')))
 
-  // Fora de comando, cada item da lista tem que ser um nome só. Um item de várias palavras é frase, como "use o pacote
-  // express", e vai inteiro para os ignorados, em vez de virar quatro nomes. As opções são as do arquivo do
-  // ecossistema: o requirements.txt aceita `-r outros.txt`.
+  // Fora de comando, os itens vêm separados por vírgula, ou por espaço (`react react-dom vite`). O item com palavra comum,
+  // como "use o pacote express" ou "Pronto", é frase, e vai inteiro para os ignorados, em vez de virar nomes. Com mais de
+  // uma palavra, basta uma que não seja nome para a frase toda ir também. As opções são as do arquivo do ecossistema: o
+  // requirements.txt aceita `-r outros.txt`.
   const options = ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS
   return content.split(',').flatMap((item) => {
-    const names = packageArguments(words(item), 'all', options)
-    return names.length > 1 ? [names.join(' ')] : names
+    const itemWords = packageArguments(words(item), 'all', options)
+    const isPhrase = itemWords.some((word) => isCommonWord(word))
+      || (itemWords.length > 1 && itemWords.some((word) => !looksLikeName(word, ecosystem)))
+    if (!isPhrase) return itemWords
+    reading.ignored.push(itemWords.join(' '))
+    return []
   })
+}
+
+function looksLikeName(word: string, ecosystem: CheckEcosystem): boolean {
+  const name = withoutVersion(word, ecosystem)
+  return name !== null && isValidName(name, ecosystem)
+}
+
+function isCommonWord(word: string): boolean {
+  return COMMON_WORDS.has(word.toLowerCase())
 }
 
 /** O item de lista sem a explicação que vem depois do nome: `express: servidor`, `zod - validação`, `ms (tempo)`. */
 function withoutDescription(item: string): string {
   const trimmed = item.trim()
-  // Frase que abre uma lista, como "Instale estes pacotes:", não é nome nem item para a pessoa conferir.
-  if (trimmed.endsWith(':') && /\s/.test(trimmed)) return ''
+  // Frase ou título que abre uma lista, como "Instale estes pacotes:" ou "Dependencies:", não é nome nem item para a
+  // pessoa conferir. Só `express:` é nome.
+  if (trimmed.endsWith(':')) {
+    const head = trimmed.slice(0, -1).trim()
+    return /\s/.test(head) || isCommonWord(head) ? '' : head
+  }
   const cut = item.search(/:\s| [-–—] | \(/)
-  return (cut === -1 ? item : item.slice(0, cut)).replace(/:$/, '')
+  return cut === -1 ? item : item.slice(0, cut)
 }
 
+/** As palavras sem aspas e sem a pontuação de fim de frase: em "rode npm i express.", o pacote é `express`. */
 function words(content: string): string[] {
-  return content.split(/\s+/).map(unquote).filter((word) => word !== '')
+  return content
+    .split(/\s+/)
+    .map((word) => withoutFinalPunctuation(unquote(word)))
+    .filter((word) => word !== '')
+}
+
+function withoutFinalPunctuation(word: string): string {
+  let end = word.length
+  while (end > 0 && '.!?:'.includes(word[end - 1])) end--
+  return word.slice(0, end)
 }
 
 /** Os pacotes de um comando de instalação, ou nenhum, se o comando não instala. */
