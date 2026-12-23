@@ -74,10 +74,24 @@ class PackageCheckControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ecosystem\":\"NPM\",\"names\":[]}"))
                 .andExpect(status().isBadRequest());
+        verifyNoInteractions(checker);
+    }
+
+    @Test
+    void unknownEcosystemSaysWhichOnesAreAccepted() throws Exception {
         mvc.perform(post("/api/v1/package-checks")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ecosystem\":\"MAVEN\",\"names\":[\"x:y\"]}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Pedido ilegível"))
+                .andExpect(jsonPath("$.detail").value("Valor não aceito. Use um destes: NPM, PYPI."));
+        mvc.perform(post("/api/v1/package-checks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{bad"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Pedido ilegível"))
+                .andExpect(jsonPath("$.detail").value("O corpo não é um JSON válido ou tem um campo com tipo errado."));
         verifyNoInteractions(checker);
     }
 }
