@@ -15,6 +15,8 @@ public enum ExternalService {
     /** Projeto do PyPI para a verificação de pacotes: circuito separado para não afetar as abas de alertas. */
     PYPI_CHECK("PyPI"),
     OSV("OSV.dev"),
+    /** OSV para a verificação de pacotes: circuito separado para não afetar a análise. */
+    OSV_CHECK("OSV.dev"),
     END_OF_LIFE("endoflife.date"),
     /** endoflife.date para o painel de versões: circuito separado para a atualização não afetar a análise. */
     END_OF_LIFE_RELEASES("endoflife.date"),

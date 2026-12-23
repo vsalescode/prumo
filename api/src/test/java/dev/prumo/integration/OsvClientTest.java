@@ -1,7 +1,9 @@
 package dev.prumo.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -81,6 +83,118 @@ class OsvClientTest {
     @Test
     void invalidIdIsNotRequested() {
         assertThat(client.vulnerability("../admin")).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void malwareInOneVersionOfAnOldPackageNamesThatVersion() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.package.name").value("pymilvus"))
+                .andExpect(jsonPath("$.package.ecosystem").value("PyPI"))
+                .andExpect(jsonPath("$.version").doesNotExist())
+                .andRespond(withSuccess(Fixtures.read("external/osv-query-pymilvus.json"), MediaType.APPLICATION_JSON));
+
+        assertThat(client.malware("PyPI", "pymilvus")).containsExactly(new MalwareReport(
+                "MAL-2026-22228", "Malicious code in pymilvus (PyPI)", false, List.of("3.0.6")));
+    }
+
+    @Test
+    void openRangeFromZeroCoversEveryVersion() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query")).andRespond(
+                withSuccess(Fixtures.read("external/osv-query-orbitron-cli.json"), MediaType.APPLICATION_JSON));
+
+        List<MalwareReport> reports = client.malware("npm", "orbitron-cli");
+
+        assertThat(reports).singleElement().satisfies(r -> {
+            assertThat(r.id()).isEqualTo("MAL-2026-16012");
+            assertThat(r.allVersions()).isTrue();
+        });
+    }
+
+    @Test
+    void hijackRecordedOnlyAsGhsaCountsByItsCwe() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query")).andRespond(
+                withSuccess(Fixtures.read("external/osv-query-ua-parser-js.json"), MediaType.APPLICATION_JSON));
+
+        List<MalwareReport> reports = client.malware("npm", "ua-parser-js");
+
+        // As outras cinco são ReDoS: vulnerabilidade, não malware.
+        assertThat(reports).singleElement().satisfies(r -> {
+            assertThat(r.id()).isEqualTo("GHSA-pjwm-rvh2-c87w");
+            assertThat(r.allVersions()).isFalse();
+            assertThat(r.versions()).containsExactly("0.7.29", "0.8.0", "1.0.0");
+        });
+    }
+
+    @Test
+    void anotherPackageInTheSameRecordDoesNotCondemnTheAskedOne() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query")).andRespond(
+                withSuccess(Fixtures.read("external/osv-query-event-stream.json"), MediaType.APPLICATION_JSON));
+
+        List<MalwareReport> reports = client.malware("npm", "event-stream");
+
+        // O registro também traz o flatmap-stream, com todas as versões.
+        assertThat(reports).singleElement().satisfies(r -> {
+            assertThat(r.allVersions()).isFalse();
+            assertThat(r.versions()).containsExactly("3.3.6");
+        });
+    }
+
+    @Test
+    void unknownPackageHasNoMalware() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.malware("npm", "left-pad")).isEmpty();
+    }
+
+    @Test
+    void withdrawnRecordIsIgnoredAndPypiNamesMatchByPep503() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query")).andRespond(withSuccess("""
+                {"vulns": [
+                  {"id": "MAL-1", "withdrawn": "2026-01-01T00:00:00Z",
+                   "affected": [{"package": {"name": "some-lib", "ecosystem": "PyPI"}}]},
+                  {"id": "MAL-2",
+                   "affected": [{"package": {"name": "Some_Lib", "ecosystem": "PyPI"}}]}
+                ]}""", MediaType.APPLICATION_JSON));
+
+        List<MalwareReport> reports = client.malware("PyPI", "some.lib");
+
+        // Sem faixa nem lista de versões, o registro vale para o pacote todo.
+        assertThat(reports).containsExactly(new MalwareReport("MAL-2", null, true, List.of()));
+    }
+
+    @Test
+    void followsPagesUntilTheLast() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query"))
+                .andExpect(jsonPath("$.page_token").doesNotExist())
+                .andRespond(withSuccess("""
+                        {"vulns": [{"id": "MAL-1", "affected": [{"package": {"name": "x-y", "ecosystem": "npm"}}]}],
+                         "next_page_token": "p2"}""", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query"))
+                .andExpect(jsonPath("$.page_token").value("p2"))
+                .andRespond(withSuccess("""
+                        {"vulns": [{"id": "MAL-2", "affected": [{"package": {"name": "x-y", "ecosystem": "npm"}}]}]}""",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.malware("npm", "x-y")).extracting(MalwareReport::id).containsExactly("MAL-1", "MAL-2");
+        server.verify();
+    }
+
+    @Test
+    void tooManyPagesIsAFailureNotAPartialAnswer() {
+        server.expect(times(OsvClient.MAX_QUERY_PAGES), requestTo(TestIntegrations.OSV + "/v1/query"))
+                .andRespond(withSuccess("{\"next_page_token\": \"de novo\"}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.malware("npm", "x-y")).isInstanceOf(ExternalServiceException.class);
+        server.verify();
+    }
+
+    @Test
+    void ecosystemOutsideTheCheckIsRejectedBeforeAnyRequest() {
+        assertThatThrownBy(() -> client.malware("Maven", "x:y")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.malware("npm", " ")).isInstanceOf(IllegalArgumentException.class);
         server.verify();
     }
 }
