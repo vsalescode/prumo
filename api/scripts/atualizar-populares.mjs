@@ -65,6 +65,8 @@ function readRegularFile(path) {
 
 async function pypiNames() {
   const now = new Date()
+  // Os dados de um mês ainda chegam nos primeiros dias do seguinte; antes disso o ranking sairia torto, sem erro.
+  if (now.getUTCDate() < 3) throw new Error('rode a partir do dia 3: os downloads do mês passado ainda estão chegando')
   const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 10)
   const names = []
   for (let offset = 0; offset < PYPI_TOTAL; offset += PYPI_PAGE) {
@@ -75,9 +77,12 @@ async function pypiNames() {
       method: 'POST',
       body: query,
     })
-    const body = await response.json()
-    if (!response.ok || body.exception || !Array.isArray(body.data) || body.data.length === 0) {
-      throw new Error(`consulta ao ClickHouse falhou (${response.status}): ${body.exception ?? 'sem linhas'}`)
+    // Em erro o ClickHouse responde texto puro, mesmo pedindo JSON: lê como texto para não perder a mensagem.
+    const text = await response.text()
+    if (!response.ok) throw new Error(`consulta ao ClickHouse falhou (HTTP ${response.status}): ${text.slice(0, 500)}`)
+    const body = JSON.parse(text)
+    if (body.exception || !Array.isArray(body.data) || body.data.length === 0) {
+      throw new Error(`consulta ao ClickHouse falhou: ${body.exception ?? 'sem linhas'}`)
     }
     names.push(...body.data.map((row) => row.project))
   }
