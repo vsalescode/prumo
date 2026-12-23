@@ -4,6 +4,7 @@ package dev.prumo.integration;
 public final class CacheNames {
 
     public static final String MAVEN_VERSIONS = "maven-versions";
+    public static final String MAVEN_HISTORY = "maven-history";
     public static final String NPM_LATEST = "npm-latest";
     public static final String NPM_HISTORY = "npm-history";
     public static final String PYPI_HISTORY = "pypi-history";

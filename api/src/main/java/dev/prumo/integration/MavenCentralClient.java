@@ -18,7 +18,7 @@ import org.xml.sax.SAXException;
 
 import dev.prumo.support.SecureXml;
 
-/** Versões publicadas de um artefato, lidas do {@code maven-metadata.xml} do Maven Central (docs/adr/0006). */
+/** Versões publicadas e histórico de um artefato, lidos do {@code maven-metadata.xml} do Maven Central (docs/adr/0006). */
 @Component
 public class MavenCentralClient {
 
@@ -37,11 +37,27 @@ public class MavenCentralClient {
     /** Todas as versões publicadas, ou vazio se o artefato não existe no Maven Central. */
     @Cacheable(cacheNames = CacheNames.MAVEN_VERSIONS, key = "#groupId + ':' + #artifactId")
     public Optional<List<String>> versions(String groupId, String artifactId) {
+        return fetchVersions(ExternalService.MAVEN_CENTRAL, groupId, artifactId);
+    }
+
+    /**
+     * Histórico para as abas de alertas. O {@code maven-metadata.xml} não tem datas, então fica só a contagem de
+     * versões. Usa circuito e cache próprios: falhas da atualização das abas não podem suspender a análise.
+     *
+     * @return vazio se o artefato não existe no Maven Central
+     */
+    @Cacheable(cacheNames = CacheNames.MAVEN_HISTORY, key = "#groupId + ':' + #artifactId")
+    public Optional<PackageHistory> history(String groupId, String artifactId) {
+        return fetchVersions(ExternalService.MAVEN_HISTORY, groupId, artifactId)
+                .map(versions -> new PackageHistory(null, versions.size()));
+    }
+
+    private Optional<List<String>> fetchVersions(ExternalService service, String groupId, String artifactId) {
         if (!isValid(groupId) || !isValid(artifactId)) {
             return Optional.empty();
         }
         URI uri = URI.create(baseUrl + "/" + groupId.replace('.', '/') + "/" + artifactId + "/maven-metadata.xml");
-        return caller.call(ExternalService.MAVEN_CENTRAL, () -> {
+        return caller.call(service, () -> {
             try {
                 String xml = rest.get().uri(uri).retrieve().body(String.class);
                 return xml == null ? Optional.empty() : Optional.of(parseVersions(xml));

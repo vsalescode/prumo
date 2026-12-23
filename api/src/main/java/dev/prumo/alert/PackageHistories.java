@@ -36,9 +36,7 @@ class PackageHistories {
                 if (colon <= 0) {
                     yield Optional.empty();
                 }
-                // O maven-metadata.xml não tem datas: no Maven o histórico é só a contagem de versões.
-                yield maven.versions(name.substring(0, colon), name.substring(colon + 1))
-                        .map(versions -> new PackageHistory(null, versions.size()));
+                yield maven.history(name.substring(0, colon), name.substring(colon + 1));
             }
         };
     }

@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClient;
 
 import dev.prumo.Fixtures;
 import dev.prumo.version.MavenVersions;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
 class MavenCentralClientTest {
 
@@ -64,5 +65,31 @@ class MavenCentralClientTest {
         assertThat(client.versions("org.acme", "a/b")).isEmpty();
         assertThat(client.versions(null, "x")).isEmpty();
         server.verify(); // nenhuma requisição esperada
+    }
+
+    @Test
+    void historyCountsTheVersionsWithoutDates() {
+        server.expect(requestTo(GUAVA)).andRespond(
+                withSuccess(Fixtures.read("external/maven-metadata-guava.xml"), MediaType.APPLICATION_XML));
+
+        PackageHistory history = client.history("com.google.guava", "guava").orElseThrow();
+
+        assertThat(history.firstPublished()).isNull();
+        assertThat(history.versions()).isGreaterThan(3);
+    }
+
+    @Test
+    void historyFailuresDoNotOpenTheCircuitUsedByTheAnalysis() {
+        ResilientCaller caller = TestIntegrations.caller();
+        MavenCentralClient isolated = new MavenCentralClient(builder, TestIntegrations.properties(), caller);
+        server.expect(times(40), requestTo(GUAVA)).andRespond(withServerError());
+
+        for (int i = 0; i < 20; i++) {
+            assertThatThrownBy(() -> isolated.history("com.google.guava", "guava"))
+                    .isInstanceOf(ExternalServiceException.class);
+        }
+
+        assertThat(caller.state(ExternalService.MAVEN_HISTORY)).isEqualTo(CircuitBreaker.State.OPEN);
+        assertThat(caller.state(ExternalService.MAVEN_CENTRAL)).isEqualTo(CircuitBreaker.State.CLOSED);
     }
 }
