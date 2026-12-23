@@ -107,3 +107,40 @@ test('troca o tema e lembra a escolha', async ({ page }) => {
 
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
 })
+
+test('abre a aba de comprometidos pelo menu e troca de ecossistema', async ({ page }) => {
+  const compromised = (ecosystem: string, name: string) => ({
+    ecosystem,
+    updatedAt: '2026-12-23T10:15:00Z',
+    complete: true,
+    warnings: [],
+    packages: [
+      {
+        advisoryId: 'GHSA-3qrm-jmpj-x547',
+        name,
+        affectedRanges: ['= 3.0.6'],
+        kind: 'HIJACKED',
+        summary: `Malicious code in ${name}`,
+        details: 'An injected block runs on import.',
+        publishedAt: '2026-12-22T12:30:47Z',
+        url: 'https://github.com/advisories/GHSA-3qrm-jmpj-x547',
+        packageSince: '2019-06-16T07:50:40Z',
+        versionCount: 154,
+      },
+    ],
+  })
+  await page.route('**/api/v1/alerts/compromised?ecosystem=NPM', (route) => route.fulfill({ json: compromised('NPM', 'chalk') }))
+  await page.route('**/api/v1/alerts/compromised?ecosystem=PYPI', (route) => route.fulfill({ json: compromised('PYPI', 'pymilvus') }))
+  await page.goto('/')
+
+  await page.getByRole('link', { name: 'Comprometidos' }).click()
+  await expect(page.getByRole('heading', { name: 'chalk' })).toBeVisible()
+
+  await page.getByRole('radio', { name: 'PyPI' }).click()
+  await expect(page.getByRole('heading', { name: 'pymilvus' })).toBeVisible()
+  await expect(page).toHaveURL(/#\/comprometidos\?ecossistema=pypi$/)
+  await expect(page.getByText(/No registro desde .* 2019, 154 versões publicadas/)).toBeVisible()
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'chalk' })).toBeVisible()
+})

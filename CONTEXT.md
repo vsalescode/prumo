@@ -1,6 +1,6 @@
 # Prumo
 
-Verificador de saúde de dependências. Recebe o manifesto de um projeto e mostra quais dependências estão atrasadas, vulneráveis ou sem suporte.
+Verificador de saúde de dependências. Recebe o manifesto de um projeto e mostra quais dependências estão atrasadas, vulneráveis ou sem suporte. Também lista os **Alertas** mais recentes de npm, Maven e PyPI.
 
 ## Linguagem
 
@@ -11,7 +11,7 @@ Arquivo que declara as dependências de um projeto: `pom.xml` no Maven ou `packa
 _Evitar_: arquivo de build, descritor
 
 **Ecossistema**:
-Registro de pacotes a que um **Manifesto** pertence: Maven ou npm. Na API, vai no campo `type`.
+Registro de pacotes a que um **Manifesto** pertence: Maven ou npm. Na API, vai no campo `type`. As abas de **Alertas** cobrem também o PyPI, que ainda não tem leitor de manifesto.
 _Evitar_: linguagem, plataforma
 
 ### Dependências
@@ -89,4 +89,22 @@ _Evitar_: resultado, output
 **Nota de saúde**:
 Número de 0 a 100 que resume o **Relatório**, com um conceito de A a F. Fica vazia para a **Dependência** sobre a qual não se sabe nada.
 _Evitar_: score, pontuação, rating
+
+### Alertas
+
+**Alerta**:
+Aviso publicado no GitHub Advisory Database sobre um pacote, sem ligação com um **Manifesto**: um **Pacote comprometido** ou uma vulnerabilidade recente.
+_Evitar_: advisory (na interface), notificação
+
+**Pacote comprometido**:
+Pacote com **Alerta** de código malicioso. Pode ser uma **Versão sequestrada** ou um **Pacote criado para atacar**.
+_Evitar_: pacote infectado, pacote hackeado
+
+**Versão sequestrada**:
+Versão de um pacote que já existia e era usado, trocada por código malicioso. O Prumo trata assim o pacote que estava no registro 90 dias antes do **Alerta** e tinha mais de 3 versões.
+_Evitar_: pacote sequestrado (é a versão que foi trocada), supply chain attack
+
+**Pacote criado para atacar**:
+Pacote que nasceu malicioso: nome parecido com o de um pacote conhecido, nome inventado ou isca. Na API, `MALICIOUS`.
+_Evitar_: typosquat (é só um dos casos), pacote falso
 

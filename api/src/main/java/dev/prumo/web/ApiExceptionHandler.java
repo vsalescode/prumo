@@ -1,11 +1,14 @@
 package dev.prumo.web;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import dev.prumo.alert.AlertsUnavailableException;
 import dev.prumo.manifest.InvalidManifestException;
 
 /** Erros no formato RFC 9457 (application/problem+json). */
@@ -17,5 +20,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Manifesto inválido");
         return problem;
+    }
+
+    @ExceptionHandler(AlertsUnavailableException.class)
+    ResponseEntity<ProblemDetail> handleAlertsUnavailable(AlertsUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Alertas indisponíveis");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "30")
+                .body(problem);
     }
 }

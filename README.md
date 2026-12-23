@@ -5,6 +5,8 @@
 
 Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
+Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Comprometidos**, com os pacotes maliciosos e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
+
 Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
@@ -27,7 +29,7 @@ Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger
 | API | Java 21, Spring Boot 4, Flyway, springdoc-openapi |
 | Front | React 19, Vite, TypeScript, Vitest, Playwright |
 | Banco | PostgreSQL |
-| Dados externos | Maven Central, npm registry, OSV.dev, endoflife.date |
+| Dados externos | Maven Central, npm registry, PyPI, OSV.dev, endoflife.date, GitHub Advisory Database |
 
 ## Arquitetura
 
@@ -41,9 +43,15 @@ flowchart LR
   cache -.-> npm[npm registry]
   cache -.-> osv[OSV.dev]
   cache -.-> eol[endoflife.date]
+  web -- GET /api/v1/alerts/* --> api
+  api --> alerts[(Abas de alertas<br/>em memória)]
+  job[Atualização a cada 15 min] -.-> gh[GitHub Advisory Database]
+  job -.-> alerts
 ```
 
 O front é só HTML, CSS e JavaScript estáticos. A API lê o manifesto, consulta os quatro serviços em paralelo e guarda cada resposta num cache em memória por 6 horas, então duas análises com as mesmas dependências só vão aos serviços na primeira. Cada análise fica registrada no banco.
+
+As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)).
 
 ## Estrutura
 
@@ -90,6 +98,17 @@ curl -X POST http://localhost:8080/api/v1/analyses \
 A resposta traz, para cada dependência, a versão mais recente, o atraso (patch, minor ou major), as vulnerabilidades do OSV.dev com a versão que corrige e o ciclo de suporte do endoflife.date, quando a tecnologia tem um. No topo vêm a nota de 0 a 100, o conceito de A a F e os avisos. Se algum desses serviços não responder, o relatório sai mesmo assim, com `"complete": false` e um aviso dizendo o que ficou de fora.
 
 Cada IP pode pedir até 10 análises por minuto; passando disso, a API responde 429 com o cabeçalho `Retry-After`. Atrás de uma borda que informa o IP do cliente num cabeçalho próprio, como a Cloudflare, defina `CLIENT_IP_HEADER` com o nome dele (`CF-Connecting-IP`). Para só listar as dependências, sem consultar nada, use `POST /api/v1/manifests/parse` com o mesmo corpo.
+
+### Alertas
+
+```bash
+curl "http://localhost:8080/api/v1/alerts/compromised?ecosystem=PYPI"
+curl "http://localhost:8080/api/v1/alerts/vulnerabilities?ecosystem=NPM"
+```
+
+`ecosystem` aceita `NPM`, `MAVEN` e `PYPI`. Nos comprometidos, cada pacote vem com `kind`: `HIJACKED` para uma versão sequestrada de um pacote que já existia (no registro havia pelo menos 90 dias antes do alerta, com mais de 3 versões), `MALICIOUS` para um pacote criado para atacar e `UNVERIFIED` quando o registro não respondeu. Logo depois de a API subir, as abas respondem 503 com `Retry-After` até a primeira atualização terminar.
+
+A API do GitHub aceita 60 requisições por hora por IP sem token. As 6 chamadas a cada 15 minutos cabem nisso, mas, se o IP de saída for dividido com outros serviços, defina `GITHUB_TOKEN` com um token sem nenhuma permissão extra.
 
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
 
@@ -150,5 +169,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [Versões do Maven pelo maven-metadata.xml](docs/adr/0006-versoes-do-maven-pelo-maven-metadata.md)
 - [Tabelas no schema prumo, e não no public](docs/adr/0007-tabelas-no-schema-prumo.md)
 - [IP do cliente pelo cabeçalho da borda](docs/adr/0008-ip-do-cliente-pelo-cabecalho-da-borda.md)
+- [Abas de alertas pelo GitHub Advisory Database, em memória](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).

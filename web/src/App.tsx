@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { CompromisedScreen } from './alerts/CompromisedScreen'
+import { VulnerabilitiesScreen } from './alerts/VulnerabilitiesScreen'
 import { analyze, ApiError } from './api/client'
 import type { AnalysisReport, Ecosystem } from './api/types'
+import { useRoute } from './layout/route'
 import { PasteScreen } from './paste/PasteScreen'
 import { ReportScreen } from './report/ReportScreen'
 
@@ -8,6 +11,7 @@ import { ReportScreen } from './report/ReportScreen'
 const SLOW_AFTER_MS = 5000
 
 export default function App() {
+  const route = useRoute()
   const [content, setContent] = useState('')
   const [type, setType] = useState<Ecosystem>('MAVEN')
   const [report, setReport] = useState<AnalysisReport | null>(null)
@@ -17,6 +21,11 @@ export default function App() {
   const controller = useRef<AbortController | null>(null)
 
   useEffect(() => () => controller.current?.abort(), [])
+
+  // Trocar de aba pelo hash não rola a página sozinho.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [route.page])
 
   async function submit() {
     controller.current?.abort()
@@ -47,6 +56,10 @@ export default function App() {
     setLoading(false)
     setSlow(false)
   }
+
+  // O estado da análise fica aqui em cima, então ir a outra aba e voltar não perde o que foi colado.
+  if (route.page === 'compromised') return <CompromisedScreen ecosystem={route.ecosystem} />
+  if (route.page === 'vulnerabilities') return <VulnerabilitiesScreen ecosystem={route.ecosystem} />
 
   if (report) {
     return <ReportScreen report={report} onNewAnalysis={() => setReport(null)} />

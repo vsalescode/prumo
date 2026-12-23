@@ -59,3 +59,63 @@ export interface AnalysisReport {
   dependencies: DependencyReport[]
   warnings: string[]
 }
+
+// Formato das respostas de GET /api/v1/alerts/* (CompromisedReport e VulnerabilitiesReport na API).
+
+export type AlertEcosystem = 'NPM' | 'MAVEN' | 'PYPI'
+export type AlertKind = 'compromised' | 'vulnerabilities'
+/** HIJACKED: pacote de verdade com versão trocada; MALICIOUS: criado para atacar; UNVERIFIED: histórico não conferido. */
+export type CompromisedKind = 'HIJACKED' | 'MALICIOUS' | 'UNVERIFIED'
+
+export interface CompromisedPackage {
+  advisoryId: string
+  name: string
+  /** Faixas no formato do GitHub: "= 3.0.6", ">= 0". */
+  affectedRanges: string[]
+  kind: CompromisedKind
+  summary: string | null
+  /** Motivo escrito por quem analisou o pacote, em inglês; null quando o GitHub usou o texto padrão. */
+  details: string | null
+  publishedAt: string | null
+  url: string | null
+  packageSince: string | null
+  versionCount: number | null
+}
+
+export interface CompromisedReport {
+  ecosystem: AlertEcosystem
+  updatedAt: string
+  complete: boolean
+  warnings: string[]
+  packages: CompromisedPackage[]
+}
+
+export interface AffectedPackage {
+  name: string
+  affectedRange: string | null
+  fixedIn: string | null
+}
+
+export interface RecentVulnerability {
+  id: string
+  cveId: string | null
+  summary: string | null
+  severity: Severity
+  cvssScore: number | null
+  publishedAt: string | null
+  url: string | null
+  packages: AffectedPackage[]
+}
+
+export interface VulnerabilitiesReport {
+  ecosystem: AlertEcosystem
+  updatedAt: string
+  complete: boolean
+  warnings: string[]
+  vulnerabilities: RecentVulnerability[]
+}
+
+export interface AlertReports {
+  compromised: CompromisedReport
+  vulnerabilities: VulnerabilitiesReport
+}
