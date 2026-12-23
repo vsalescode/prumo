@@ -107,6 +107,7 @@ function ReleaseGroup({ title, products }: { title: string; products: ProductRel
               </th>
               <td data-label="Instale" className="releases-install">
                 <Version cycle={p.recommended} />
+                {p.usesLts && !p.recommended.lts && <span className="releases-note">Sem LTS com suporte agora</span>}
               </td>
               <td data-label="Suporte até" className="releases-muted">
                 {formatSupportEnd(p.recommended.eolDate)}

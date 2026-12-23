@@ -106,6 +106,19 @@ describe('aba Antes de instalar', () => {
     expect(await screen.findByRole('heading', { name: 'Linguagens' })).toBeInTheDocument()
   })
 
+  it('avisa quando um produto com LTS está sem LTS com suporte', async () => {
+    mockApi(200, {
+      ...releases,
+      products: [product({ product: 'DJANGO', name: 'Django', category: 'FRAMEWORK', usesLts: true, newest: null })],
+    })
+    window.location.hash = '#/antes-de-instalar'
+    render(<App />)
+
+    const django = (await screen.findByRole('rowheader', { name: /Django/ })).closest('tr')!
+    expect(within(django).getByText('Sem LTS com suporte agora')).toBeInTheDocument()
+    expect(within(django).queryByText('LTS')).not.toBeInTheDocument()
+  })
+
   it('mostra o aviso de painel incompleto e não reaproveita essa resposta ao voltar para a aba', async () => {
     const incomplete = { ...releases, complete: false, warnings: ['Não deu para carregar Go agora.'] }
     const fetchMock = mockApi(200, incomplete)

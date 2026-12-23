@@ -114,6 +114,36 @@ class ReleaseAdviceTest {
     }
 
     @Test
+    void anLtsThatIsAlsoTheOldestSupportedStillShowsTheFloor() {
+        // O caso do .NET: o 10 é LTS e o mais antigo com suporte, mas o 11 também tem suporte.
+        List<ReleaseCycle> dotnet = List.of(
+                cycle("11", "2026-11-10", "2028-05-09", false),
+                cycle("10", "2025-11-11", "2028-11-14", true),
+                cycle("9", "2024-11-12", "2026-11-10", false));
+
+        ProductReleases advice = ReleaseAdvice.advise(TrackedProduct.DOTNET, dotnet, TODAY).orElseThrow();
+
+        assertThat(advice.recommended().cycle()).isEqualTo("10");
+        assertThat(advice.newest().cycle()).isEqualTo("11");
+        assertThat(advice.oldestSupported()).isEqualTo("10");
+    }
+
+    @Test
+    void aProductWithLtsButNoSupportedLtsGetsTheNewestCycleMarkedAsNotLts() {
+        List<ReleaseCycle> cycles = List.of(
+                cycle("5", "2026-06-01", "2027-06-01", false),
+                cycle("4", "2025-06-01", "2027-01-01", false),
+                cycle("3", "2022-06-01", "2025-06-01", true));
+
+        ProductReleases advice = ReleaseAdvice.advise(TrackedProduct.DJANGO, cycles, TODAY).orElseThrow();
+
+        assertThat(advice.usesLts()).isTrue();
+        assertThat(advice.recommended().cycle()).isEqualTo("5");
+        assertThat(advice.recommended().lts()).isFalse();
+        assertThat(advice.oldestSupported()).isEqualTo("4");
+    }
+
+    @Test
     void noSupportedCycleGivesNoAdvice() {
         List<ReleaseCycle> old = List.of(cycle("1", "2010-01-01", "2012-01-01", false));
 

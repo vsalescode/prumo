@@ -1229,6 +1229,13 @@ a {
   margin-left: 8px;
 }
 
+.releases-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
 /* Telas estreitas: a coluna da nota sobe e cada dependência vira um bloco. */
 
 @media (max-width: 960px) {
