@@ -34,4 +34,18 @@ public class PypiClient {
         URI uri = URI.create(baseUrl + "/pypi/" + name + "/json");
         return caller.call(ExternalService.PYPI, () -> JsonStream.get(rest, uri, HistoryReader::pypi));
     }
+
+    /**
+     * Histórico, versão atual, retirada ou inatividade e link do código-fonte, numa leitura só do JSON do projeto.
+     *
+     * @return vazio se o projeto não existe
+     */
+    @Cacheable(cacheNames = CacheNames.PYPI_PROJECT, key = "#name")
+    public Optional<PypiProject> project(String name) {
+        if (name == null || !PROJECT_NAME.matcher(name).matches()) {
+            return Optional.empty();
+        }
+        URI uri = URI.create(baseUrl + "/pypi/" + name + "/json");
+        return caller.call(ExternalService.PYPI, () -> JsonStream.get(rest, uri, HistoryReader::pypiProject));
+    }
 }
