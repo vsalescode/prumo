@@ -138,6 +138,14 @@ const COMMON_WORDS = new Set([
   'bash', 'sh', 'shell', 'zsh', 'powershell', 'cmd', 'console', 'terminal', 'text', 'plaintext', 'javascript', 'js',
   'python', 'copy', 'return', 'else', 'elif', 'pass', 'def', 'import', 'from', 'const', 'let', 'var', 'function',
   'class', 'if', 'true', 'false', 'null', 'none', 'undefined',
+  // Categorias de uma lista de stack, como "**ORM**: prisma" e "Frontend: React, Vite".
+  'frontend', 'front-end', 'backend', 'back-end', 'servidor', 'server', 'banco', 'database', 'db', 'orm', 'testes',
+  'tests', 'testing', 'estilo', 'estilos', 'styling', 'roteamento', 'routing', 'autenticação', 'auth', 'validação',
+  'validation', 'framework', 'cliente', 'client', 'http', 'api', 'ui', 'build', 'bundler', 'linter', 'lint',
+  'formatter', 'formatação', 'formatting', 'deploy', 'cache', 'fila', 'queue', 'logs', 'logging', 'estado', 'state',
+  'runtime', 'tooling', 'ferramentas', 'tools', 'infra', 'dados', 'data', 'mobile', 'web', 'desktop', 'cli', 'tipagem',
+  'monitoramento', 'monitoring', 'segurança', 'security', 'utilitários', 'utils', 'outros', 'others', 'extras',
+  'produção', 'production', 'desenvolvimento', 'development',
 ])
 
 /** Chaves de configuração cujo valor não é pacote: `name: CI` e `uses: actions/checkout@v4` de um YAML não rendem nada. */
@@ -321,7 +329,7 @@ function lineTokens(line: string, reading: Reading): string[] {
   if (label) {
     const head = label[1].trim()
     if (VALUE_KEYS.has(head.toLowerCase())) return []
-    if (/\s/.test(head) || isCommonWord(head)) return tokens(label[2], reading)
+    if (/\s/.test(head) || isCommonWord(head) || !looksLikeName(head, reading.ecosystem)) return tokens(label[2], reading)
   }
   return tokens(cleaned, reading)
 }
@@ -497,13 +505,13 @@ function commandTokens(command: string, reading: Reading, commandLine: boolean):
   // Num comando, `> log.txt` e `< entrada` mandam a saída para um arquivo: o arquivo não é pacote.
   if (asCommand) return installArguments(words(content.replace(/(^|\s)\d*(>>?|<)\s*\S*/g, ' ')))
 
-  // Fora de comando, os itens vêm separados por vírgula, e cada um tem que ser um nome só, com a versão no fim ou não
-  // (`react 18`). O item de várias palavras vai inteiro para os ignorados, à vista: tanto pode ser lista separada por
-  // espaço (`react react-dom vite`) quanto comando de framework (`next dev`), nome escrito como na prosa (`Tailwind
-  // CSS`) ou saída de terminal, e só a pessoa sabe. Palavra comum sozinha, como "Pronto", também vai. As opções são as
-  // do arquivo do ecossistema: o requirements.txt aceita `-r outros.txt`.
+  // Fora de comando, os itens vêm separados por vírgula ou por ` + `, e cada um tem que ser um nome só, com a versão no
+  // fim ou não (`react 18`). O item de várias palavras vai inteiro para os ignorados, à vista: tanto pode ser lista
+  // separada por espaço (`react react-dom vite`) quanto comando de framework (`next dev`), nome escrito como na prosa
+  // (`Tailwind CSS`) ou saída de terminal, e só a pessoa sabe. Palavra comum sozinha, como "Pronto", também vai. As
+  // opções são as do arquivo do ecossistema: o requirements.txt aceita `-r outros.txt`.
   const options = ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS
-  return content.split(',').flatMap((item) => {
+  return content.split(/,| \+ /).flatMap((item) => {
     const itemWords = withoutTrailingVersion(packageArguments(words(item), 'all', options))
     if (itemWords.length === 1 && !isCommonWord(itemWords[0])) {
       const name = ecosystem === 'NPM' ? npmNameFromProse(itemWords[0]) : itemWords[0]
@@ -539,6 +547,11 @@ function npmNameFromProse(word: string): string | null {
 function withoutTrailingVersion(itemWords: string[]): string[] {
   const isVersion = itemWords.length === 2 && /^v?\d+(\.[\w-]+)*$/i.test(itemWords[1])
   return isVersion ? itemWords.slice(0, 1) : itemWords
+}
+
+function looksLikeName(word: string, ecosystem: CheckEcosystem): boolean {
+  const name = withoutVersion(word, ecosystem)
+  return name !== null && isValidName(name, ecosystem)
 }
 
 function isCommonWord(word: string): boolean {

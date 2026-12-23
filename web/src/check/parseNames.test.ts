@@ -154,6 +154,22 @@ describe('parseNames no npm', () => {
     })
   })
 
+  it('lê a lista de stack pela categoria, sem tomar a categoria por pacote', () => {
+    const text = [
+      '- **ORM**: prisma',
+      '- **Frontend:** React, Vite',
+      '- **Validação**: zod',
+      'Backend: Express 4 + cors',
+      '- **cors**: middleware',
+      '- **helmet**: cabeçalhos de segurança',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({
+      names: ['prisma', 'react', 'vite', 'zod', 'express', 'cors', 'helmet'],
+      ignored: [],
+    })
+  })
+
   it('não tira nome de YAML de CI, de cópia de resposta nem de linha de código', () => {
     const text = [
       '- run: npm ci',
