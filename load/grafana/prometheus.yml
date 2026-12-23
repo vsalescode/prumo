@@ -1,0 +1,10 @@
+# Coleta as métricas da API a cada 5 segundos. O k6 não é coletado: ele manda os próprios números
+# por remote write, e por isso o Prometheus sobe com --web.enable-remote-write-receiver.
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: prumo-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["api:8080"]
