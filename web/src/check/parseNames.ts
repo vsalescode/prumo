@@ -13,7 +13,8 @@ export interface ParsedNames {
 /** Teto do npm para o nome, o mesmo que a API usa nos dois registros. */
 const MAX_NAME_LENGTH = 214
 
-const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9-][a-z0-9._~-]*$/i
+// Mesmas regras da API: um nome que ela recusaria derruba a lista inteira com 400.
+const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i
 const PYPI_NAME = /^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/
 
 /** Palavras dos comandos de instalação, que não são nomes de pacote. */

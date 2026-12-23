@@ -49,6 +49,10 @@ describe('parseNames no npm', () => {
     expect(result.ignored).toEqual(['user/repo', 'https://github.com/x/y.git', './local-pkg', 'isto-é-inválido'])
   })
 
+  it('ignora nome que começa com hífen, que a API recusaria', () => {
+    expect(parseNames('@scope/-x -lodash ok', 'NPM')).toEqual({ names: ['ok'], ignored: ['@scope/-x'] })
+  })
+
   it('não repete nome, nem com outra caixa', () => {
     expect(parseNames('chalk Chalk chalk@5', 'NPM').names).toEqual(['chalk'])
   })
