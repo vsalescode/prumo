@@ -46,6 +46,6 @@ public class PypiClient {
             return Optional.empty();
         }
         URI uri = URI.create(baseUrl + "/pypi/" + name + "/json");
-        return caller.call(ExternalService.PYPI, () -> JsonStream.get(rest, uri, HistoryReader::pypiProject));
+        return caller.call(ExternalService.PYPI_CHECK, () -> JsonStream.get(rest, uri, HistoryReader::pypiProject));
     }
 }

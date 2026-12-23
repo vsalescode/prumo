@@ -26,7 +26,8 @@ public class NpmDownloadsClient {
 
     /**
      * @param packageName nome completo; o escopo vai sem codificar a barra, que é como essa API aceita
-     * @return downloads de segunda a domingo da semana passada, ou vazio se o pacote não existe
+     * @return downloads de segunda a domingo da semana passada, ou vazio se a API não conhece o pacote. Vazio não prova
+     *         que o pacote não existe: a contagem atrasa, e um pacote publicado há pouco também volta vazio.
      */
     @Cacheable(cacheNames = CacheNames.NPM_DOWNLOADS, key = "#packageName")
     public Optional<Long> lastWeek(String packageName) {

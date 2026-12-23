@@ -2,8 +2,10 @@ package dev.prumo.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.time.Instant;
@@ -48,6 +50,25 @@ class PypiProjectTest {
 
         assertThat(project.repository()).isEqualTo("https://github.com/o/r");
         assertThat(project.history().versions()).isOne();
+    }
+
+    @Test
+    void skipsFundingAndIssueLinksWhenThereIsNoSourceLabel() {
+        String body = "{\"info\":{\"version\":\"1\",\"project_urls\":{\"Homepage\":\"https://ex.org\","
+                + "\"Funding\":\"https://github.com/sponsors/o\",\"Issues\":\"https://github.com/o/r/issues\","
+                + "\"Repo\":\"https://github.com/o/r\"}},\"releases\":{}}";
+        server.expect(requestTo(TestIntegrations.PYPI + "/pypi/f/json")).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThat(pypi.project("f")).hasValueSatisfying(p -> assertThat(p.repository()).isEqualTo("https://github.com/o/r"));
+    }
+
+    @Test
+    void onlyCodeHostLinkThatIsNotSourceIsSkipped() {
+        String body = "{\"info\":{\"version\":\"1\",\"project_urls\":{\"Funding\":\"https://github.com/sponsors/o\","
+                + "\"Homepage\":\"https://gitlab.com/o/r\"}},\"releases\":{}}";
+        server.expect(requestTo(TestIntegrations.PYPI + "/pypi/g/json")).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThat(pypi.project("g")).hasValueSatisfying(p -> assertThat(p.repository()).isEqualTo("https://gitlab.com/o/r"));
     }
 
     @Test

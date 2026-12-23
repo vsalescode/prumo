@@ -2,8 +2,10 @@ package dev.prumo.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.util.List;
@@ -70,15 +72,33 @@ class NpmManifestTest {
     }
 
     @Test
-    void gypfileCountsAsAnInstallScript() {
-        NpmManifest manifest = NpmRegistryClient.manifest(json(
-                "{\"version\":\"1.0.0\",\"gypfile\":true,\"scripts\":{\"preinstall\":\"x\",\"test\":\"y\"},"
+    void gypfileCountsAsAnInstallScriptOnlyWithoutInstallOrPreinstall() {
+        NpmManifest withPostinstall = NpmRegistryClient.manifest(json(
+                "{\"version\":\"1.0.0\",\"gypfile\":true,\"scripts\":{\"postinstall\":\"x\",\"test\":\"y\"},"
                         + "\"deprecated\":\"\",\"repository\":\"user/repo\"}"));
+        NpmManifest withPreinstall = NpmRegistryClient.manifest(json(
+                "{\"version\":\"1.0.0\",\"gypfile\":true,\"scripts\":{\"preinstall\":\"x\"}}"));
 
-        assertThat(manifest.installScripts()).containsExactly("preinstall", "install");
+        // O npm roda "node-gyp rebuild" antes do postinstall, mas não quando já há preinstall ou install.
+        assertThat(withPostinstall.installScripts()).containsExactly("install", "postinstall");
+        assertThat(withPreinstall.installScripts()).containsExactly("preinstall");
         // "deprecated" vazio não é descontinuado.
-        assertThat(manifest.deprecation()).isNull();
-        assertThat(manifest.repository()).isEqualTo("https://github.com/user/repo");
+        assertThat(withPostinstall.deprecation()).isNull();
+        assertThat(withPostinstall.repository()).isEqualTo("https://github.com/user/repo");
+    }
+
+    @Test
+    void deprecatedTrueWithoutMessage() {
+        NpmManifest manifest = NpmRegistryClient.manifest(json("{\"version\":\"1.0.0\",\"deprecated\":true}"));
+
+        assertThat(manifest.deprecation()).isEqualTo(NpmRegistryClient.DEPRECATED_WITHOUT_MESSAGE);
+    }
+
+    @Test
+    void registryFailureIsNotMissing() {
+        server.expect(times(2), requestTo(TestIntegrations.NPM + "/x/latest")).andRespond(withServerError());
+
+        assertThatThrownBy(() -> npm.latestManifest("x")).isInstanceOf(ExternalServiceException.class);
     }
 
     @Test
@@ -90,15 +110,18 @@ class NpmManifestTest {
     @Test
     void repositoryUrlForms() {
         List<String> inputs = List.of("git+https://github.com/a/b.git", "git://github.com/a/b.git",
-                "git@github.com:a/b.git", "ssh://git@github.com/a/b.git", "github:a/b", "a/b", "gitlab:a/b");
-        assertThat(inputs).map(RepositoryUrl::normalize).containsExactly("https://github.com/a/b",
-                "https://github.com/a/b", "https://github.com/a/b", "https://github.com/a/b", "https://github.com/a/b",
-                "https://github.com/a/b", "https://gitlab.com/a/b");
+                "git@github.com:a/b.git", "ssh://git@github.com/a/b.git", "github:a/b", "a/b", "gitlab:a/b",
+                "git+ssh://git@github.com:a/b.git", "GIT+HTTPS://github.com/a/b.git", "http://github.com/a/b");
+        assertThat(inputs).map(RepositoryUrl::normalize).containsOnly("https://github.com/a/b", "https://gitlab.com/a/b");
+        assertThat(RepositoryUrl.normalize("gitlab:a/b")).isEqualTo("https://gitlab.com/a/b");
+        // O .git sai também antes de um fragmento.
+        assertThat(RepositoryUrl.normalize("git+https://github.com/a/b.git#v1.0")).isEqualTo("https://github.com/a/b#v1.0");
     }
 
     @Test
     void repositoryUrlRefusesWhatIsNotAnHttpsLink() {
-        assertThat(RepositoryUrl.normalize("http://github.com/a/b")).isNull();
+        // http só vira https nos hosts de código conhecidos.
+        assertThat(RepositoryUrl.normalize("http://example.org/a/b")).isNull();
         assertThat(RepositoryUrl.normalize("javascript:alert(1)")).isNull();
         assertThat(RepositoryUrl.normalize("https://user:senha@github.com/a/b")).isNull();
         assertThat(RepositoryUrl.normalize("file:///etc/passwd")).isNull();

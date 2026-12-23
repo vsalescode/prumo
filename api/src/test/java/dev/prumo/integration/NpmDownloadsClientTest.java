@@ -2,8 +2,10 @@ package dev.prumo.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,14 @@ class NpmDownloadsClientTest {
     void answerWithoutTheCountIsAFailure() {
         server.expect(requestTo(TestIntegrations.NPM_DOWNLOADS + "/downloads/point/last-week/x"))
                 .andRespond(withSuccess("{\"error\":\"x\"}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> downloads.lastWeek("x")).isInstanceOf(ExternalServiceException.class);
+    }
+
+    @Test
+    void serviceFailureIsNotMissing() {
+        server.expect(times(2), requestTo(TestIntegrations.NPM_DOWNLOADS + "/downloads/point/last-week/x"))
+                .andRespond(withServerError());
 
         assertThatThrownBy(() -> downloads.lastWeek("x")).isInstanceOf(ExternalServiceException.class);
     }

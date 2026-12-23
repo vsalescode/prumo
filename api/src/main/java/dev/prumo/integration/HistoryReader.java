@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
@@ -27,7 +28,14 @@ final class HistoryReader {
             .build();
 
     /** Nomes de link de projeto do PyPI que apontam o código-fonte, sem espaço, hífen ou sublinhado. */
-    private static final Set<String> SOURCE_LABELS = Set.of("source", "sourcecode", "repository", "code", "github");
+    private static final Set<String> SOURCE_LABELS =
+            Set.of("source", "sourcecode", "repository", "repo", "code", "git", "github", "gitlab");
+
+    /**
+     * Links que apontam para um host de código mas não são o código: patrocínio, issues, notas de versão. Ficam fora
+     * da escolha por host, para o link "código-fonte" não levar à página de patrocínio do autor.
+     */
+    private static final Pattern NOT_SOURCE = Pattern.compile("fund|sponsor|donat|issue|tracker|bug|change|release|news|doc");
 
     private HistoryReader() {
     }
@@ -122,7 +130,8 @@ final class HistoryReader {
             if (SOURCE_LABELS.contains(label) && RepositoryUrl.normalize(url) != null) {
                 return RepositoryUrl.normalize(url);
             }
-            if (onCodeHost == null && RepositoryUrl.isCodeHost(url)) {
+            if (onCodeHost == null && RepositoryUrl.isCodeHost(url) && !NOT_SOURCE.matcher(label).find()
+                    && !url.contains("/sponsors/")) {
                 onCodeHost = RepositoryUrl.normalize(url);
             }
         }
