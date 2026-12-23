@@ -4,6 +4,7 @@ import { ThemeToggle } from './ThemeToggle'
 
 const PAGES: { page: Page; label: string }[] = [
   { page: 'analysis', label: 'Análise' },
+  { page: 'before-install', label: 'Antes de instalar' },
   { page: 'compromised', label: 'Comprometidos' },
   { page: 'vulnerabilities', label: 'Vulnerabilidades' },
 ]
@@ -22,7 +23,7 @@ export function Header({ children }: { children?: ReactNode }) {
             <a
               key={page}
               // As abas de alertas mantêm o ecossistema escolhido ao trocar de uma para a outra.
-              href={routeHref(page, page === 'analysis' ? undefined : route.ecosystem)}
+              href={routeHref(page, route.ecosystem)}
               className="header-link"
               aria-current={route.page === page ? 'page' : undefined}
             >

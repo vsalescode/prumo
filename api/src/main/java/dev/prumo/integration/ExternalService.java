@@ -11,6 +11,8 @@ public enum ExternalService {
     PYPI("PyPI"),
     OSV("OSV.dev"),
     END_OF_LIFE("endoflife.date"),
+    /** endoflife.date para o painel de versões: circuito separado para a atualização não afetar a análise. */
+    END_OF_LIFE_RELEASES("endoflife.date"),
     GITHUB_ADVISORIES("GitHub Advisory Database");
 
     private final String displayName;
