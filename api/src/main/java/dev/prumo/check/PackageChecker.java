@@ -31,6 +31,7 @@ import dev.prumo.integration.OsvClient;
 @Service
 public class PackageChecker {
 
+    private static final int MAX_SHOWN = 100;
     private static final Logger log = LoggerFactory.getLogger(PackageChecker.class);
 
     private final RegistryLookup registry;
@@ -47,7 +48,8 @@ public class PackageChecker {
     }
 
     /**
-     * @param names nomes como foram colados; um resultado por nome, na mesma ordem
+     * @param names nomes já separados e sem espaços em volta (quem lê o texto colado faz essa limpeza); um resultado
+     *              por nome, na mesma ordem
      * @throws IllegalArgumentException lista vazia, maior que o limite, com nome que o registro não aceita ou com nome
      *                                  repetido (repetido pela forma normalizada, como {@code Typing_Extensions} e
      *                                  {@code typing-extensions}), que só multiplicaria as consultas
@@ -59,10 +61,10 @@ public class PackageChecker {
         Set<String> seen = new HashSet<>();
         for (String name : names) {
             if (!ecosystem.isValidName(name)) {
-                throw new IllegalArgumentException("nome inválido: " + name);
+                throw new IllegalArgumentException("nome inválido: " + shown(name));
             }
             if (!seen.add(ecosystem.normalize(name))) {
-                throw new IllegalArgumentException("nome repetido: " + name);
+                throw new IllegalArgumentException("nome repetido: " + shown(name));
             }
         }
 
@@ -81,6 +83,11 @@ public class PackageChecker {
             }
             return checks;
         }
+    }
+
+    /** Nome para mensagem de erro, cortado: a entrada vem de fora e pode ter qualquer tamanho. */
+    private static String shown(String name) {
+        return name == null || name.length() <= MAX_SHOWN ? name : name.substring(0, MAX_SHOWN) + "…";
     }
 
     /**
