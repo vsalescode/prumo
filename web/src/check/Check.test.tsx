@@ -23,7 +23,12 @@ const report: PackageCheckReport = {
       ],
     }),
     check({ name: 'colorsys2', verdict: 'MALICIOUS', signals: [{ kind: 'MALWARE', detail: 'MAL-2026-1, GHSA-abcd' }] }),
-    check({ name: 'numpy', verdict: 'UNCHECKED', unavailable: ['OSV.dev'] }),
+    check({
+      name: 'numpy',
+      verdict: 'UNCHECKED',
+      signals: [{ kind: 'COMPROMISED_VERSIONS', detail: '1.0.0, 1.0.1' }],
+      unavailable: ['PyPI'],
+    }),
   ],
 }
 
@@ -107,7 +112,10 @@ describe('aba Esse pacote existe?', () => {
     expect(rows[2]).toHaveTextContent('Publicado pela primeira vez há 3 dias.')
     expect(rows[2]).toHaveTextContent('Fora dos 15 mil pacotes mais baixados do PyPI.')
     expect(rows[3]).toHaveTextContent('Não deu para conferir')
-    expect(rows[3]).toHaveTextContent('OSV.dev não respondeu. Tente de novo em instantes.')
+    expect(rows[3]).toHaveTextContent('PyPI não respondeu. Tente de novo em instantes.')
+    // Sem o registro, ninguém sabe se a versão de hoje está entre as que tiveram malware.
+    expect(rows[3]).toHaveTextContent('não deu para saber se a versão de hoje está entre elas')
+    expect(rows[3]).not.toHaveTextContent('está limpa')
     expect(within(rows[4]).getByRole('link', { name: /requests/ })).toHaveAttribute('href', 'https://pypi.org/project/requests/')
   })
 

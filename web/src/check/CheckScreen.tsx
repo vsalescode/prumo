@@ -325,7 +325,7 @@ function Row({ check, ecosystem }: { check: PackageCheck; ecosystem: CheckEcosys
         {check.signals.length > 0 && (
           <ul className="check-signals">
             {check.signals.map((signal) => (
-              <li key={signal.kind}>{signalText(signal, ecosystem)}</li>
+              <li key={signal.kind}>{signalText(signal, ecosystem, check.verdict)}</li>
             ))}
           </ul>
         )}

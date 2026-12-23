@@ -34,18 +34,26 @@ export function verdictNote(check: PackageCheck, ecosystem: CheckEcosystem): str
 }
 
 /** O sinal de risco em português, com o complemento que a API mandou. */
-export function signalText(signal: RiskSignal, ecosystem: CheckEcosystem): ReactNode {
+export function signalText(signal: RiskSignal, ecosystem: CheckEcosystem, verdict: Verdict): ReactNode {
   const { detail } = signal
   switch (signal.kind) {
     case 'MALWARE':
       return <>Registro de malware no OSV.dev: {ids(detail)}</>
-    case 'COMPROMISED_VERSIONS':
-      return (
+    case 'COMPROMISED_VERSIONS': {
+      const where = detail ? <span className="mono">{detail}</span> : 'sem a lista'
+      // Sem o registro, a API não sabe qual é a versão de hoje: o sinal vem com o veredito em aberto.
+      return verdict === 'UNCHECKED' ? (
         <>
-          Teve versões com malware ({detail ? <span className="mono">{detail}</span> : 'sem a lista'}). A versão de hoje
-          está limpa, mas confira a que você vai instalar.
+          Malware registrado em versões específicas ({where}). Sem o registro, não deu para saber se a versão de hoje
+          está entre elas.
+        </>
+      ) : (
+        <>
+          Malware registrado em versões específicas ({where}). A versão de hoje está limpa, mas confira a que você vai
+          instalar.
         </>
       )
+    }
     case 'REMOVED_BY_NPM':
       return (
         <>
