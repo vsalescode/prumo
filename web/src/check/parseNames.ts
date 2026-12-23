@@ -124,13 +124,24 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
   return (ecosystem === 'NPM' ? NPM_NAME : PYPI_NAME).test(name)
 }
 
-/** Linhas com conteúdo, sem cercas de código, comentários, prompt de terminal e marcadores de lista. */
+/**
+ * Linhas com conteúdo, sem cercas de código, comentários, prompt de terminal (`$ `, `~/app$ `, `PS C:\app> `),
+ * marcadores de lista, a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`, `` `código` ``) e a
+ * barra que continua a linha seguinte.
+ */
 function lines(text: string): string[] {
   return text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== '' && !line.startsWith('```') && !line.startsWith('#') && !line.startsWith('//'))
-    .map((line) => line.replace(/^(\$|>)\s+/, '').replace(/^([-*•]|\d+[.)])\s+/, ''))
+    .map((line) =>
+      line
+        .replace(/^([-*•]|\d+[.)])\s+/, '')
+        .replace(/[*`]/g, '')
+        .replace(/\b__|__\b/g, '')
+        .replace(/^(\S*\$|>|PS [^>]*>|[A-Za-z]:\\[^>]*>)\s*/, '')
+        .replace(/\s\\$/, ''),
+    )
 }
 
 /** Candidatos a nome de uma linha, já sem as palavras do comando e as opções. */
@@ -159,7 +170,10 @@ function commands(content: string): string[] {
 }
 
 function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
-  let content = command
+  const firstWords = command.trim().split(/\s+/, 2)
+  // Uma palavra sozinha é item de lista, mesmo que seja `yarn` ou `node`, que também são pacotes.
+  const isCommand = firstWords.length > 1 && COMMAND_STARTS.has(unquote(firstWords[0]).toLowerCase())
+  let content = isCommand ? command : withoutDescription(command)
   if (ecosystem === 'PYPI') {
     // Marcador de ambiente, extras e faixa de versão podem ter vírgula e espaço (`Django>=4,<5`,
     // `requests[socks,security]`): saem antes de separar os nomes.
@@ -168,11 +182,29 @@ function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
       .replace(/\[[^[\]]*\]/g, '')
       .replace(/(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*(\s*,\s*(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*)*/g, '')
   }
-  const words = content.split(/[\s,]+/).map(unquote).filter((word) => word !== '')
-  // Uma palavra sozinha é item de lista, mesmo que seja `yarn` ou `node`, que também são pacotes.
-  if (words.length > 1 && COMMAND_STARTS.has(words[0].toLowerCase())) return installArguments(words)
-  // Fora de comando, as opções são as do arquivo do ecossistema: o requirements.txt aceita `-r outros.txt`.
-  return packageArguments(words, 'all', ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS)
+  if (isCommand) return installArguments(words(content))
+
+  // Fora de comando, cada item da lista tem que ser um nome só. Um item de várias palavras é frase, como "use o pacote
+  // express", e vai inteiro para os ignorados, em vez de virar quatro nomes. As opções são as do arquivo do
+  // ecossistema: o requirements.txt aceita `-r outros.txt`.
+  const options = ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS
+  return content.split(',').flatMap((item) => {
+    const names = packageArguments(words(item), 'all', options)
+    return names.length > 1 ? [names.join(' ')] : names
+  })
+}
+
+/** O item de lista sem a explicação que vem depois do nome: `express: servidor`, `zod - validação`, `ms (tempo)`. */
+function withoutDescription(item: string): string {
+  const trimmed = item.trim()
+  // Frase que abre uma lista, como "Instale estes pacotes:", não é nome nem item para a pessoa conferir.
+  if (trimmed.endsWith(':') && /\s/.test(trimmed)) return ''
+  const cut = item.search(/:\s| [-–—] | \(/)
+  return (cut === -1 ? item : item.slice(0, cut)).replace(/:$/, '')
+}
+
+function words(content: string): string[] {
+  return content.split(/\s+/).map(unquote).filter((word) => word !== '')
 }
 
 /** Os pacotes de um comando de instalação, ou nenhum, se o comando não instala. */
@@ -223,10 +255,11 @@ function unquote(word: string): string {
 
 /**
  * O nome sem a versão (`lodash@4`, `@types/node@20`, `requests==2.31`, `requests[socks]>=2`),
- * ou `null` para o que é caminho, link ou repositório, e não nome.
+ * ou `null` para o que é caminho, link, repositório ou frase, e não nome.
  */
 function withoutVersion(token: string, ecosystem: CheckEcosystem): string | null {
-  if (token.includes('://') || token.startsWith('.') || /\.(txt|whl|tgz|tar\.gz|zip)$/i.test(token)) return null
+  if (/\s/.test(token) || token.includes('://') || token.startsWith('.')) return null
+  if (/\.(txt|whl|tgz|tar\.gz|zip)$/i.test(token)) return null
   if (ecosystem === 'NPM') {
     const versionAt = token.indexOf('@', token.startsWith('@') ? 1 : 0)
     const name = versionAt === -1 ? token : token.slice(0, versionAt)

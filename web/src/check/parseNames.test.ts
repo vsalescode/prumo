@@ -55,6 +55,28 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['lodash', 'axios', 'zod', 'typescript'], ignored: [] })
   })
 
+  it('lê a lista que uma IA escreve, com negrito, código e explicação depois do nome', () => {
+    const text = [
+      'Você vai precisar destes pacotes:',
+      '- **express**: framework web',
+      '- `cors` - libera outras origens',
+      '1. __dotenv__ — lê o .env',
+      '* *zod* (validação)',
+      'Depois rode:',
+      '~/meu-app$ npm i helmet',
+      'PS C:\\app> npm i morgan',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'cors', 'dotenv', 'zod', 'helmet', 'morgan'], ignored: [] })
+  })
+
+  it('manda para os ignorados o item de várias palavras, em vez de tirar nomes da frase', () => {
+    expect(parseNames('react react-dom vite, axios', 'NPM')).toEqual({
+      names: ['axios'],
+      ignored: ['react react-dom vite'],
+    })
+  })
+
   it('separa os comandos encadeados na mesma linha', () => {
     const text = 'npm i express && npm i -D vitest || yarn add zod; pnpm add hono | npm i ms'
 
@@ -62,7 +84,7 @@ describe('parseNames no npm', () => {
   })
 
   it('tira a versão sem confundir o @ do escopo', () => {
-    expect(parseNames('@types/node@20.11.0 lodash@latest @scope/pkg', 'NPM').names)
+    expect(parseNames('@types/node@20.11.0, lodash@latest, @scope/pkg', 'NPM').names)
       .toEqual(['@types/node', 'lodash', '@scope/pkg'])
   })
 
@@ -83,18 +105,18 @@ describe('parseNames no npm', () => {
   })
 
   it('separa o que não é nome de pacote do registro', () => {
-    const result = parseNames('lodash user/repo https://github.com/x/y.git ./local-pkg isto-é-inválido', 'NPM')
+    const result = parseNames('lodash\nuser/repo\nhttps://github.com/x/y.git\n./local-pkg\nisto-é-inválido', 'NPM')
 
     expect(result.names).toEqual(['lodash'])
     expect(result.ignored).toEqual(['user/repo', 'https://github.com/x/y.git', './local-pkg', 'isto-é-inválido'])
   })
 
   it('ignora nome que começa com hífen, que a API recusaria', () => {
-    expect(parseNames('@scope/-x -lodash ok', 'NPM')).toEqual({ names: ['ok'], ignored: ['@scope/-x'] })
+    expect(parseNames('@scope/-x\n-lodash\nok', 'NPM')).toEqual({ names: ['ok'], ignored: ['@scope/-x'] })
   })
 
   it('não repete nome, nem com outra caixa', () => {
-    expect(parseNames('chalk Chalk chalk@5', 'NPM').names).toEqual(['chalk'])
+    expect(parseNames('chalk, Chalk, chalk@5', 'NPM').names).toEqual(['chalk'])
   })
 
   it('ignora nome maior que o teto do npm', () => {
@@ -162,6 +184,15 @@ describe('parseNames no PyPI', () => {
     expect(parseNames(text, 'PYPI')).toEqual({ names: ['httpx', 'pytest', 'starlette', 'httpie'], ignored: [] })
   })
 
+  it('não tira nome de frase e lê a linha continuada do requirements.txt', () => {
+    const text = 'Use o pacote requests para chamadas HTTP\nhttpx (cliente assíncrono)\nflask==3.0.0 \\\n    --hash=sha256:abc'
+
+    expect(parseNames(text, 'PYPI')).toEqual({
+      names: ['httpx', 'flask'],
+      ignored: ['Use o pacote requests para chamadas HTTP'],
+    })
+  })
+
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {
     const text = 'pip install flask; pip install httpx && uv add ruff\nnumpy; python_version >= "3.9"'
 
@@ -169,7 +200,7 @@ describe('parseNames no PyPI', () => {
   })
 
   it('trata como repetidos os nomes iguais pela PEP 503', () => {
-    expect(parseNames('Typing_Extensions typing-extensions typing.extensions', 'PYPI').names)
+    expect(parseNames('Typing_Extensions, typing-extensions, typing.extensions', 'PYPI').names)
       .toEqual(['Typing_Extensions'])
   })
 })
