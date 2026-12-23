@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AlertEcosystem } from '../api/types'
 
-export type Page = 'home' | 'analysis' | 'before-install' | 'compromised' | 'vulnerabilities'
+export type Page = 'home' | 'analysis' | 'before-install' | 'package-check' | 'compromised' | 'vulnerabilities'
 
 /** Páginas que mostram um ecossistema por vez e guardam a escolha na URL. */
 export const ECOSYSTEM_PAGES: Page[] = ['compromised', 'vulnerabilities']
@@ -16,6 +16,7 @@ export const PAGE_PATH: Record<Page, string> = {
   home: '#/',
   analysis: '#/saude-do-projeto',
   'before-install': '#/qual-versao-instalar',
+  'package-check': '#/esse-pacote-existe',
   compromised: '#/pacotes-maliciosos',
   vulnerabilities: '#/vulnerabilidades-recentes',
 }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { CompromisedScreen } from './alerts/CompromisedScreen'
 import { VulnerabilitiesScreen } from './alerts/VulnerabilitiesScreen'
 import { BeforeInstallScreen } from './releases/BeforeInstallScreen'
+import { CheckScreen } from './check/CheckScreen'
+import { usePackageCheck } from './check/usePackageCheck'
 import { HomeScreen } from './home/HomeScreen'
 import { analyze, ApiError } from './api/client'
 import type { AnalysisReport, Ecosystem } from './api/types'
@@ -21,6 +23,7 @@ export default function App() {
   const [slow, setSlow] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const controller = useRef<AbortController | null>(null)
+  const check = usePackageCheck()
 
   useEffect(() => () => controller.current?.abort(), [])
 
@@ -59,9 +62,10 @@ export default function App() {
     setSlow(false)
   }
 
-  // O estado da análise fica aqui em cima, então ir a outra aba e voltar não perde o que foi colado.
+  // O estado da análise e o da verificação ficam aqui em cima, então ir a outra aba e voltar não perde o que foi colado.
   if (route.page === 'home') return <HomeScreen />
   if (route.page === 'before-install') return <BeforeInstallScreen />
+  if (route.page === 'package-check') return <CheckScreen state={check} />
   if (route.page === 'compromised') return <CompromisedScreen ecosystem={route.ecosystem} />
   if (route.page === 'vulnerabilities') return <VulnerabilitiesScreen ecosystem={route.ecosystem} />
 

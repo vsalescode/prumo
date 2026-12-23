@@ -1367,6 +1367,280 @@ a {
   transform: translateX(3px);
 }
 
+/* Esse pacote existe? */
+
+.check-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 32px;
+}
+
+.check-input {
+  min-height: 260px;
+}
+
+.check-paste .paste-hint {
+  padding-top: 10px;
+}
+
+.check-names {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.check-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.check-empty {
+  margin-top: 8px;
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+
+.check-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.check-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px 2px 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 14px;
+}
+
+.check-list .mono {
+  overflow-wrap: anywhere;
+}
+
+.check-list .icon-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.check-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.check-add-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1 var(--font-mono);
+  caret-color: var(--accent);
+}
+
+.check-add-input::placeholder {
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+}
+
+.check-add-input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--focus);
+}
+
+.check-add-input[aria-invalid='true'] {
+  border-color: var(--critical);
+}
+
+.check-add-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.check-add-error svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--critical);
+}
+
+.check-ignored {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.check-ignored > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.check-ignored > summary::-webkit-details-marker {
+  display: none;
+}
+
+.check-ignored > summary:hover {
+  color: var(--fg);
+}
+
+.check-ignored[open] .group-chevron {
+  transform: rotate(90deg);
+}
+
+.check-ignored p {
+  margin-top: 8px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.check-ignored ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.check-ignored li {
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.alerts .check-over {
+  margin: 16px 0 0;
+}
+
+.check-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.check-result {
+  margin-top: 48px;
+}
+
+.check-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+
+.check-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 14px;
+}
+
+.check-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alerts .check-stale {
+  margin: 0 0 16px;
+}
+
+.check-table thead th:nth-child(1) {
+  width: 26%;
+}
+
+.alerts-table .check-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.check-name a {
+  text-decoration-color: var(--border-strong);
+}
+
+.check-name a:hover {
+  text-decoration-color: currentColor;
+}
+
+.check-verdict {
+  white-space: nowrap;
+}
+
+.check-why {
+  max-width: 72ch;
+}
+
+.check-why > * + * {
+  margin-top: 4px;
+}
+
+.check-signals {
+  padding-left: 18px;
+  color: var(--fg-muted);
+}
+
+.check-signals li + li {
+  margin-top: 2px;
+}
+
+.check-signals .mono,
+.check-signals a {
+  color: var(--fg);
+}
+
+.check-signals li {
+  overflow-wrap: anywhere;
+}
+
+.check-suggestion {
+  font-weight: 600;
+}
+
+.check-unavailable {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.verdict-malicious .risk-icon { color: var(--critical); }
+.verdict-not_found .risk-icon { color: var(--high); }
+.verdict-suspicious .risk-icon { color: var(--medium); }
+.verdict-unchecked .risk-icon { color: var(--low); }
+.verdict-established .risk-icon { color: var(--good); }
+
 /* Abaixo disso as quatro abas, o resumo do relatório e os botões não cabem numa linha: as abas descem para uma segunda
    linha, que rola de lado se não couber. */
 @media (max-width: 1140px) {
@@ -1399,8 +1673,13 @@ a {
   }
 }
 
-/* Telas estreitas: a coluna da nota sobe e cada dependência vira um bloco. */
+/* Telas estreitas: a coluna da nota sobe, a lista de nomes desce para baixo do texto e cada dependência vira um bloco. */
 @media (max-width: 960px) {
+  .check-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
   .report {
     grid-template-columns: 1fr;
     gap: 28px;
@@ -1435,6 +1714,25 @@ a {
 
   .home {
     padding-top: 32px;
+  }
+
+  .check-actions .button-primary {
+    flex: 1;
+  }
+
+  /* No celular o veredito fica na linha do nome, e o porquê ocupa a largura toda embaixo. */
+  .alerts-table.check-table tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+
+  .alerts-table.check-table tbody > tr > * + * {
+    margin-top: 0;
+  }
+
+  .check-table .check-why {
+    grid-column: 1 / -1;
   }
 
   .home-path {

@@ -5,6 +5,7 @@ import { ThemeToggle } from './ThemeToggle'
 const PAGES: { page: Page; label: string }[] = [
   { page: 'analysis', label: 'Saúde do projeto' },
   { page: 'before-install', label: 'Qual versão instalar' },
+  { page: 'package-check', label: 'Esse pacote existe?' },
   { page: 'compromised', label: 'Pacotes maliciosos' },
   { page: 'vulnerabilities', label: 'Vulnerabilidades recentes' },
 ]
