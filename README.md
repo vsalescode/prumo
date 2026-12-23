@@ -3,18 +3,20 @@
 [![api](https://github.com/vsalescode/prumo/actions/workflows/api.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/api.yml)
 [![web](https://github.com/vsalescode/prumo/actions/workflows/web.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/web.yml)
 
-Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
+Verificador de saúde de dependências. Na aba **Saúde do projeto**, você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
 Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Pacotes maliciosos**, com o malware publicado e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades recentes**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
 
 Para quem está começando, a aba **Qual versão instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
 
-Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
+O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
 
 <details>
 <summary>Mais telas</summary>
+
+![Tela inicial com as quatro abas do Prumo](docs/img/inicio.png)
 
 ![Tela de colar o manifesto](docs/img/colar.png)
 
