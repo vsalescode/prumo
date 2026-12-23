@@ -68,6 +68,13 @@ class LookalikeDetectorTest {
     }
 
     @Test
+    void addingANumberIsADisguise() {
+        // Malware real do PyPI em 2019.
+        assertThat(DETECTOR.find(CheckEcosystem.PYPI, "python3-dateutil")).hasValueSatisfying(l -> assertThat(l.popular()).isEqualTo("python-dateutil"));
+        assertThat(DETECTOR.find(CheckEcosystem.NPM, "lodash2")).hasValueSatisfying(l -> assertThat(l.popular()).isEqualTo("lodash"));
+    }
+
+    @Test
     void sameScopeComparesOnlyTheName() {
         LookalikeDetector detector = new LookalikeDetector(small(List.of("@types/ms", "@types/react")));
 

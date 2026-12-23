@@ -18,7 +18,8 @@ import org.springframework.stereotype.Component;
  * algum popular;</li>
  * <li>duas letras de diferença só contam em nome com {@value #TWO_EDITS_MIN_LENGTH} letras ou mais e contra os
  * {@value #TWO_EDITS_TOP} mais populares;</li>
- * <li>diferença só de número não conta ({@code mysql} e {@code mysql2});</li>
+ * <li>tirar ou trocar um número não conta ({@code mysql} e {@code mysql2}), mas acrescentar conta
+ * ({@code python3-dateutil});</li>
  * <li>com o mesmo escopo do npm, só o nome depois da barra é comparado.</li>
  * </ul>
  * Entre os parecidos, vale o mais popular, que é o que o autor do typosquat queria imitar.
@@ -78,9 +79,14 @@ public class LookalikeDetector {
         if (distance(a, b, allowed) > allowed) {
             return false;
         }
-        // Diferença só de número é outra versão do mesmo nome, não erro de digitação: mysql e mysql2, node20 e node10.
+        // Tirar ou trocar um número é outra versão do mesmo nome: mysql e mysql2, node20 e node10. Acrescentar um número
+        // conta, porque é um disfarce comum: python3-dateutil imitou python-dateutil no PyPI em 2019.
         // Fica depois da distância, que já descartou quase todos os nomes.
-        return !DIGITS.matcher(a).replaceAll("").equals(DIGITS.matcher(b).replaceAll(""));
+        String digitsOfA = DIGITS.matcher(a).replaceAll("");
+        String digitsOfB = DIGITS.matcher(b).replaceAll("");
+        boolean onlyNumbersDiffer = digitsOfA.equals(digitsOfB);
+        boolean addsNumbers = a.length() - digitsOfA.length() > b.length() - digitsOfB.length();
+        return !onlyNumbersDiffer || addsNumbers;
     }
 
     /** {@code @escopo/} de um nome do npm, com a barra, ou {@code null} se o nome não tem escopo. */
