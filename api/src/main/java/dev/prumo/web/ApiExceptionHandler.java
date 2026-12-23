@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import dev.prumo.alert.AlertsUnavailableException;
+import dev.prumo.check.InvalidPackageListException;
 import dev.prumo.manifest.InvalidManifestException;
 import dev.prumo.release.ReleasesUnavailableException;
 
@@ -20,6 +21,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleInvalidManifest(InvalidManifestException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Manifesto inválido");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidPackageListException.class)
+    ProblemDetail handleInvalidPackageList(InvalidPackageListException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Lista de pacotes inválida");
         return problem;
     }
 
