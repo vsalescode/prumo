@@ -103,9 +103,11 @@ prumo:
 
   releases:
     # O painel "Qual versão eu instalo?" é montado só por esta atualização agendada; a requisição lê a cópia em memória.
-    # Os ciclos passam pelo cache do endoflife.date (6h), então a maioria das atualizações nem sai para a internet.
+    # Cada rodada vai direto ao endoflife.date, sem o cache de 6h da análise.
     refresh-enabled: ${RELEASES_REFRESH_ENABLED:true}
     refresh-interval: 1h
+    # Quando algum produto falha, a próxima rodada vem neste intervalo, e não depois de uma hora.
+    retry-interval: 5m
 
   integrations:
     maven-central-url: https://repo1.maven.org/maven2

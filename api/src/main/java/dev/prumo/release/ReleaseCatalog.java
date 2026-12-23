@@ -32,6 +32,9 @@ import dev.prumo.release.CurrentReleases.ProductReleases;
  * anterior e, depois de duas atualizações perdidas, aparece no aviso de atraso. Se o endoflife.date responde
  * que o produto não existe ou não tem mais ciclo com suporte, a versão anterior sai do painel: ela deixou de
  * valer. A atualização monta a cópia inteira e só então a troca, então uma leitura nunca mistura duas rodadas.
+ *
+ * <p>Uma rodada com falha pede a próxima mais cedo ({@link #refreshDue()}): sem isso, um endoflife.date fora do ar
+ * no deploy deixaria a aba sem nada por uma hora inteira.
  */
 @Service
 @EnableConfigurationProperties(ReleaseProperties.class)
@@ -93,18 +96,34 @@ public class ReleaseCatalog {
         return new CurrentReleases(oldest, warnings.isEmpty(), List.copyOf(warnings), List.copyOf(list));
     }
 
+    /**
+     * Se já é hora de outra rodada: na primeira vez, quando passou o {@code refresh-interval} ou, se algum produto
+     * falhou na última rodada, quando passou o {@code retry-interval}. Um produto que o endoflife.date não tem não
+     * conta como falha: perguntar de novo em 5 minutos não traria outra resposta.
+     */
+    public boolean refreshDue() {
+        Snapshot current = snapshot;
+        if (!current.refreshed()) {
+            return true;
+        }
+        Duration wait = current.failures() ? properties.retryInterval() : properties.refreshInterval();
+        return !clock.instant().isBefore(current.refreshedAt().plus(wait));
+    }
+
     /** Consulta os ciclos de cada produto, monta a cópia nova e troca a anterior de uma vez. */
     public void refresh() {
         Snapshot previous = snapshot;
         LocalDate today = LocalDate.now(clock);
         Map<TrackedProduct, Entry> entries = new EnumMap<>(TrackedProduct.class);
         Map<TrackedProduct, Gap> gaps = new EnumMap<>(TrackedProduct.class);
+        boolean failures = false;
         for (TrackedProduct product : TrackedProduct.values()) {
             Optional<List<ReleaseCycle>> cycles;
             try {
                 cycles = endOfLife.releaseCycles(product.endOfLifeId());
             } catch (RuntimeException e) {
                 log.warn("Atualização das versões de {} falhou: {}", product.endOfLifeId(), e.toString());
+                failures = true;
                 Entry kept = previous.entries().get(product);
                 if (kept != null) {
                     entries.put(product, kept);
@@ -121,7 +140,8 @@ public class ReleaseCatalog {
                 gaps.put(product, Gap.NO_SUPPORTED_CYCLE);
             }
         }
-        snapshot = new Snapshot(true, Collections.unmodifiableMap(entries), Collections.unmodifiableMap(gaps));
+        snapshot = new Snapshot(true, clock.instant(), failures, Collections.unmodifiableMap(entries),
+                Collections.unmodifiableMap(gaps));
     }
 
     /** Cada produto atrasado com a própria idade: uma idade só para todos diria que alguns são mais velhos do que são. */
@@ -166,9 +186,15 @@ public class ReleaseCatalog {
     private record Entry(ProductReleases releases, Instant fetchedAt) {
     }
 
-    /** Uma rodada de atualização inteira; a requisição lê sempre uma só. */
-    private record Snapshot(boolean refreshed, Map<TrackedProduct, Entry> entries, Map<TrackedProduct, Gap> gaps) {
+    /**
+     * Uma rodada de atualização inteira; a requisição lê sempre uma só.
+     *
+     * @param failures se a consulta de algum produto falhou nesta rodada, mesmo que ele tenha ficado com a versão
+     *                 anterior
+     */
+    private record Snapshot(boolean refreshed, Instant refreshedAt, boolean failures,
+            Map<TrackedProduct, Entry> entries, Map<TrackedProduct, Gap> gaps) {
 
-        static final Snapshot NOT_LOADED = new Snapshot(false, Map.of(), Map.of());
+        static final Snapshot NOT_LOADED = new Snapshot(false, Instant.EPOCH, false, Map.of(), Map.of());
     }
 }

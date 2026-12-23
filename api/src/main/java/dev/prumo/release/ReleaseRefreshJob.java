@@ -5,7 +5,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** Monta o painel de versões ao subir e depois a cada {@code prumo.releases.refresh-interval}. */
+/**
+ * Monta o painel de versões ao subir e depois a cada {@code prumo.releases.refresh-interval}. A tarefa acorda a cada
+ * {@code prumo.releases.retry-interval} e pergunta ao catálogo se já é hora: se algum produto falhou na última
+ * rodada, a próxima vem nesse intervalo curto, e não uma hora depois.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 @ConditionalOnProperty(name = "prumo.releases.refresh-enabled", havingValue = "true")
@@ -17,8 +21,10 @@ public class ReleaseRefreshJob {
         this.catalog = catalog;
     }
 
-    @Scheduled(fixedDelayString = "${prumo.releases.refresh-interval}", initialDelay = 0)
-    public void refresh() {
-        catalog.refresh();
+    @Scheduled(fixedDelayString = "${prumo.releases.retry-interval}", initialDelay = 0)
+    public void refreshWhenDue() {
+        if (catalog.refreshDue()) {
+            catalog.refresh();
+        }
     }
 }

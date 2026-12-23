@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,7 +37,7 @@ class ReleaseCatalogTest {
     private final EndOfLifeClient endOfLife = mock(EndOfLifeClient.class);
     private final MutableClock clock = new MutableClock(START);
     private final ReleaseCatalog catalog = new ReleaseCatalog(endOfLife,
-            new ReleaseProperties(true, Duration.ofHours(1)), clock);
+            new ReleaseProperties(true, Duration.ofHours(1), Duration.ofMinutes(5)), clock);
 
     private static List<ReleaseCycle> cycles(String latest) {
         return List.of(new ReleaseCycle("2", false, LocalDate.of(2030, 1, 1), latest, LocalDate.of(2025, 1, 1),
@@ -200,6 +201,62 @@ class ReleaseCatalogTest {
         assertThat(duringRefresh.get().products()).extracting(p -> p.recommended().latest()).containsOnly("2.1.0");
         assertThat(catalog.current().products()).extracting(p -> p.recommended().latest()).containsOnly("2.2.0");
         assertThat(catalog.current().updatedAt()).isEqualTo(START.plus(Duration.ofHours(1)));
+    }
+
+    @Test
+    void theFirstRoundIsDueRightAway() {
+        assertThat(catalog.refreshDue()).isTrue();
+    }
+
+    @Test
+    void afterACleanRoundTheNextOneWaitsTheFullInterval() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+
+        clock.advance(Duration.ofMinutes(59));
+        assertThat(catalog.refreshDue()).isFalse();
+        clock.advance(Duration.ofMinutes(1));
+        assertThat(catalog.refreshDue()).isTrue();
+    }
+
+    @Test
+    void aFailedFirstLoadIsRetriedAfterFiveMinutesInsteadOfAnHour() {
+        when(endOfLife.releaseCycles(anyString())).thenThrow(timeout());
+        catalog.refresh();
+        assertThatThrownBy(catalog::current).isInstanceOf(ReleasesUnavailableException.class);
+
+        clock.advance(Duration.ofMinutes(4));
+        assertThat(catalog.refreshDue()).isFalse();
+        clock.advance(Duration.ofMinutes(1));
+        assertThat(catalog.refreshDue()).isTrue();
+
+        reset(endOfLife);
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+        assertThat(catalog.current().complete()).isTrue();
+        assertThat(catalog.refreshDue()).isFalse();
+    }
+
+    @Test
+    void aProductThatKeptItsPreviousVersionStillAsksForAnEarlyRetry() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+        clock.advance(Duration.ofHours(1));
+        when(endOfLife.releaseCycles("go")).thenThrow(timeout());
+        catalog.refresh();
+
+        clock.advance(Duration.ofMinutes(5));
+        assertThat(catalog.refreshDue()).isTrue();
+    }
+
+    @Test
+    void aProductWithoutSupportedCyclesDoesNotCauseEarlyRetries() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        when(endOfLife.releaseCycles("go")).thenReturn(Optional.of(ALL_ENDED));
+        catalog.refresh();
+
+        clock.advance(Duration.ofMinutes(5));
+        assertThat(catalog.refreshDue()).isFalse();
     }
 
     static final class MutableClock extends Clock {
