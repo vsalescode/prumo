@@ -8,7 +8,7 @@ public enum ExternalService {
     NPM_REGISTRY("npm registry"),
     /** Histórico de pacotes no npm, para as abas de alertas: circuito separado para não afetar a análise. */
     NPM_HISTORY("npm registry"),
-    /** Manifesto do npm para a verificação de pacotes: circuito separado para não afetar a análise. */
+    /** Manifesto e histórico do npm para a verificação de pacotes: circuito separado da análise e das abas de alertas. */
     NPM_CHECK("npm registry"),
     NPM_DOWNLOADS("npm downloads"),
     PYPI("PyPI"),
