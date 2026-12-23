@@ -130,7 +130,7 @@ Resposta curta da **Verificação de pacotes** para um nome: não existe, malici
 _Evitar_: nota, classificação
 
 **Sinal de risco**:
-Fato que pesou no **Veredito** ou que vale mostrar junto: pacote novo, pouco uso, malware, versões comprometidas, **Nome parecido**, scripts de instalação, sem repositório, descontinuado.
+Fato que pesou no **Veredito** ou que vale mostrar junto: pacote novo, pouco uso, malware, pacote trocado pelo marcador de segurança do npm (`0.0.1-security`), versões comprometidas, **Nome parecido**, scripts de instalação, sem repositório, descontinuado.
 _Evitar_: alerta (é outra coisa), flag
 
 **Nome parecido**:
