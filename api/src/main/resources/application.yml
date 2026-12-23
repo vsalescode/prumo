@@ -70,6 +70,12 @@ springdoc:
     path: /swagger-ui.html
 
 prumo:
+  cache:
+    # O maven-versions guarda a lista inteira de versões de cada artefato, então o limite é o total de
+    # versões, e não de artefatos. 300 mil versões dão uns 17 MB de heap: perto de mil artefatos de 300 versões.
+    maven-versions-max-versions: 300000
+    # A mesma validade do spring.cache.caffeine.spec.
+    maven-versions-ttl: 6h
   keep-alive:
     # URL pública que a própria API chama de tempos em tempos para não ficar ociosa (ex.: .../actuator/health/liveness).
     # Vazia, fica desligado.

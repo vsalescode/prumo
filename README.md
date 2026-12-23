@@ -152,17 +152,17 @@ O e2e baixa o Chromium com `npx playwright install chromium`. Para usar um naveg
 
 ## Teste de carga
 
-O script em [load/analises.js](load/analises.js) tem dois cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as abas de alertas, sorteando a aba e o ecossistema, depois de esperar a primeira atualização agendada.
+O script em [load/analises.js](load/analises.js) tem dois cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as rotas que respondem da memória, sorteando entre as abas de alertas de cada ecossistema e as versões da aba Antes de instalar, depois de esperar a primeira atualização agendada.
 
 A API roda num container limitado a 1 CPU e 1 GB, com o mesmo limite de memória da JVM da imagem de produção (300 MB de heap), e o Postgres fica no mesmo Docker. Resultado de 23/12/2026:
 
-| | Análises | Abas de alertas |
+| | Análises | Rotas em memória (alertas e versões) |
 |---|---|---|
-| Requisições | 36.889, nenhuma com erro | 218.433, nenhuma com erro |
-| Vazão | 217 por segundo | 1.285 por segundo |
-| Latência | mediana 181 ms, p95 332 ms, p99 477 ms | mediana 16 ms, p95 72 ms, p99 76 ms |
+| Requisições | 36.902, nenhuma com erro | 223.389, nenhuma com erro |
+| Vazão | 217 por segundo | 1.314 por segundo |
+| Latência | mediana 179 ms, p95 381 ms, p99 501 ms | mediana 15 ms, p95 72 ms, p99 76 ms |
 
-A memória do container da API chegou a 339 MB no pico. A primeira análise de um manifesto, com o cache frio, levou de 0,8 s a 2,1 s.
+A memória do container da API chegou a 318 MB no pico, e o heap usado ficou entre 60 MB e 100 MB. A primeira análise de um manifesto, com o cache frio, levou de 0,4 s a 2,3 s.
 
 Para rodar (só precisa do Docker):
 
@@ -175,7 +175,7 @@ O teste roda num projeto separado, com banco próprio e sem portas no host, ent�
 
 ### Acompanhar no Grafana
 
-Com o perfil `grafana`, sobem também um Prometheus e um Grafana com o painel do Prumo já montado. O k6 manda os números dele para o Prometheus, que também coleta as métricas da API a cada 5 segundos. O painel mostra o teste do lado do cliente (vazão, p95, usuários e erros) e o que acontece dentro da API: latência por rota, memória, CPU, acerto de cada cache, chamadas e latência dos serviços externos, o estado dos circuit breakers e as conexões com o banco.
+Com o perfil `grafana`, sobem também um Prometheus e um Grafana com o painel do Prumo já montado. O k6 manda os números dele para o Prometheus, que também coleta as métricas da API a cada 5 segundos. O painel mostra o teste do lado do cliente (vazão, p95, usuários e erros) e o que acontece dentro da API: latência por rota, memória, CPU, acerto e tamanho de cada cache, chamadas e latência dos serviços externos, o estado dos circuit breakers e as conexões com o banco.
 
 ```bash
 docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile grafana up --build -d
@@ -190,6 +190,7 @@ As métricas só ficam expostas no teste de carga. Em produção, o actuator exp
 
 ### Limites conhecidos
 
+- O cache das análises guarda até 5.000 respostas por serviço durante 6 horas. O `maven-versions` é a exceção: como guarda a lista inteira de versões de cada artefato, e um artefato pode passar de 1.900 versões, o limite dele é de 300 mil versões no total, uns 17 MB de heap.
 - O cache e o limite por IP ficam na memória de cada instância. Com mais de uma instância, os dois precisariam ir para um lugar compartilhado, como um Redis.
 - A primeira análise de um manifesto depende da resposta dos serviços externos, por isso leva segundos e não milissegundos. Se um deles cair, o relatório sai parcial ([ADR 0004](docs/adr/0004-relatorio-parcial-quando-um-servico-falha.md)).
 - Dependências com versão herdada do parent ou de um BOM ficam sem nota ([ADR 0002](docs/adr/0002-pom-lido-sem-baixar-parent-nem-bom.md)).

@@ -9,11 +9,16 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Policy;
+
 import dev.prumo.analysis.Analysis;
 import dev.prumo.analysis.AnalysisRepository;
+import dev.prumo.integration.CacheNames;
 import dev.prumo.manifest.Ecosystem;
 
 /** Sobe a aplicação inteira contra um Postgres real (Testcontainers) e confere as migrations. */
@@ -26,6 +31,9 @@ class PrumoApiApplicationTests {
 
     @Autowired
     private AnalysisRepository analyses;
+
+    @Autowired
+    private CacheManager caches;
 
     @Test
     void flywayCreatesTheTablesInTheOwnSchemaEvenWithPublicNotEmpty() {
@@ -50,5 +58,19 @@ class PrumoApiApplicationTests {
         assertThat(stored.getScore()).isEqualTo(84);
         assertThat(stored.getGrade()).isEqualTo("B");
         assertThat(stored.getCreatedAt()).isEqualTo(now);
+    }
+
+    @Test
+    void mavenVersionsIsLimitedByVersionsAndTheOtherCachesByEntries() {
+        assertThat(eviction(CacheNames.MAVEN_VERSIONS).isWeighted()).isTrue();
+        assertThat(eviction(CacheNames.MAVEN_VERSIONS).getMaximum()).isEqualTo(300_000);
+        assertThat(eviction(CacheNames.NPM_LATEST).isWeighted()).isFalse();
+        assertThat(eviction(CacheNames.NPM_LATEST).getMaximum()).isEqualTo(5_000);
+    }
+
+    private Policy.Eviction<Object, Object> eviction(String name) {
+        @SuppressWarnings("unchecked")
+        Cache<Object, Object> cache = (Cache<Object, Object>) caches.getCache(name).getNativeCache();
+        return cache.policy().eviction().orElseThrow();
     }
 }
