@@ -223,7 +223,8 @@ export function normalize(name: string, ecosystem: CheckEcosystem): string {
   return ecosystem === 'PYPI' ? lower.replace(/[-_.]+/g, '-') : lower
 }
 
-function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
+/** Se o registro aceitaria o nome, pelas mesmas regras da API. */
+export function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
   if (name.length === 0 || name.length > MAX_NAME_LENGTH) return false
   return (ecosystem === 'NPM' ? NPM_NAME : PYPI_NAME).test(name)
 }
