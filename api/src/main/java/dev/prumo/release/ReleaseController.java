@@ -19,6 +19,9 @@ public class ReleaseController {
     /** As versões mudam pouco ao longo do dia; navegador e borda podem guardar a resposta por um tempo. */
     private static final CacheControl CACHE = CacheControl.maxAge(Duration.ofMinutes(30)).cachePublic();
 
+    /** Um painel incompleto costuma ser passageiro; guardado por meia hora, esconderia a recuperação. */
+    private static final CacheControl INCOMPLETE = CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic();
+
     private final ReleaseCatalog catalog;
 
     public ReleaseController(ReleaseCatalog catalog) {
@@ -32,6 +35,7 @@ public class ReleaseController {
                     + "Os dados vêm do endoflife.date. Responde 503 com Retry-After enquanto a primeira "
                     + "atualização não termina.")
     public ResponseEntity<CurrentReleases> current() {
-        return ResponseEntity.ok().cacheControl(CACHE).body(catalog.current());
+        CurrentReleases current = catalog.current();
+        return ResponseEntity.ok().cacheControl(current.complete() ? CACHE : INCOMPLETE).body(current);
     }
 }

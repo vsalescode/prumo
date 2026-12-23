@@ -129,7 +129,7 @@ A API do GitHub aceita 60 requisições por hora por IP sem token. As 6 chamadas
 curl http://localhost:8080/api/v1/releases
 ```
 
-Para cada produto vêm o ciclo indicado (`recommended`), com a última versão, se é LTS e a data de fim de suporte; o ciclo mais novo (`newest`), só quando é outro; e o ciclo mais antigo que ainda tem suporte (`oldestSupported`). Como nas abas de alertas, a rota responde 503 com `Retry-After` até a primeira atualização terminar.
+Para cada produto vêm o ciclo indicado (`recommended`), com a última versão, se é LTS e a data de fim de suporte; o ciclo mais novo (`newest`), só quando é outro; e o ciclo mais antigo que ainda tem suporte (`oldestSupported`). O `updatedAt` é a consulta mais antiga entre os produtos da lista. Quando um produto falhou, está atrasado ou ficou sem ciclo com suporte, `complete` vem `false` e `warnings` diz qual. Como nas abas de alertas, a rota responde 503 com `Retry-After` até a primeira atualização terminar.
 
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
 

@@ -16,14 +16,15 @@ import java.util.Optional;
  * @param ltsDate           data em que o ciclo vira LTS, se informada (o Node.js sai como "current" e vira LTS meses depois)
  * @param latestReleaseDate quando saiu a última versão do ciclo, se informado
  * @param supportDate       fim do suporte ativo, se informado. Depois dele, só correções de segurança até o eolDate
+ * @param supportEnded      {@code true} quando o endoflife.date marca o fim do suporte ativo sem data
  */
 public record ReleaseCycle(String cycle, boolean endOfLife, LocalDate eolDate, String latest,
                            LocalDate releaseDate, boolean lts, LocalDate ltsDate, LocalDate latestReleaseDate,
-                           LocalDate supportDate) {
+                           LocalDate supportDate, boolean supportEnded) {
 
     /** Só os campos que a análise usa. */
     public ReleaseCycle(String cycle, boolean endOfLife, LocalDate eolDate, String latest) {
-        this(cycle, endOfLife, eolDate, latest, null, false, null, null, null);
+        this(cycle, endOfLife, eolDate, latest, null, false, null, null, null, false);
     }
 
     public boolean isEndOfLife(LocalDate today) {
@@ -39,7 +40,8 @@ public record ReleaseCycle(String cycle, boolean endOfLife, LocalDate eolDate, S
             return false;
         }
         boolean noAnnouncedEnd = eolDate == null;
-        return !(noAnnouncedEnd && supportDate != null && !supportDate.isAfter(today));
+        boolean activeSupportOver = supportEnded || (supportDate != null && !supportDate.isAfter(today));
+        return !(noAnnouncedEnd && activeSupportOver);
     }
 
     public boolean isLts(LocalDate today) {

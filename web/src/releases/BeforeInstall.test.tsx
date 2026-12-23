@@ -105,4 +105,40 @@ describe('aba Antes de instalar', () => {
 
     expect(await screen.findByRole('heading', { name: 'Linguagens' })).toBeInTheDocument()
   })
+
+  it('mostra o aviso de painel incompleto e não reaproveita essa resposta ao voltar para a aba', async () => {
+    const incomplete = { ...releases, complete: false, warnings: ['Não deu para carregar Go agora.'] }
+    const fetchMock = mockApi(200, incomplete)
+    window.location.hash = '#/antes-de-instalar'
+    const first = render(<App />)
+
+    expect(await screen.findByText('Painel incompleto')).toBeInTheDocument()
+    expect(screen.getByText('Não deu para carregar Go agora.')).toBeInTheDocument()
+    first.unmount()
+
+    render(<App />)
+    await screen.findByText('Painel incompleto')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('reaproveita o painel completo por 30 minutos e depois busca de novo', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-23T10:00:00Z'))
+    const fetchMock = mockApi(200, releases)
+    window.location.hash = '#/antes-de-instalar'
+    const first = render(<App />)
+    await screen.findByRole('heading', { name: 'Linguagens' })
+    first.unmount()
+
+    now.mockReturnValue(Date.parse('2026-12-23T10:20:00Z'))
+    const second = render(<App />)
+    expect(screen.getByRole('heading', { name: 'Linguagens' })).toBeInTheDocument()
+    second.unmount()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    now.mockReturnValue(Date.parse('2026-12-23T10:31:00Z'))
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Linguagens' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    now.mockRestore()
+  })
 })

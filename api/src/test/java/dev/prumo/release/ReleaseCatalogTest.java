@@ -16,6 +16,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,13 +29,23 @@ import dev.prumo.release.CurrentReleases.ProductReleases;
 class ReleaseCatalogTest {
 
     private static final Instant START = Instant.parse("2026-12-23T10:00:00Z");
-    private static final List<ReleaseCycle> CYCLES = List.of(new ReleaseCycle("2", false, LocalDate.of(2030, 1, 1),
-            "2.1.0", LocalDate.of(2025, 1, 1), false, null, null, null));
+    private static final List<ReleaseCycle> CYCLES = cycles("2.1.0");
+    private static final List<ReleaseCycle> ALL_ENDED = List.of(new ReleaseCycle("1", true, null, "1.9.0",
+            LocalDate.of(2015, 1, 1), false, null, null, null, false));
 
     private final EndOfLifeClient endOfLife = mock(EndOfLifeClient.class);
     private final MutableClock clock = new MutableClock(START);
     private final ReleaseCatalog catalog = new ReleaseCatalog(endOfLife,
             new ReleaseProperties(true, Duration.ofHours(1)), clock);
+
+    private static List<ReleaseCycle> cycles(String latest) {
+        return List.of(new ReleaseCycle("2", false, LocalDate.of(2030, 1, 1), latest, LocalDate.of(2025, 1, 1),
+                false, null, null, null, false));
+    }
+
+    private static ExternalServiceException timeout() {
+        return new ExternalServiceException(ExternalService.END_OF_LIFE_RELEASES, "timeout", null);
+    }
 
     @Test
     void beforeTheFirstRefreshThePanelIsLoading() {
@@ -45,7 +56,7 @@ class ReleaseCatalogTest {
 
     @Test
     void readsComeFromMemoryInTheOrderOfTheProductList() {
-        when(endOfLife.cycles(anyString())).thenReturn(Optional.of(CYCLES));
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
         catalog.refresh();
 
         for (int i = 0; i < 20; i++) {
@@ -57,14 +68,14 @@ class ReleaseCatalogTest {
         assertThat(current.updatedAt()).isEqualTo(START);
         assertThat(current.products()).extracting(ProductReleases::product).containsExactly(TrackedProduct.values());
         // Uma consulta por produto na atualização; as leituras não chamam o endoflife.date.
-        verify(endOfLife, times(TrackedProduct.values().length)).cycles(anyString());
+        verify(endOfLife, times(TrackedProduct.values().length)).releaseCycles(anyString());
     }
 
     @Test
-    void aProductThatFailsIsLeftOutAndNamedInTheWarning() {
-        when(endOfLife.cycles(anyString())).thenReturn(Optional.of(CYCLES));
-        when(endOfLife.cycles("go")).thenThrow(new ExternalServiceException(ExternalService.END_OF_LIFE, "timeout", null));
-        when(endOfLife.cycles("php")).thenReturn(Optional.empty());
+    void aProductThatFailsOrHasNoSupportedCycleIsLeftOutAndNamedInTheWarnings() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        when(endOfLife.releaseCycles("go")).thenThrow(timeout());
+        when(endOfLife.releaseCycles("php")).thenReturn(Optional.empty());
 
         catalog.refresh();
 
@@ -72,27 +83,39 @@ class ReleaseCatalogTest {
         assertThat(current.complete()).isFalse();
         assertThat(current.products()).extracting(ProductReleases::product)
                 .doesNotContain(TrackedProduct.GO, TrackedProduct.PHP);
-        assertThat(current.warnings()).singleElement().asString().contains("Go", "PHP");
+        assertThat(current.warnings()).containsExactly(
+                "Não deu para carregar Go agora.",
+                "O endoflife.date não trouxe versão com suporte de PHP agora.");
     }
 
     @Test
     void whenEverythingFailsThePanelSaysTheSourceDidNotAnswer() {
-        when(endOfLife.cycles(anyString()))
-                .thenThrow(new ExternalServiceException(ExternalService.END_OF_LIFE, "timeout", null));
+        when(endOfLife.releaseCycles(anyString())).thenThrow(timeout());
 
         catalog.refresh();
 
         assertThatThrownBy(catalog::current)
                 .isInstanceOf(ReleasesUnavailableException.class)
-                .hasMessageContaining("endoflife.date");
+                .hasMessageContaining("não respondeu");
+    }
+
+    @Test
+    void whenTheSourceAnswersWithoutAnySupportedCycleThePanelDoesNotBlameIt() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(ALL_ENDED));
+
+        catalog.refresh();
+
+        assertThatThrownBy(catalog::current)
+                .isInstanceOf(ReleasesUnavailableException.class)
+                .hasMessageContaining("não trouxe nenhuma versão com suporte")
+                .message().doesNotContain("não respondeu");
     }
 
     @Test
     void aFailedRefreshKeepsThePreviousCopyAndWarnsWhenItGetsOld() {
-        when(endOfLife.cycles(anyString())).thenReturn(Optional.of(CYCLES));
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
         catalog.refresh();
-        when(endOfLife.cycles(anyString()))
-                .thenThrow(new ExternalServiceException(ExternalService.END_OF_LIFE, "timeout", null));
+        when(endOfLife.releaseCycles(anyString())).thenThrow(timeout());
 
         clock.advance(Duration.ofHours(3));
         catalog.refresh();
@@ -100,7 +123,63 @@ class ReleaseCatalogTest {
         CurrentReleases current = catalog.current();
         assertThat(current.products()).hasSize(TrackedProduct.values().length);
         assertThat(current.complete()).isFalse();
-        assertThat(current.warnings()).singleElement().asString().contains("3 horas");
+        assertThat(current.updatedAt()).isEqualTo(START);
+        assertThat(current.warnings()).singleElement().asString().startsWith("Estas versões são de 3 horas");
+    }
+
+    @Test
+    void oneProductFailingWhileTheOthersRefreshIsNamedAsStale() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+        when(endOfLife.releaseCycles("go")).thenThrow(timeout());
+
+        for (int hour = 0; hour < 3; hour++) {
+            clock.advance(Duration.ofHours(1));
+            catalog.refresh();
+        }
+
+        CurrentReleases current = catalog.current();
+        // O Go continua com a versão anterior, mas a resposta não finge que ele foi atualizado.
+        assertThat(current.products()).extracting(ProductReleases::product).contains(TrackedProduct.GO);
+        assertThat(current.complete()).isFalse();
+        assertThat(current.updatedAt()).isEqualTo(START);
+        assertThat(current.warnings()).singleElement().asString()
+                .startsWith("As versões de Go são de 3 horas atrás");
+    }
+
+    @Test
+    void aProductThatLostSupportLeavesThePanelInsteadOfKeepingTheOldAdvice() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+        when(endOfLife.releaseCycles("php")).thenReturn(Optional.of(ALL_ENDED));
+        when(endOfLife.releaseCycles("go")).thenReturn(Optional.empty());
+
+        catalog.refresh();
+
+        CurrentReleases current = catalog.current();
+        assertThat(current.products()).extracting(ProductReleases::product)
+                .doesNotContain(TrackedProduct.PHP, TrackedProduct.GO);
+        assertThat(current.warnings()).singleElement().asString().contains("Go, PHP");
+    }
+
+    @Test
+    void aReadDuringARefreshSeesOnlyThePreviousRound() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+        AtomicReference<CurrentReleases> duringRefresh = new AtomicReference<>();
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(cycles("2.2.0")));
+        // O MySQL é o último da lista: quando ele é consultado, os outros 14 já têm a versão nova.
+        when(endOfLife.releaseCycles("mysql")).thenAnswer(invocation -> {
+            duringRefresh.set(catalog.current());
+            return Optional.of(cycles("2.2.0"));
+        });
+
+        clock.advance(Duration.ofHours(1));
+        catalog.refresh();
+
+        assertThat(duringRefresh.get().products()).extracting(p -> p.recommended().latest()).containsOnly("2.1.0");
+        assertThat(catalog.current().products()).extracting(p -> p.recommended().latest()).containsOnly("2.2.0");
+        assertThat(catalog.current().updatedAt()).isEqualTo(START.plus(Duration.ofHours(1)));
     }
 
     static final class MutableClock extends Clock {

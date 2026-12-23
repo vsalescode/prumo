@@ -5,10 +5,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,15 +18,17 @@ import org.springframework.stereotype.Service;
 
 import dev.prumo.integration.EndOfLifeClient;
 import dev.prumo.integration.ExternalService;
+import dev.prumo.integration.ReleaseCycle;
 import dev.prumo.release.CurrentReleases.ProductReleases;
 
 /**
  * Guarda pronto, na memória, o painel "Qual versão eu instalo?", no mesmo esquema das abas de alertas
  * (ADR 0009): só {@link #refresh()} consulta o endoflife.date, e a requisição lê a cópia guardada.
  *
- * <p>Se um produto falha, ele fica com a versão anterior ou, se nunca carregou, fora do painel. Se a
- * atualização inteira falha, a cópia anterior continua no ar e sai marcada como atrasada depois de duas
- * atualizações perdidas.
+ * <p>Cada produto tem a hora da própria consulta. Se a consulta de um produto falha, ele fica com a versão
+ * anterior e, depois de duas atualizações perdidas, aparece no aviso de atraso. Se o endoflife.date responde
+ * que o produto não existe ou não tem mais ciclo com suporte, a versão anterior sai do painel: ela deixou de
+ * valer. A atualização monta a cópia inteira e só então a troca, então uma leitura nunca mistura duas rodadas.
  */
 @Service
 @EnableConfigurationProperties(ReleaseProperties.class)
@@ -37,9 +40,7 @@ public class ReleaseCatalog {
     private final ReleaseProperties properties;
     private final Clock clock;
 
-    private final Map<TrackedProduct, ProductReleases> products = new ConcurrentHashMap<>();
-    private volatile Instant updatedAt;
-    private volatile boolean lastRefreshFailed;
+    private volatile Snapshot snapshot = Snapshot.NOT_LOADED;
 
     public ReleaseCatalog(EndOfLifeClient endOfLife, ReleaseProperties properties, Clock clock) {
         this.endOfLife = endOfLife;
@@ -48,55 +49,108 @@ public class ReleaseCatalog {
     }
 
     public CurrentReleases current() {
-        Instant updated = updatedAt;
-        if (updated == null) {
-            throw new ReleasesUnavailableException(lastRefreshFailed
-                    ? "O " + ExternalService.END_OF_LIFE.displayName() + " não respondeu. Tente de novo em alguns minutos."
-                    : "As versões ainda estão sendo carregadas. Tente de novo em alguns segundos.");
+        Snapshot current = snapshot;
+        if (current.entries().isEmpty()) {
+            throw new ReleasesUnavailableException(unavailableMessage(current));
         }
+        Instant now = clock.instant();
+        Duration maxAge = properties.refreshInterval().multipliedBy(2);
         List<ProductReleases> list = new ArrayList<>();
-        List<String> missing = new ArrayList<>();
+        List<String> failed = new ArrayList<>();
+        List<String> withoutSupport = new ArrayList<>();
+        List<String> stale = new ArrayList<>();
+        Instant oldest = now;
         for (TrackedProduct product : TrackedProduct.values()) {
-            ProductReleases releases = products.get(product);
-            if (releases == null) {
-                missing.add(product.displayName());
-            } else {
-                list.add(releases);
+            Entry entry = current.entries().get(product);
+            if (entry == null) {
+                Gap gap = current.gaps().get(product);
+                (gap == Gap.FAILED ? failed : withoutSupport).add(product.displayName());
+                continue;
+            }
+            list.add(entry.releases());
+            if (entry.fetchedAt().isBefore(oldest)) {
+                oldest = entry.fetchedAt();
+            }
+            if (Duration.between(entry.fetchedAt(), now).compareTo(maxAge) > 0) {
+                stale.add(product.displayName());
             }
         }
         List<String> warnings = new ArrayList<>();
-        if (!missing.isEmpty()) {
-            warnings.add("Não deu para carregar " + String.join(", ", missing) + " agora.");
+        if (!failed.isEmpty()) {
+            warnings.add("Não deu para carregar " + names(failed) + " agora.");
         }
-        Duration age = Duration.between(updated, clock.instant());
-        if (age.compareTo(properties.refreshInterval().multipliedBy(2)) > 0) {
-            warnings.add("Estas versões são de " + age.toHours() + " horas atrás: o "
+        if (!withoutSupport.isEmpty()) {
+            warnings.add("O " + ExternalService.END_OF_LIFE.displayName() + " não trouxe versão com suporte de "
+                    + names(withoutSupport) + " agora.");
+        }
+        if (!stale.isEmpty()) {
+            String which = stale.size() == list.size() ? "Estas versões são" : "As versões de " + names(stale) + " são";
+            warnings.add(which + " de " + Duration.between(oldest, now).toHours() + " horas atrás: o "
                     + ExternalService.END_OF_LIFE.displayName() + " não respondeu às últimas atualizações.");
         }
-        return new CurrentReleases(updated, warnings.isEmpty(), List.copyOf(warnings), List.copyOf(list));
+        return new CurrentReleases(oldest, warnings.isEmpty(), List.copyOf(warnings), List.copyOf(list));
     }
 
-    /** Consulta os ciclos de cada produto. Uma falha não impede os outros. */
+    /** Consulta os ciclos de cada produto, monta a cópia nova e troca a anterior de uma vez. */
     public void refresh() {
+        Snapshot previous = snapshot;
         LocalDate today = LocalDate.now(clock);
-        boolean anyLoaded = false;
+        Map<TrackedProduct, Entry> entries = new EnumMap<>(TrackedProduct.class);
+        Map<TrackedProduct, Gap> gaps = new EnumMap<>(TrackedProduct.class);
         for (TrackedProduct product : TrackedProduct.values()) {
+            Optional<List<ReleaseCycle>> cycles;
             try {
-                Optional<ProductReleases> advice = endOfLife.cycles(product.endOfLifeId())
-                        .flatMap(cycles -> ReleaseAdvice.advise(product, cycles, today));
-                if (advice.isPresent()) {
-                    products.put(product, advice.get());
-                    anyLoaded = true;
-                } else {
-                    log.warn("Sem ciclo com suporte para {} no endoflife.date", product.endOfLifeId());
-                }
+                cycles = endOfLife.releaseCycles(product.endOfLifeId());
             } catch (RuntimeException e) {
                 log.warn("Atualização das versões de {} falhou: {}", product.endOfLifeId(), e.toString());
+                Entry kept = previous.entries().get(product);
+                if (kept != null) {
+                    entries.put(product, kept);
+                } else {
+                    gaps.put(product, Gap.FAILED);
+                }
+                continue;
+            }
+            Optional<ProductReleases> advice = cycles.flatMap(found -> ReleaseAdvice.advise(product, found, today));
+            if (advice.isPresent()) {
+                entries.put(product, new Entry(advice.get(), clock.instant()));
+            } else {
+                log.warn("Sem ciclo com suporte para {} no endoflife.date", product.endOfLifeId());
+                gaps.put(product, Gap.NO_SUPPORTED_CYCLE);
             }
         }
-        if (anyLoaded) {
-            updatedAt = clock.instant();
+        snapshot = new Snapshot(true, Collections.unmodifiableMap(entries), Collections.unmodifiableMap(gaps));
+    }
+
+    private static String unavailableMessage(Snapshot current) {
+        if (!current.refreshed()) {
+            return "As versões ainda estão sendo carregadas. Tente de novo em alguns segundos.";
         }
-        lastRefreshFailed = !anyLoaded;
+        if (current.gaps().containsValue(Gap.FAILED)) {
+            return "O " + ExternalService.END_OF_LIFE.displayName() + " não respondeu. Tente de novo em alguns minutos.";
+        }
+        return "O " + ExternalService.END_OF_LIFE.displayName()
+                + " não trouxe nenhuma versão com suporte agora. Tente de novo mais tarde.";
+    }
+
+    private static String names(List<String> names) {
+        return String.join(", ", names);
+    }
+
+    /** Por que um produto não está no painel. */
+    private enum Gap {
+        /** A consulta falhou e não havia versão anterior para manter. */
+        FAILED,
+        /** O endoflife.date respondeu, mas não conhece o produto ou não há ciclo com suporte. */
+        NO_SUPPORTED_CYCLE
+    }
+
+    private record Entry(ProductReleases releases, Instant fetchedAt) {
+    }
+
+    /** Uma rodada de atualização inteira; a requisição lê sempre uma só. */
+    private record Snapshot(boolean refreshed, Map<TrackedProduct, Entry> entries, Map<TrackedProduct, Gap> gaps) {
+
+        static final Snapshot NOT_LOADED = new Snapshot(false, Map.of(), Map.of());
     }
 }

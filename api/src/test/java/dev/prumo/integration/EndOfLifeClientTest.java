@@ -1,7 +1,11 @@
 package dev.prumo.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.time.LocalDate;
@@ -13,6 +17,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import dev.prumo.Fixtures;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
 class EndOfLifeClientTest {
 
@@ -64,6 +69,46 @@ class EndOfLifeClientTest {
         assertThat(node26.hasLtsInfo()).isTrue();
         assertThat(node25.isLts(LocalDate.of(2026, 12, 23))).isFalse();
         assertThat(node25.hasLtsInfo()).isFalse();
+    }
+
+    @Test
+    void supportCanBeABooleanToo() {
+        server.expect(requestTo(TestIntegrations.EOL + "/api/vue.json")).andRespond(withSuccess("""
+                [{"cycle":"3.5","eol":false,"support":true},
+                 {"cycle":"3.4","eol":false,"support":false},
+                 {"cycle":"3.3","eol":false,"support":"2024-01-01"}]""", MediaType.APPLICATION_JSON));
+
+        List<ReleaseCycle> cycles = client.releaseCycles("vue").orElseThrow();
+
+        assertThat(cycles.get(0).supportEnded()).isFalse();
+        assertThat(cycles.get(0).supportDate()).isNull();
+        assertThat(cycles.get(1).supportEnded()).isTrue();
+        assertThat(cycles.get(2).supportEnded()).isFalse();
+        assertThat(cycles.get(2).supportDate()).isEqualTo(LocalDate.of(2024, 1, 1));
+    }
+
+    @Test
+    void forThePanelAnUnknownProductIsEmptyButABrokenAnswerIsAFailure() {
+        server.expect(requestTo(TestIntegrations.EOL + "/api/sumiu.json")).andRespond(withResourceNotFound());
+        server.expect(times(2), requestTo(TestIntegrations.EOL + "/api/react.json"))
+                .andRespond(withSuccess("{\"erro\":true}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.releaseCycles("sumiu")).isEmpty();
+        assertThatThrownBy(() -> client.releaseCycles("react")).isInstanceOf(ExternalServiceException.class);
+    }
+
+    @Test
+    void panelFailuresDoNotOpenTheCircuitUsedByTheAnalysis() {
+        ResilientCaller caller = TestIntegrations.caller();
+        EndOfLifeClient isolated = new EndOfLifeClient(builder, TestIntegrations.properties(), caller);
+        server.expect(times(40), requestTo(TestIntegrations.EOL + "/api/go.json")).andRespond(withServerError());
+
+        for (int i = 0; i < 20; i++) {
+            assertThatThrownBy(() -> isolated.releaseCycles("go")).isInstanceOf(ExternalServiceException.class);
+        }
+
+        assertThat(caller.state(ExternalService.END_OF_LIFE_RELEASES)).isEqualTo(CircuitBreaker.State.OPEN);
+        assertThat(caller.state(ExternalService.END_OF_LIFE)).isEqualTo(CircuitBreaker.State.CLOSED);
     }
 
     @Test

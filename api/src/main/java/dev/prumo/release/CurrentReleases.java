@@ -7,7 +7,8 @@ import java.util.List;
 /**
  * O painel "Qual versão eu instalo?": para cada produto, a versão que vale instalar hoje.
  *
- * @param complete {@code false} quando algum produto ficou de fora ou a cópia está atrasada; {@code warnings} diz por quê
+ * @param updatedAt a consulta mais antiga entre os produtos da lista: todos estão pelo menos tão atualizados quanto ela
+ * @param complete  {@code false} quando algum produto ficou de fora ou está atrasado; {@code warnings} diz por quê
  */
 public record CurrentReleases(Instant updatedAt, boolean complete, List<String> warnings,
                               List<ProductReleases> products) {

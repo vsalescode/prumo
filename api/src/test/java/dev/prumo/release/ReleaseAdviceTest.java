@@ -19,7 +19,7 @@ class ReleaseAdviceTest {
 
     private static ReleaseCycle cycle(String cycle, String released, String eol, boolean lts) {
         return new ReleaseCycle(cycle, false, eol == null ? null : LocalDate.parse(eol), cycle + ".1",
-                LocalDate.parse(released), lts, null, null, null);
+                LocalDate.parse(released), lts, null, null, null, false);
     }
 
     @Test
@@ -70,8 +70,8 @@ class ReleaseAdviceTest {
     @Test
     void cycleWithoutPlannedEndHasNoDateAndASingleSupportedCycleHasNoFloor() {
         List<ReleaseCycle> react = List.of(
-                new ReleaseCycle("19", false, null, "19.3.1", LocalDate.parse("2024-12-05"), false, null, null, null),
-                new ReleaseCycle("18", true, null, "18.3.1", LocalDate.parse("2022-03-29"), false, null, null, null));
+                new ReleaseCycle("19", false, null, "19.3.1", LocalDate.parse("2024-12-05"), false, null, null, null, false),
+                new ReleaseCycle("18", true, null, "18.3.1", LocalDate.parse("2022-03-29"), false, null, null, null, false));
 
         ProductReleases advice = ReleaseAdvice.advise(TrackedProduct.REACT, react, TODAY).orElseThrow();
 
@@ -94,6 +94,23 @@ class ReleaseAdviceTest {
         // O Node 22 saiu do suporte ativo, mas tem fim anunciado para 2027 e ainda recebe correções de segurança.
         assertThat(ReleaseAdvice.advise(TrackedProduct.NODEJS, node, TODAY).orElseThrow().oldestSupported())
                 .isEqualTo("22");
+    }
+
+    @Test
+    void supportGivenAsFalseEndsTheCycleWhenNoEndIsAnnounced() {
+        // O support também vem como booleano: false quer dizer que o suporte ativo acabou, sem data.
+        List<ReleaseCycle> cycles = EndOfLifeClient.parse(JsonMapper.shared().readTree("""
+                [{"cycle":"3.5","releaseDate":"2024-09-01","eol":false,"support":true,"latest":"3.5.4"},
+                 {"cycle":"3.4","releaseDate":"2023-12-28","eol":false,"support":false,"latest":"3.4.38"},
+                 {"cycle":"3.3","releaseDate":"2023-05-11","eol":"2031-01-01","support":false,"latest":"3.3.13"}]"""));
+
+        ProductReleases advice = ReleaseAdvice.advise(TrackedProduct.VUE, cycles, TODAY).orElseThrow();
+
+        assertThat(cycles.get(1).isSupported(TODAY)).isFalse();
+        // Com fim anunciado, o fim do suporte ativo não tira o ciclo: ele ainda recebe correções de segurança.
+        assertThat(cycles.get(2).isSupported(TODAY)).isTrue();
+        assertThat(advice.recommended().cycle()).isEqualTo("3.5");
+        assertThat(advice.oldestSupported()).isEqualTo("3.3");
     }
 
     @Test

@@ -51,6 +51,17 @@ class ReleaseControllerTest {
     }
 
     @Test
+    void anIncompletePanelIsCachedForOnlyAMinute() throws Exception {
+        when(catalog.current()).thenReturn(new CurrentReleases(Instant.parse("2026-12-23T10:00:00Z"), false,
+                List.of("Não deu para carregar Go agora."), List.of()));
+
+        mvc.perform(get("/api/v1/releases"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=60, public"))
+                .andExpect(jsonPath("$.complete").value(false));
+    }
+
+    @Test
     void panelNotLoadedYetIsServiceUnavailableWithRetryAfter() throws Exception {
         when(catalog.current())
                 .thenThrow(new ReleasesUnavailableException("As versões ainda estão sendo carregadas."));
