@@ -35,7 +35,7 @@ import dev.prumo.manifest.PomXmlParser;
         "prumo.rate-limit.window=1m",
         "prumo.rate-limit.max-tracked-clients=100",
         "prumo.manifest.max-length=1000"})
-class AnalysisRateLimitFilterTest {
+class RateLimitFilterTest {
 
     private static final String BODY = "{\"type\":\"NPM\",\"content\":\"{}\"}";
 

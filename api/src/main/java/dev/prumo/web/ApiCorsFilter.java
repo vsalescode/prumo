@@ -16,7 +16,7 @@ import org.springframework.web.filter.CorsFilter;
  * CORS para o front, que em produção fica em outro domínio.
  *
  * <p>É um filtro, e não a configuração de CORS do Spring MVC, porque precisa rodar antes do
- * {@link AnalysisRateLimitFilter}: o 429 sai desse filtro sem passar pelo MVC, e sem os cabeçalhos de CORS o
+ * {@link RateLimitFilter}: o 429 sai desse filtro sem passar pelo MVC, e sem os cabeçalhos de CORS o
  * navegador esconde a resposta e o front vê só um erro de rede. O {@code Retry-After} fica exposto para o
  * front conseguir dizer quanto esperar.
  */

@@ -35,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Component
 @EnableConfigurationProperties(RateLimitProperties.class)
-public class AnalysisRateLimitFilter extends OncePerRequestFilter {
+public class RateLimitFilter extends OncePerRequestFilter {
 
     static final String PATH = "/api/v1/analyses";
 
@@ -43,7 +43,7 @@ public class AnalysisRateLimitFilter extends OncePerRequestFilter {
     private final Cache<String, Bucket> buckets;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public AnalysisRateLimitFilter(RateLimitProperties properties) {
+    public RateLimitFilter(RateLimitProperties properties) {
         this.properties = properties;
         this.buckets = Caffeine.newBuilder()
                 .maximumSize(properties.maxTrackedClients())
