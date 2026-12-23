@@ -117,5 +117,5 @@ function coverageText({ count, since }: Coverage, ecosystemLabel: string): strin
   const what = count === 1 ? `Nesta lista está 1 alerta do ${ecosystemLabel}` : `Nesta lista estão ${count} alertas do ${ecosystemLabel}`
   if (since === null) return `${intro} ${what}.`
   const when = count === 1 ? `publicado em ${formatDay(since)}` : `publicados desde ${formatDay(since)}`
-  return `${intro} ${what}, ${when}. Alertas mais antigos que esses ficam de fora.`
+  return `${intro} ${what}, ${when}. Se houver alertas mais antigos que esses, eles ficam de fora.`
 }

@@ -109,7 +109,7 @@ describe('abas de alertas', () => {
     expect(
       screen.getByText(
         'O Prumo busca no GitHub só os alertas mais recentes, até 100 por ecossistema. Nesta lista estão 3 alertas do PyPI, ' +
-          'publicados desde 22 de dezembro. Alertas mais antigos que esses ficam de fora.',
+          'publicados desde 22 de dezembro. Se houver alertas mais antigos que esses, eles ficam de fora.',
       ),
     ).toBeInTheDocument()
 

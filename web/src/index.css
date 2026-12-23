@@ -481,7 +481,6 @@ a {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  justify-content: safe flex-end;
   align-items: center;
   column-gap: 8px;
   min-width: 0;
@@ -491,6 +490,14 @@ a {
   font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
+}
+
+/* Com "safe", o resumo que não cabe encosta na esquerda em vez de vazar por ela. Fica num @supports porque o
+   minificador junta duas declarações seguidas e apagaria a de reserva. */
+@supports (justify-content: safe flex-end) {
+  .report-meta {
+    justify-content: safe flex-end;
+  }
 }
 
 .report-meta span + span::before {
