@@ -148,6 +148,26 @@ class ReleaseCatalogTest {
     }
 
     @Test
+    void staleProductsOfDifferentAgesEachShowTheirOwnAge() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+        when(endOfLife.releaseCycles("go")).thenThrow(timeout());
+        clock.advance(Duration.ofHours(2));
+        catalog.refresh();
+        when(endOfLife.releaseCycles("php")).thenThrow(timeout());
+
+        for (int hour = 0; hour < 3; hour++) {
+            clock.advance(Duration.ofHours(1));
+            catalog.refresh();
+        }
+
+        // O Go parou de responder às 10h e o PHP às 13h; às 15h, um tem 5 horas e o outro, 3.
+        assertThat(catalog.current().warnings()).singleElement().asString()
+                .isEqualTo("Versões atrasadas, porque o endoflife.date não respondeu às últimas atualizações: "
+                        + "Go (5 horas), PHP (3 horas).");
+    }
+
+    @Test
     void aProductThatLostSupportLeavesThePanelInsteadOfKeepingTheOldAdvice() {
         when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
         catalog.refresh();

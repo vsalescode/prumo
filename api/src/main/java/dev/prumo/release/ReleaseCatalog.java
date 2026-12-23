@@ -7,9 +7,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +61,7 @@ public class ReleaseCatalog {
         List<ProductReleases> list = new ArrayList<>();
         List<String> failed = new ArrayList<>();
         List<String> withoutSupport = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
+        Map<String, Long> staleHours = new LinkedHashMap<>();
         Instant oldest = now;
         for (TrackedProduct product : TrackedProduct.values()) {
             Entry entry = current.entries().get(product);
@@ -71,8 +74,9 @@ public class ReleaseCatalog {
             if (entry.fetchedAt().isBefore(oldest)) {
                 oldest = entry.fetchedAt();
             }
-            if (Duration.between(entry.fetchedAt(), now).compareTo(maxAge) > 0) {
-                stale.add(product.displayName());
+            Duration age = Duration.between(entry.fetchedAt(), now);
+            if (age.compareTo(maxAge) > 0) {
+                staleHours.put(product.displayName(), age.toHours());
             }
         }
         List<String> warnings = new ArrayList<>();
@@ -83,10 +87,8 @@ public class ReleaseCatalog {
             warnings.add("O " + ExternalService.END_OF_LIFE.displayName() + " não trouxe versão com suporte de "
                     + names(withoutSupport) + " agora.");
         }
-        if (!stale.isEmpty()) {
-            String which = stale.size() == list.size() ? "Estas versões são" : "As versões de " + names(stale) + " são";
-            warnings.add(which + " de " + Duration.between(oldest, now).toHours() + " horas atrás: o "
-                    + ExternalService.END_OF_LIFE.displayName() + " não respondeu às últimas atualizações.");
+        if (!staleHours.isEmpty()) {
+            warnings.add(staleWarning(staleHours, list.size()));
         }
         return new CurrentReleases(oldest, warnings.isEmpty(), List.copyOf(warnings), List.copyOf(list));
     }
@@ -120,6 +122,22 @@ public class ReleaseCatalog {
             }
         }
         snapshot = new Snapshot(true, Collections.unmodifiableMap(entries), Collections.unmodifiableMap(gaps));
+    }
+
+    /** Cada produto atrasado com a própria idade: uma idade só para todos diria que alguns são mais velhos do que são. */
+    private static String staleWarning(Map<String, Long> staleHours, int listed) {
+        String reason = "o " + ExternalService.END_OF_LIFE.displayName() + " não respondeu às últimas atualizações";
+        Set<Long> ages = new HashSet<>(staleHours.values());
+        if (ages.size() == 1) {
+            long hours = ages.iterator().next();
+            String which = staleHours.size() == listed
+                    ? "Estas versões são"
+                    : "As versões de " + names(List.copyOf(staleHours.keySet())) + " são";
+            return which + " de " + hours + " horas atrás: " + reason + ".";
+        }
+        List<String> each = new ArrayList<>();
+        staleHours.forEach((name, hours) -> each.add(name + " (" + hours + " horas)"));
+        return "Versões atrasadas, porque " + reason + ": " + names(each) + ".";
     }
 
     private static String unavailableMessage(Snapshot current) {
