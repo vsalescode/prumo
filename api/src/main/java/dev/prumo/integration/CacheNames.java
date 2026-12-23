@@ -13,6 +13,7 @@ public final class CacheNames {
     public static final String PYPI_PROJECT = "pypi-project";
     public static final String OSV_QUERIES = "osv-queries";
     public static final String OSV_VULNERABILITIES = "osv-vulnerabilities";
+    public static final String OSV_MALWARE = "osv-malware";
     public static final String END_OF_LIFE = "end-of-life";
 
     private CacheNames() {

@@ -144,6 +144,29 @@ class PackageHistoryClientsTest {
     }
 
     @Test
+    void checkHistoryFailuresDoNotOpenTheCircuitOfTheAlertTabs() {
+        ResilientCaller caller = TestIntegrations.caller();
+        NpmRegistryClient client = new NpmRegistryClient(builder, TestIntegrations.properties(), caller);
+        server.expect(times(40), requestTo(TestIntegrations.NPM + "/x")).andRespond(withServerError());
+
+        for (int i = 0; i < 20; i++) {
+            assertThatThrownBy(() -> client.checkHistory("x")).isInstanceOf(ExternalServiceException.class);
+        }
+
+        assertThat(caller.state(ExternalService.NPM_CHECK)).isEqualTo(CircuitBreaker.State.OPEN);
+        assertThat(caller.state(ExternalService.NPM_HISTORY)).isEqualTo(CircuitBreaker.State.CLOSED);
+    }
+
+    @Test
+    void checkHistoryReadsTheSameDocument() {
+        server.expect(requestTo(TestIntegrations.NPM + "/termtint")).andRespond(
+                withSuccess(Fixtures.read("external/npm-termtint.json"), MediaType.APPLICATION_JSON));
+
+        assertThat(npm.checkHistory("termtint")).contains(
+                new PackageHistory(Instant.parse("2026-12-18T05:23:01.557Z"), 4));
+    }
+
+    @Test
     void invalidNamesAreNotRequested() {
         assertThat(pypi.history("../etc/passwd")).isEmpty();
         assertThat(pypi.history("a b")).isEmpty();
