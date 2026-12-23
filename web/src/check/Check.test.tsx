@@ -48,7 +48,7 @@ function namesList() {
   const section = screen.getByRole('region', { name: /Nomes lidos/ })
   return within(section)
     .queryAllByRole('listitem')
-    .filter((item) => item.closest('details') === null)
+    .filter((item) => item.parentElement?.classList.contains('check-list'))
     .map((item) => item.textContent)
 }
 
@@ -146,6 +146,21 @@ describe('aba Esse pacote existe?', () => {
     await user.clear(screen.getByLabelText('Acrescentar pacote'))
     await user.type(screen.getByLabelText('Acrescentar pacote'), 'Express{Enter}')
     expect(screen.getByRole('alert')).toHaveTextContent('Express já está na lista.')
+  })
+
+  it('mostra o nome tirado quando ele volta numa lista nova, para devolver', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const input = screen.getByLabelText('Texto com os pacotes')
+    await user.type(input, 'npm i express cors')
+    await user.click(screen.getByRole('button', { name: 'Tirar cors da lista' }))
+
+    await user.clear(input)
+    await user.type(input, 'npm i cors helmet')
+
+    expect(namesList()).toEqual(['helmet'])
+    await user.click(screen.getByRole('button', { name: 'Devolver cors à lista' }))
+    expect(namesList()).toEqual(['cors', 'helmet'])
   })
 
   it('o nome tirado continua fora ao trocar de registro', async () => {

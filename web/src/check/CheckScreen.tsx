@@ -1,4 +1,4 @@
-import { ChevronRight, CircleAlert, LoaderCircle, Plus, TriangleAlert, X } from 'lucide-react'
+import { ChevronRight, CircleAlert, LoaderCircle, Plus, TriangleAlert, Undo2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { CheckEcosystem, PackageCheck } from '../api/types'
 import { Header } from '../layout/Header'
@@ -99,6 +99,28 @@ export function CheckScreen({ state }: { state: PackageCheckState }) {
                   </li>
                 ))}
               </ul>
+            )}
+
+            {state.removedNames.length > 0 && (
+              <div className="check-removed">
+                <p>Tirados da lista:</p>
+                <ul>
+                  {state.removedNames.map((name) => (
+                    <li key={name}>
+                      <span className="mono">{name}</span>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => state.restore(name)}
+                        aria-label={`Devolver ${name} à lista`}
+                        disabled={loading}
+                      >
+                        <Undo2 size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             <AddName state={state} />

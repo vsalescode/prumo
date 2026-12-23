@@ -1437,6 +1437,41 @@ a {
   border-radius: 999px;
 }
 
+.check-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 12px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.check-removed ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.check-removed li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 1px 2px 1px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  overflow-wrap: anywhere;
+}
+
+.check-removed .icon-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+}
+
 .check-add {
   display: flex;
   flex-wrap: wrap;

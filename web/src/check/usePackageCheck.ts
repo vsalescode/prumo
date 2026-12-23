@@ -24,6 +24,8 @@ export interface PackageCheckState {
   /** Os nomes que vão para a verificação: os lidos do texto, menos os tirados, mais os acrescentados. */
   names: string[]
   ignored: string[]
+  /** Nomes do texto que a pessoa tirou. Ficam à vista, para um nome tirado de uma lista antiga não sumir da nova sem aviso. */
+  removedNames: string[]
   result: CheckResult | null
   /** O resultado é de outra lista: a pessoa mexeu nos nomes depois de verificar. */
   stale: boolean
@@ -33,6 +35,7 @@ export interface PackageCheckState {
   changeText: (text: string) => void
   changeEcosystem: (ecosystem: CheckEcosystem) => void
   remove: (name: string) => void
+  restore: (name: string) => void
   /** Acrescenta um ou mais nomes, separados por espaço ou vírgula. Devolve o motivo quando não acrescenta. */
   add: (input: string) => string | null
   submit: () => void
@@ -71,6 +74,11 @@ export function usePackageCheck(): PackageCheckState {
     return list
   }, [parsed, added, removed, ecosystem])
 
+  const removedNames = useMemo(() => {
+    const keys = new Set(removed.map((n) => normalize(n, ecosystem)))
+    return parsed.names.filter((n) => keys.has(normalize(n, ecosystem)))
+  }, [parsed, removed, ecosystem])
+
   const stale =
     result !== null &&
     (result.ecosystem !== ecosystem ||
@@ -87,6 +95,11 @@ export function usePackageCheck(): PackageCheckState {
     const key = normalize(name, ecosystem)
     setRemoved((list) => (list.some((n) => normalize(n, ecosystem) === key) ? list : [...list, name]))
     setAdded((list) => list.filter((n) => normalize(n, ecosystem) !== key))
+  }
+
+  function restore(name: string) {
+    const key = normalize(name, ecosystem)
+    setRemoved((list) => list.filter((n) => normalize(n, ecosystem) !== key))
   }
 
   function add(input: string): string | null {
@@ -150,6 +163,7 @@ export function usePackageCheck(): PackageCheckState {
     ecosystem,
     names,
     ignored: parsed.ignored,
+    removedNames,
     result,
     stale,
     loading,
@@ -158,6 +172,7 @@ export function usePackageCheck(): PackageCheckState {
     changeText,
     changeEcosystem: setEcosystem,
     remove,
+    restore,
     add,
     submit: () => void submit(),
     cancel,
