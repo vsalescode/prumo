@@ -50,21 +50,22 @@ public class PackageChecker {
     /**
      * @param names nomes já separados e sem espaços em volta (quem lê o texto colado faz essa limpeza); um resultado
      *              por nome, na mesma ordem
-     * @throws IllegalArgumentException lista vazia, maior que o limite, com nome que o registro não aceita ou com nome
-     *                                  repetido (repetido pela forma normalizada, como {@code Typing_Extensions} e
-     *                                  {@code typing-extensions}), que só multiplicaria as consultas
+     * @throws InvalidPackageListException lista vazia, maior que o limite, com nome que o registro não aceita ou
+     *                                     com nome repetido (repetido pela forma normalizada, como
+     *                                     {@code Typing_Extensions} e {@code typing-extensions}), que só
+     *                                     multiplicaria as consultas
      */
     public List<PackageCheck> check(CheckEcosystem ecosystem, List<String> names) {
         if (names == null || names.isEmpty() || names.size() > properties.maxPackages()) {
-            throw new IllegalArgumentException("mande de 1 a " + properties.maxPackages() + " nomes");
+            throw new InvalidPackageListException("mande de 1 a " + properties.maxPackages() + " nomes");
         }
         Set<String> seen = new HashSet<>();
         for (String name : names) {
             if (!ecosystem.isValidName(name)) {
-                throw new IllegalArgumentException("nome inválido: " + shown(name));
+                throw new InvalidPackageListException("nome inválido: " + shown(name));
             }
             if (!seen.add(ecosystem.normalize(name))) {
-                throw new IllegalArgumentException("nome repetido: " + shown(name));
+                throw new InvalidPackageListException("nome repetido: " + shown(name));
             }
         }
 

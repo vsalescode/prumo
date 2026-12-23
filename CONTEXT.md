@@ -1,6 +1,6 @@
 # Prumo
 
-Verificador de saúde de dependências. Recebe o manifesto de um projeto e mostra quais dependências estão atrasadas, vulneráveis ou sem suporte. Também lista os **Alertas** mais recentes de npm, Maven e PyPI.
+Verificador de saúde de dependências. Recebe o manifesto de um projeto e mostra quais dependências estão atrasadas, vulneráveis ou sem suporte. Também lista os **Alertas** mais recentes de npm, Maven e PyPI e faz a **Verificação de pacotes** de uma lista de nomes, antes de instalar.
 
 ## Linguagem
 
@@ -11,7 +11,7 @@ Arquivo que declara as dependências de um projeto: `pom.xml` no Maven ou `packa
 _Evitar_: arquivo de build, descritor
 
 **Ecossistema**:
-Registro de pacotes a que um **Manifesto** pertence: Maven ou npm. Na API, vai no campo `type`. As abas de **Alertas** cobrem também o PyPI, que ainda não tem leitor de manifesto.
+Registro de pacotes a que um **Manifesto** pertence: Maven ou npm. Na API, vai no campo `type` da análise e no campo `ecosystem` da **Verificação de pacotes**. As abas de **Alertas** e a **Verificação de pacotes** cobrem também o PyPI, que ainda não tem leitor de manifesto.
 _Evitar_: linguagem, plataforma
 
 ### Dependências
@@ -118,3 +118,26 @@ _Evitar_: versão estável, versão longa
 **Versão indicada**:
 A versão que a aba Qual versão instalar manda instalar: a última do **Ciclo LTS** mais novo que já saiu e ainda tem suporte ou, no produto sem LTS, a última do ciclo mais novo com suporte.
 _Evitar_: versão recomendada pelo projeto (a escolha é do Prumo), versão oficial
+
+### Verificação de pacotes
+
+**Verificação de pacotes**:
+Consulta de uma lista de nomes do npm ou do PyPI, antes de instalar, para saber se cada pacote existe e se é confiável. Não lê **Manifesto**: recebe os nomes soltos, como uma IA ou um tutorial os sugeriu. A regra está no [ADR 0012](docs/adr/0012-veredito-da-verificacao-de-pacotes.md).
+_Evitar_: análise (é outra coisa), scan
+
+**Veredito**:
+Resposta curta da **Verificação de pacotes** para um nome: não existe, malicioso, desconfie, estabelecido ou não deu para conferir. Na API, `NOT_FOUND`, `MALICIOUS`, `SUSPICIOUS`, `ESTABLISHED` e `UNCHECKED`.
+_Evitar_: nota, classificação
+
+**Sinal de risco**:
+Fato que pesou no **Veredito** ou que vale mostrar junto: pacote novo, pouco uso, malware, pacote trocado pelo marcador de segurança do npm (`0.0.1-security`), versões comprometidas, **Nome parecido**, scripts de instalação, sem repositório, descontinuado.
+_Evitar_: alerta (é outra coisa), flag
+
+**Nome parecido**:
+Nome a uma ou duas letras de um pacote popular, ou com um escopo inventado na frente de um, como `lodahs` e `@evil/lodash` perto de `lodash`. Só pesa quando o uso do pacote não está comprovado, e vira o "você quis dizer" de um nome que não existe.
+_Evitar_: typosquat (é a intenção, não o que o Prumo mede)
+
+**Versões comprometidas**:
+Malware registrado só em algumas versões de um pacote que tem uso comprovado e cuja versão de hoje está limpa. É o rastro de uma **Versão sequestrada**: o pacote fica em desconfie, não em malicioso.
+_Evitar_: pacote comprometido (o pacote em si não é malicioso)
+

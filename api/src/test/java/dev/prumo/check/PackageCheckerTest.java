@@ -190,6 +190,10 @@ class PackageCheckerTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("repetido");
         assertThatThrownBy(() -> small.check(CheckEcosystem.NPM, List.of(" " + "x".repeat(5_000))))
                 .isInstanceOf(IllegalArgumentException.class).message().hasSizeLessThan(150);
+        assertThatThrownBy(() -> small.check(CheckEcosystem.NPM, List.of("a".repeat(215))))
+                .isInstanceOf(InvalidPackageListException.class);
+        assertThatThrownBy(() -> small.check(CheckEcosystem.PYPI, List.of("a".repeat(215))))
+                .isInstanceOf(InvalidPackageListException.class);
         verifyNoInteractions(registry, osv);
     }
 }

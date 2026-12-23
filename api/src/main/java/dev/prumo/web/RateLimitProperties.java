@@ -6,9 +6,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * @param analysesPerWindow análises que um mesmo IP pode pedir dentro de {@code window}
+ * @param checksPerWindow   verificações de pacotes que um mesmo IP pode pedir dentro de {@code window}
  * @param window            janela de reposição: o balde enche de novo aos poucos ao longo dela
- * @param maxTrackedClients quantos IPs ficam em memória ao mesmo tempo
+ * @param maxTrackedClients quantos baldes ficam em memória ao mesmo tempo; cada IP tem um por rota limitada
  */
 @ConfigurationProperties("prumo.rate-limit")
-public record RateLimitProperties(int analysesPerWindow, Duration window, int maxTrackedClients) {
+public record RateLimitProperties(int analysesPerWindow, int checksPerWindow, Duration window,
+                                  int maxTrackedClients) {
 }
