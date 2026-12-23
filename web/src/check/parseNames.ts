@@ -17,10 +17,33 @@ const MAX_NAME_LENGTH = 214
 const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i
 const PYPI_NAME = /^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/
 
-/** Palavras dos comandos de instalação, que não são nomes de pacote. */
-const COMMAND_WORDS = new Set([
-  'npm', 'pnpm', 'yarn', 'bun', 'npx', 'pip', 'pip3', 'pipx', 'uv', 'poetry', 'python', 'python3', 'py',
-  '-m', 'install', 'i', 'add', 'sudo',
+/**
+ * Depois do verbo, os argumentos são todos pacotes (`npm install a b`), ou só o primeiro é, e o resto vai para o
+ * programa que ele roda (`npx create-vite meu-app`).
+ */
+type PackageArguments = 'all' | 'first'
+
+const PYTHONS = ['python', 'python3', 'py']
+
+/** Os comandos que instalam ou rodam um pacote do registro, pelas palavras que os abrem. */
+const INSTALL_COMMANDS: ReadonlyArray<readonly [string, PackageArguments]> = [
+  ['npm install', 'all'], ['npm i', 'all'], ['npm add', 'all'], ['npm exec', 'first'], ['npx', 'first'],
+  ['pnpm add', 'all'], ['pnpm install', 'all'], ['pnpm i', 'all'], ['pnpm dlx', 'first'],
+  ['yarn add', 'all'], ['yarn global add', 'all'], ['yarn dlx', 'first'],
+  ['bun add', 'all'], ['bun install', 'all'], ['bun i', 'all'], ['bun x', 'first'], ['bunx', 'first'],
+  ['pip install', 'all'], ['pip3 install', 'all'], ...PYTHONS.map((python) => [`${python} -m pip install`, 'all'] as const),
+  ['uv add', 'all'], ['uv pip install', 'all'], ['uv tool install', 'all'], ['uv tool run', 'first'], ['uvx', 'first'],
+  ['pipx install', 'all'], ['pipx run', 'first'], ['poetry add', 'all'], ['pdm add', 'all'],
+]
+
+/**
+ * Primeiras palavras de um comando de terminal. A linha que começa por uma delas é comando, e não lista: só rende
+ * nome se for um dos comandos de instalação. Assim `npm run dev`, `pip freeze` e `cd meu-app` não viram pacote.
+ */
+const COMMAND_STARTS = new Set([
+  'npm', 'pnpm', 'yarn', 'bun', 'npx', 'bunx', 'pip', 'pip3', 'pipx', 'uv', 'uvx', 'poetry', 'pdm', ...PYTHONS,
+  'sudo', 'cd', 'git', 'curl', 'wget', 'mkdir', 'source', 'export', 'set', 'echo', 'node', 'deno', 'docker', 'conda',
+  'brew', 'apt', 'apt-get', 'sh', 'bash', 'code', 'cat', 'touch', 'rm', 'cp', 'mv', 'ls', 'nvm', 'corepack',
 ])
 
 /** Opções que levam um valor em seguida, como `-r requirements.txt`: o valor também não é nome. */
@@ -99,7 +122,7 @@ function tokens(line: string, ecosystem: CheckEcosystem): string[] {
 function commands(content: string): string[] {
   const parts = content.split(/&&|\|\|?/)
   const firstWord = unquote(content.trimStart().split(/\s/, 1)[0]).toLowerCase()
-  return COMMAND_WORDS.has(firstWord) ? parts.flatMap((part) => part.split(';')) : parts
+  return COMMAND_STARTS.has(firstWord) ? parts.flatMap((part) => part.split(';')) : parts
 }
 
 function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
@@ -113,16 +136,43 @@ function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
       .replace(/(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*(\s*,\s*(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*)*/g, '')
   }
   const words = content.split(/[\s,]+/).map(unquote).filter((word) => word !== '')
+  // Uma palavra sozinha é item de lista, mesmo que seja `yarn` ou `node`, que também são pacotes.
+  if (words.length > 1 && COMMAND_STARTS.has(words[0].toLowerCase())) return installArguments(words)
+  return packageArguments(words, 'all')
+}
+
+/** Os pacotes de um comando de instalação, ou nenhum, se o comando não instala. */
+function installArguments(words: string[]): string[] {
+  const command = words[0].toLowerCase() === 'sudo' ? words.slice(1) : words
+  const lower = command.map((word) => word.toLowerCase())
+  for (const [prefix, args] of INSTALL_COMMANDS) {
+    const prefixWords = prefix.split(' ')
+    if (prefixWords.every((word, i) => lower[i] === word)) {
+      // O verbo fecha o comando: em `pip install uv`, o uv é o pacote.
+      return packageArguments(command.slice(prefixWords.length), args)
+    }
+  }
+  return []
+}
+
+function packageArguments(words: string[], args: PackageArguments): string[] {
   const result: string[] = []
-  let commandEnded = !COMMAND_WORDS.has(words[0]?.toLowerCase() ?? '')
+  let packageOption = false
   for (let i = 0; i < words.length; i++) {
     const word = words[i]
-    if (!commandEnded && COMMAND_WORDS.has(word.toLowerCase())) continue
-    commandEnded = true
-    if (OPTIONS_WITH_VALUE.has(word)) {
+    if (args === 'first' && (word === '-p' || word === '--package')) {
+      // `npx -p typescript tsc`: o pacote vem na opção, e o argumento é o programa.
+      packageOption = true
+      if (i + 1 < words.length) result.push(words[++i])
+    } else if (args === 'first' && word.startsWith('--package=')) {
+      packageOption = true
+      result.push(word.slice('--package='.length))
+    } else if (OPTIONS_WITH_VALUE.has(word)) {
       i++
     } else if (!word.startsWith('-')) {
+      if (args === 'first' && packageOption) break
       result.push(word)
+      if (args === 'first') break
     }
   }
   return result

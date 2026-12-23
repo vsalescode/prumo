@@ -21,6 +21,29 @@ describe('parseNames no npm', () => {
     ])
   })
 
+  it('não tira nome de comando que não instala', () => {
+    const text = [
+      'npm init -y',
+      'npm run dev',
+      'cd meu-app',
+      'git clone https://github.com/x/y',
+      'node index.js',
+      'yarn',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['yarn'], ignored: [] })
+  })
+
+  it('pega só o pacote que o npx e o dlx rodam, e não os argumentos dele', () => {
+    const text = 'npx create-react-app meu-app\npnpm dlx degit user/repo pasta\nnpx -y -p typescript tsc --init\nbunx cowsay oi'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['create-react-app', 'degit', 'typescript', 'cowsay'], ignored: [] })
+  })
+
+  it('lê o pacote com nome de ferramenta logo depois do verbo', () => {
+    expect(parseNames('npm install -g yarn pnpm\nsudo npm i npm@latest', 'NPM').names).toEqual(['yarn', 'pnpm', 'npm'])
+  })
+
   it('separa os comandos encadeados na mesma linha', () => {
     const text = 'npm i express && npm i -D vitest || yarn add zod; pnpm add hono | npm i ms'
 
@@ -97,6 +120,24 @@ describe('parseNames no PyPI', () => {
     const text = 'pip install flask gunicorn\npython -m pip install --upgrade httpx\nuv add ruff\npoetry add pytest'
 
     expect(parseNames(text, 'PYPI').names).toEqual(['flask', 'gunicorn', 'httpx', 'ruff', 'pytest'])
+  })
+
+  it('não tira nome de comando que não instala e lê o pacote com nome de ferramenta', () => {
+    const text = [
+      'python -m venv .venv',
+      'source .venv/bin/activate',
+      'pip freeze',
+      'python3 -m pip install uv',
+      'pip install poetry pip',
+      'uv pip install fastapi',
+      'uvx ruff check .',
+      'pipx run black --check src',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({
+      names: ['uv', 'poetry', 'pip', 'fastapi', 'ruff', 'black'],
+      ignored: [],
+    })
   })
 
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {
