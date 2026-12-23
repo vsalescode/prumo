@@ -259,6 +259,59 @@ class ReleaseCatalogTest {
         assertThat(catalog.refreshDue()).isFalse();
     }
 
+    @Test
+    void aFailureThatDoesNotGoAwayWaitsLongerEachRoundUpToTheNormalInterval() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        when(endOfLife.releaseCycles("go")).thenThrow(timeout());
+
+        for (Duration expected : List.of(Duration.ofMinutes(5), Duration.ofMinutes(10), Duration.ofMinutes(20),
+                Duration.ofMinutes(40), Duration.ofHours(1), Duration.ofHours(1))) {
+            catalog.refresh();
+            clock.advance(expected.minusMinutes(1));
+            assertThat(catalog.refreshDue()).as("antes de %s", expected).isFalse();
+            clock.advance(Duration.ofMinutes(1));
+            assertThat(catalog.refreshDue()).as("depois de %s", expected).isTrue();
+        }
+    }
+
+    @Test
+    void aCleanRoundResetsTheWaitAfterFailures() {
+        when(endOfLife.releaseCycles(anyString())).thenThrow(timeout());
+        catalog.refresh();
+        clock.advance(Duration.ofMinutes(5));
+        catalog.refresh();
+
+        reset(endOfLife);
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        clock.advance(Duration.ofMinutes(10));
+        catalog.refresh();
+        when(endOfLife.releaseCycles("go")).thenThrow(timeout());
+        clock.advance(Duration.ofHours(1));
+        catalog.refresh();
+
+        clock.advance(Duration.ofMinutes(5));
+        assertThat(catalog.refreshDue()).isTrue();
+    }
+
+    @Test
+    void aFewSecondsOfClockDriftDoNotPushTheRoundToTheNextWakeUp() {
+        when(endOfLife.releaseCycles(anyString())).thenReturn(Optional.of(CYCLES));
+        catalog.refresh();
+
+        clock.advance(Duration.ofMinutes(60).minusSeconds(10));
+        assertThat(catalog.refreshDue()).isTrue();
+    }
+
+    @Test
+    void theRetryIntervalMustBePositiveAndNoLongerThanTheRefreshInterval() {
+        assertThatThrownBy(() -> new ReleaseProperties(true, Duration.ofHours(1), Duration.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ReleaseProperties(true, Duration.ofHours(1), Duration.ofHours(2)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new ReleaseProperties(true, Duration.ofHours(1), null).retryInterval())
+                .isEqualTo(Duration.ofMinutes(5));
+    }
+
     static final class MutableClock extends Clock {
 
         private Instant now;
