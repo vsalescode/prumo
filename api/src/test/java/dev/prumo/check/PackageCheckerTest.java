@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.stream.IntStream;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -150,7 +151,7 @@ class PackageCheckerTest {
             return Optional.of(CHALK);
         });
         when(osv.malware(anyString(), anyString())).thenReturn(List.of());
-        List<String> names = Collections.nCopies(20, "chalk");
+        List<String> names = IntStream.range(0, 20).mapToObj(i -> "pkg-" + i).toList();
 
         assertThat(limited.check(CheckEcosystem.NPM, names)).hasSize(20);
         assertThat(peak.get()).isLessThanOrEqualTo(3);
@@ -168,6 +169,8 @@ class PackageCheckerTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("não é nome");
         assertThatThrownBy(() -> small.check(CheckEcosystem.PYPI, Collections.singletonList(null)))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> small.check(CheckEcosystem.PYPI, List.of("Typing_Extensions", "typing-extensions")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("repetido");
         verifyNoInteractions(registry, osv);
     }
 }

@@ -2,6 +2,7 @@ package dev.prumo.check;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -47,15 +48,21 @@ public class PackageChecker {
 
     /**
      * @param names nomes como foram colados; um resultado por nome, na mesma ordem
-     * @throws IllegalArgumentException lista vazia, maior que o limite ou com nome que o registro não aceita
+     * @throws IllegalArgumentException lista vazia, maior que o limite, com nome que o registro não aceita ou com nome
+     *                                  repetido (repetido pela forma normalizada, como {@code Typing_Extensions} e
+     *                                  {@code typing-extensions}), que só multiplicaria as consultas
      */
     public List<PackageCheck> check(CheckEcosystem ecosystem, List<String> names) {
         if (names == null || names.isEmpty() || names.size() > properties.maxPackages()) {
             throw new IllegalArgumentException("mande de 1 a " + properties.maxPackages() + " nomes");
         }
+        Set<String> seen = new HashSet<>();
         for (String name : names) {
             if (!ecosystem.isValidName(name)) {
                 throw new IllegalArgumentException("nome inválido: " + name);
+            }
+            if (!seen.add(ecosystem.normalize(name))) {
+                throw new IllegalArgumentException("nome repetido: " + name);
             }
         }
 
