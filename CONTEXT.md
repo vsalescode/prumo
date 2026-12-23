@@ -122,7 +122,7 @@ _Evitar_: versão recomendada pelo projeto (a escolha é do Prumo), versão ofic
 ### Verificação de pacotes
 
 **Verificação de pacotes**:
-Consulta de uma lista de nomes do npm ou do PyPI, antes de instalar, para saber se cada pacote existe e se é confiável. Não lê **Manifesto**: recebe os nomes soltos, como uma IA ou um tutorial os sugeriu. A regra está no [ADR 0012](docs/adr/0012-veredito-da-verificacao-de-pacotes.md).
+Consulta de uma lista de nomes do npm ou do PyPI, antes de instalar, para saber se cada pacote existe e se é confiável. No site, ela fica na aba "Esse pacote existe?". Não lê **Manifesto**: recebe os nomes soltos, como uma IA ou um tutorial os sugeriu. A regra está no [ADR 0012](docs/adr/0012-veredito-da-verificacao-de-pacotes.md).
 _Evitar_: análise (é outra coisa), scan
 
 **Veredito**:
