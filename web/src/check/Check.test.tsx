@@ -148,6 +148,18 @@ describe('aba Esse pacote existe?', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Express já está na lista.')
   })
 
+  it('o nome tirado continua fora ao trocar de registro', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.type(screen.getByLabelText('Texto com os pacotes'), 'Flask_Login, requests')
+    expect(namesList()).toEqual(['flask_login', 'requests'])
+
+    await user.click(screen.getByRole('button', { name: 'Tirar flask_login da lista' }))
+    await user.click(screen.getByRole('radio', { name: 'PyPI' }))
+
+    expect(namesList()).toEqual(['requests'])
+  })
+
   it('mostra os trechos ignorados para a pessoa conferir', async () => {
     const user = userEvent.setup()
     render(<App />)

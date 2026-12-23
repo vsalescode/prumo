@@ -52,6 +52,7 @@ export function CheckScreen({ state }: { state: PackageCheckState }) {
                     aria-checked={ecosystem === eco}
                     className="segmented-option segmented-option-sans"
                     onClick={() => state.changeEcosystem(eco)}
+                    disabled={loading}
                   >
                     {REGISTRY_LABEL[eco]}
                   </button>

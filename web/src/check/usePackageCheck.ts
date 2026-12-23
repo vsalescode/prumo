@@ -44,7 +44,8 @@ export interface PackageCheckState {
 export function usePackageCheck(): PackageCheckState {
   const [text, setText] = useState('')
   const [ecosystem, setEcosystem] = useState<CheckEcosystem>('NPM')
-  // Os tirados guardam o nome normalizado, para tirar também a grafia diferente do mesmo pacote.
+  // Os tirados guardam o nome como estava e só viram chave na hora de comparar, porque a chave muda com o registro:
+  // `Flask_Login` vira `flask_login` no npm e `flask-login` no PyPI.
   const [removed, setRemoved] = useState<string[]>([])
   const [added, setAdded] = useState<string[]>([])
   const [result, setResult] = useState<CheckResult | null>(null)
@@ -58,7 +59,7 @@ export function usePackageCheck(): PackageCheckState {
   const parsed = useMemo(() => parseNames(text, ecosystem), [text, ecosystem])
 
   const names = useMemo(() => {
-    const skip = new Set(removed)
+    const skip = new Set(removed.map((n) => normalize(n, ecosystem)))
     const list: string[] = []
     // Um nome acrescentado no npm pode não valer no PyPI; ele some da lista em vez de derrubar a verificação com 400.
     for (const name of [...parsed.names, ...added.filter((n) => isValidName(n, ecosystem))]) {
@@ -84,7 +85,7 @@ export function usePackageCheck(): PackageCheckState {
 
   function remove(name: string) {
     const key = normalize(name, ecosystem)
-    setRemoved((list) => (list.includes(key) ? list : [...list, key]))
+    setRemoved((list) => (list.some((n) => normalize(n, ecosystem) === key) ? list : [...list, name]))
     setAdded((list) => list.filter((n) => normalize(n, ecosystem) !== key))
   }
 
@@ -107,7 +108,7 @@ export function usePackageCheck(): PackageCheckState {
     })
     if (fresh.length === 0) return typed.length === 1 ? `${typed[0]} já está na lista.` : 'Esses nomes já estão na lista.'
     const keys = new Set(fresh.map((n) => normalize(n, ecosystem)))
-    setRemoved((list) => list.filter((key) => !keys.has(key)))
+    setRemoved((list) => list.filter((n) => !keys.has(normalize(n, ecosystem))))
     setAdded((list) => [...list, ...fresh])
     return null
   }
