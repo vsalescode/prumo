@@ -169,6 +169,13 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['zod', 'hono', 'vitest', 'ms', 'pm2', 'express'], ignored: [] })
   })
 
+  it('tira o prompt de root e o de terminais com tema', () => {
+    const text = 'root@box:/app# npm i zod\n❯ pnpm add hono\n➜  app git:(main) npm i ms'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['zod', 'hono'], ignored: ['app git:(main) npm i ms'] })
+    expect(parseNames('!pip install pandas\n%pip install numpy', 'PYPI').names).toEqual(['pandas', 'numpy'])
+  })
+
   it('lê o comando depois do RUN, de variáveis de ambiente e no meio de uma frase entre crases', () => {
     const text = [
       'RUN npm ci && npm i sharp',
@@ -490,6 +497,7 @@ describe('parseNames com texto enorme', () => {
     ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
     ['seção de TOML sem fechar', '[' + ' '.repeat(40_000) + 'x'],
     ['separador de tabela sem fechar', '|' + '-'.repeat(40_000) + 'x'],
+    ['arrobas sem prompt', '@'.repeat(40_000) + 'x'],
     ['número longo sem redirecionamento', 'npm i ' + '1'.repeat(40_000) + 'x'],
     ['chave de TOML sem igual', 'a' + ' '.repeat(40_000) + '[x'],
   ])('lê %s em tempo linear', (_, text) => {

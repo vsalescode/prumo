@@ -291,8 +291,9 @@ function lineTokens(line: string, reading: Reading): string[] {
 
 /**
  * A linha sem marcador de lista, sem a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`,
- * `` `código` ``, o link `[nome](url)`), sem o que vem antes do comando (o ambiente virtual `(venv)`, o prompt `$ `, `~/app$ ` ou
- * `PS C:\app> `, o `RUN` do Dockerfile e variáveis como `NODE_ENV=dev`).
+ * `` `código` ``, o link `[nome](url)`), sem o que vem antes do comando (o ambiente virtual `(venv)`, o prompt `$ `,
+ * `~/app$ `, `root@box:/app# `, `❯ ` ou `PS C:\app> `, o `!` e o `%` do Jupyter, o `RUN` do Dockerfile e variáveis como
+ * `NODE_ENV=dev`).
  */
 function clean(line: string): string {
   const cleaned = line
@@ -301,7 +302,7 @@ function clean(line: string): string {
     .replace(/[*`]/g, '')
     .replace(/\b__|__\b/g, '')
     .replace(/^\([\w.-]*\)\s+/, '')
-    .replace(/^(\S*\$|>|PS [^>]*>|[A-Za-z]:\\[^>]*>)\s*/, '')
+    .replace(/^(\S*\$|[^\s@]*@[^\s#]*#(?=\s)|[>❯➜]|PS [^>]*>|[A-Za-z]:\\[^>]*>|[!%](?=pip|uv|npm|python))\s*/, '')
     .replace(/^RUN\s+/, '')
   return withoutEnvironment(cleaned)
 }
