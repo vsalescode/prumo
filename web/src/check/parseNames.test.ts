@@ -70,6 +70,18 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'cors', 'dotenv', 'zod', 'helmet', 'morgan'], ignored: [] })
   })
 
+  it('lê só a primeira coluna de uma tabela do markdown, sem o cabeçalho', () => {
+    const text = [
+      '| Pacote | Função |',
+      '|:---|---:|',
+      '| **express** | servidor |',
+      '| `zod` | validação |',
+      '| `npm i helmet` | cabeçalhos |',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'zod', 'helmet'], ignored: [] })
+  })
+
   it('manda para os ignorados o item de várias palavras, em vez de tirar nomes da frase', () => {
     expect(parseNames('react react-dom vite, axios', 'NPM')).toEqual({
       names: ['axios'],
@@ -411,6 +423,7 @@ describe('parseNames com texto enorme', () => {
     ['package.json com aspas sem dois-pontos', '{' + '"a" '.repeat(10_000) + '"b"' + ' '.repeat(40_000)],
     ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
     ['seção de TOML sem fechar', '[' + ' '.repeat(40_000) + 'x'],
+    ['separador de tabela sem fechar', '|' + '-'.repeat(40_000) + 'x'],
     ['número longo sem redirecionamento', 'npm i ' + '1'.repeat(40_000) + 'x'],
     ['chave de TOML sem igual', 'a' + ' '.repeat(40_000) + '[x'],
   ])('lê %s em tempo linear', (_, text) => {

@@ -160,7 +160,12 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
 function candidates(text: string, ecosystem: CheckEcosystem): string[] {
   let objects: (string | null)[] = []
   let toml: TomlState = { section: null, array: null }
-  return lines(text).flatMap((line) => {
+  return lines(text).flatMap((line, index, all) => {
+    // Tabela do markdown: o pacote fica na primeira coluna; o cabeçalho e o separador não têm pacote.
+    if (line.startsWith('|')) {
+      if (isTableSeparator(line) || isTableSeparator(all[index + 1] ?? '')) return []
+      return lineTokens(line.split('|')[1], ecosystem)
+    }
     // Cada bloco de código começa do zero: um `{` sem fechar num bloco não muda a leitura do seguinte.
     if (line.startsWith('```')) {
       objects = []
@@ -173,6 +178,10 @@ function candidates(text: string, ecosystem: CheckEcosystem): string[] {
     const isJson = /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) || (objects.length > 0 && /^["{}[\]]/.test(line))
     return isJson ? packageJsonKeys(line, objects) : lineTokens(line, ecosystem)
   })
+}
+
+function isTableSeparator(line: string): boolean {
+  return /^\|[\s:|-]+$/.test(line) && line.includes('-')
 }
 
 /**
