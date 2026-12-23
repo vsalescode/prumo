@@ -136,10 +136,23 @@ public class NpmRegistryClient {
      */
     @Cacheable(cacheNames = CacheNames.NPM_HISTORY, key = "#packageName")
     public Optional<PackageHistory> history(String packageName) {
-        if (packageName == null || !PACKAGE_NAME.matcher(packageName).matches()) {
+        return fetchHistory(packageName, ExternalService.NPM_HISTORY);
+    }
+
+    /**
+     * O mesmo {@link #history}, para a verificação de pacotes: divide o cache com as abas de alertas, mas usa o
+     * circuito da verificação, para que falhas de um lado não suspendam o outro.
+     */
+    @Cacheable(cacheNames = CacheNames.NPM_HISTORY, key = "#packageName")
+    public Optional<PackageHistory> checkHistory(String packageName) {
+        return fetchHistory(packageName, ExternalService.NPM_CHECK);
+    }
+
+    private Optional<PackageHistory> fetchHistory(String packageName, ExternalService service) {
+        if (!isValidName(packageName)) {
             return Optional.empty();
         }
         URI uri = URI.create(baseUrl + "/" + packageName.replace("/", "%2F"));
-        return caller.call(ExternalService.NPM_HISTORY, () -> JsonStream.get(rest, uri, HistoryReader::npm));
+        return caller.call(service, () -> JsonStream.get(rest, uri, HistoryReader::npm));
     }
 }
