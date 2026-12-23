@@ -1,7 +1,7 @@
 // Leitor do texto colado na verificação de pacotes: tira os nomes de uma lista, de um comando de instalação, de um
 // requirements.txt ou de um trecho de package.json, do jeito que uma IA ou um tutorial costuma escrever.
 
-export type CheckEcosystem = 'NPM' | 'PYPI'
+import type { CheckEcosystem } from '../api/types'
 
 export interface ParsedNames {
   /** Nomes válidos, sem versão e sem repetidos, na ordem em que apareceram. */
