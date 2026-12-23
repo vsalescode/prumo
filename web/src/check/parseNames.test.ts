@@ -170,6 +170,13 @@ describe('parseNames no npm', () => {
     })
   })
 
+  it('não toma por pacote o nome de arquivo que abre um bloco de código', () => {
+    const text = '**package.json**\nindex.ts:\nDockerfile\nmain.py\nchart.js\nnormalize.css'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['chart.js', 'normalize.css'], ignored: [] })
+    expect(parseNames('pyproject.toml:\nmain.py\ndiscord.py', 'PYPI').names).toEqual(['discord.py'])
+  })
+
   it('não tira nome de YAML de CI, de cópia de resposta nem de linha de código', () => {
     const text = [
       '- run: npm ci',

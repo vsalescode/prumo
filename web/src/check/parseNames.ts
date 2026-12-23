@@ -513,6 +513,8 @@ function commandTokens(command: string, reading: Reading, commandLine: boolean):
   const options = ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS
   return content.split(/,| \+ /).flatMap((item) => {
     const itemWords = withoutTrailingVersion(packageArguments(words(item), 'all', options))
+    // Nome de arquivo é o título que a IA põe antes do bloco de código, e não pacote.
+    if (itemWords.length === 1 && isFileName(itemWords[0], ecosystem)) return []
     if (itemWords.length === 1 && !isCommonWord(itemWords[0])) {
       const name = ecosystem === 'NPM' ? npmNameFromProse(itemWords[0]) : itemWords[0]
       if (name !== null) return [name]
@@ -547,6 +549,24 @@ function npmNameFromProse(word: string): string | null {
 function withoutTrailingVersion(itemWords: string[]): string[] {
   const isVersion = itemWords.length === 2 && /^v?\d+(\.[\w-]+)*$/i.test(itemWords[1])
   return isVersion ? itemWords.slice(0, 1) : itemWords
+}
+
+/**
+ * Arquivos que aparecem como título numa resposta. As extensões são as que pacote quase nunca tem: `chart.js`,
+ * `normalize.css` e `discord.py` são pacotes de verdade, então `.js` e `.css` só contam nos nomes conhecidos, e `.py`
+ * só no npm.
+ */
+const FILE_NAMES = new Set([
+  'dockerfile', 'makefile', 'procfile', 'readme', 'license', '.env', '.gitignore', '.npmrc', 'index.js', 'main.js',
+  'app.js', 'server.js', 'vite.config.js', 'webpack.config.js', 'next.config.js', 'tailwind.config.js', 'eslint.config.js',
+  'main.py', 'app.py', 'setup.py', 'manage.py', '__init__.py', 'conftest.py', 'settings.py', 'wsgi.py', 'asgi.py',
+  'models.py', 'views.py', 'urls.py', 'styles.css', 'index.css', 'globals.css', 'index.html',
+])
+const FILE_EXTENSION = /\.(json|jsonc|toml|ya?ml|lock|cfg|ini|env|md|txt|ts|tsx|jsx|mts|cts|vue|svelte)$/i
+
+function isFileName(word: string, ecosystem: CheckEcosystem): boolean {
+  const lower = word.toLowerCase()
+  return FILE_NAMES.has(lower) || FILE_EXTENSION.test(lower) || (ecosystem === 'NPM' && lower.endsWith('.py'))
 }
 
 function looksLikeName(word: string, ecosystem: CheckEcosystem): boolean {
