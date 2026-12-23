@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPublished, formatRange, historyNote } from './format'
+import { formatPublished, formatRange, historyNote, formatDay, oldestPublished } from './format'
 
 describe('formatRange', () => {
   it('mostra a versão exata sem o sinal de igual', () => {
@@ -54,5 +54,20 @@ describe('historyNote', () => {
 
   it('sem histórico consultado não diz nada', () => {
     expect(historyNote({ ...base, packageSince: null, versionCount: null })).toBeNull()
+  })
+})
+
+describe('cobertura da lista', () => {
+  it('acha a publicação mais antiga e ignora alerta sem data', () => {
+    expect(
+      oldestPublished([{ publishedAt: '2026-12-22T10:00:00Z' }, { publishedAt: null }, { publishedAt: '2026-12-20T10:00:00Z' }]),
+    ).toBe('2026-12-20T10:00:00Z')
+    expect(oldestPublished([{ publishedAt: null }])).toBeNull()
+  })
+
+  it('mostra o ano só quando não é o corrente', () => {
+    const now = new Date('2026-12-23T12:00:00Z')
+    expect(formatDay('2026-12-20T12:00:00Z', now)).toBe('20 de dezembro')
+    expect(formatDay('2025-12-20T12:00:00Z', now)).toBe('20 de dezembro de 2025')
   })
 })

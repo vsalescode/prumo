@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { dependency, report, vulnerability } from './test/fixtures'
 
@@ -25,6 +25,13 @@ const sample = report(
 )
 
 describe('App', () => {
+  beforeEach(() => {
+    window.location.hash = '#/saude-do-projeto'
+  })
+  afterEach(() => {
+    window.location.hash = ''
+  })
+
   it('cola um exemplo, analisa e mostra o que atualizar primeiro', async () => {
     const user = userEvent.setup()
     respondWith(200, sample)
@@ -38,6 +45,7 @@ describe('App', () => {
     expect(screen.getByText('59')).toBeInTheDocument()
     expect(screen.getByLabelText('Conceito F')).toBeInTheDocument()
     expect(screen.getByText(/Limitada a 59 por uma vulnerabilidade crítica/)).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary')).getByText(/Analisado às/)).toBeInTheDocument()
 
     const rows = within(screen.getAllByRole('table')[0]).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('minimist')

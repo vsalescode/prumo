@@ -3,24 +3,30 @@
 [![api](https://github.com/vsalescode/prumo/actions/workflows/api.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/api.yml)
 [![web](https://github.com/vsalescode/prumo/actions/workflows/web.yml/badge.svg)](https://github.com/vsalescode/prumo/actions/workflows/web.yml)
 
-Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
+Verificador de saúde de dependências. Na aba **Saúde do projeto**, você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
-Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Comprometidos**, com os pacotes maliciosos e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
+Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Pacotes maliciosos**, com o malware publicado e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades recentes**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
 
-Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
+Para quem está começando, a aba **Qual versão instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
+
+O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
 
 <details>
 <summary>Mais telas</summary>
 
+![Tela inicial com as quatro abas do Prumo](docs/img/inicio.png)
+
 ![Tela de colar o manifesto](docs/img/colar.png)
 
 ![Relatório no tema escuro com a vulnerabilidade aberta](docs/img/relatorio-escuro.png)
 
-![Aba Comprometidos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
+![Aba Pacotes maliciosos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
 
-![Aba Vulnerabilidades com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
+![Aba Vulnerabilidades recentes com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
+
+![Aba Qual versão instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
 
 <img src="docs/img/celular.png" alt="Relatório no celular" width="320">
 
@@ -52,11 +58,15 @@ flowchart LR
   api --> alerts[(Abas de alertas<br/>em memória)]
   job[Atualização a cada 15 min] -.-> gh[GitHub Advisory Database]
   job -.-> alerts
+  web -- GET /api/v1/releases --> api
+  api --> releases[(Versões indicadas<br/>em memória)]
+  job2[Atualização a cada hora] -.-> eol
+  job2 -.-> releases
 ```
 
 O front é só HTML, CSS e JavaScript estáticos. A API lê o manifesto, consulta os quatro serviços em paralelo e guarda cada resposta num cache em memória por 6 horas, então duas análises com as mesmas dependências só vão aos serviços na primeira. Cada análise fica registrada no banco.
 
-As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)).
+As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)). A aba Qual versão instalar faz o mesmo com os ciclos do endoflife.date, atualizados a cada hora ([ADR 0011](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)).
 
 ## Estrutura
 
@@ -115,6 +125,14 @@ curl "http://localhost:8080/api/v1/alerts/vulnerabilities?ecosystem=NPM"
 
 A API do GitHub aceita 60 requisições por hora por IP sem token. As 6 chamadas a cada 15 minutos cabem nisso, mas, se o IP de saída for dividido com outros serviços, defina `GITHUB_TOKEN` com um token sem nenhuma permissão extra.
 
+### Versões
+
+```bash
+curl http://localhost:8080/api/v1/releases
+```
+
+Para cada produto vêm o ciclo indicado (`recommended`), com a última versão, se é LTS e a data de fim de suporte; o ciclo mais novo (`newest`), só quando é outro; e o ciclo mais antigo que ainda tem suporte (`oldestSupported`). O `updatedAt` é a consulta mais antiga entre os produtos da lista. Quando um produto falhou, está atrasado ou ficou sem ciclo com suporte, `complete` vem `false` e `warnings` diz qual. Como nas abas de alertas, a rota responde 503 com `Retry-After` até a primeira atualização terminar.
+
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
 
 ### Como a nota é calculada
@@ -136,17 +154,17 @@ O e2e baixa o Chromium com `npx playwright install chromium`. Para usar um naveg
 
 ## Teste de carga
 
-O script em [load/analises.js](load/analises.js) tem dois cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as abas de alertas, sorteando a aba e o ecossistema, depois de esperar a primeira atualização agendada.
+O script em [load/analises.js](load/analises.js) tem dois cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as rotas que respondem da memória, sorteando entre as abas de alertas de cada ecossistema e as versões da aba Antes de instalar, depois de esperar a primeira atualização agendada.
 
 A API roda num container limitado a 1 CPU e 1 GB, com o mesmo limite de memória da JVM da imagem de produção (300 MB de heap), e o Postgres fica no mesmo Docker. Resultado de 23/12/2026:
 
-| | Análises | Abas de alertas |
+| | Análises | Rotas em memória (alertas e versões) |
 |---|---|---|
-| Requisições | 36.889, nenhuma com erro | 218.433, nenhuma com erro |
-| Vazão | 217 por segundo | 1.285 por segundo |
-| Latência | mediana 181 ms, p95 332 ms, p99 477 ms | mediana 16 ms, p95 72 ms, p99 76 ms |
+| Requisições | 36.902, nenhuma com erro | 223.389, nenhuma com erro |
+| Vazão | 217 por segundo | 1.314 por segundo |
+| Latência | mediana 179 ms, p95 381 ms, p99 501 ms | mediana 15 ms, p95 72 ms, p99 76 ms |
 
-A memória do container da API chegou a 339 MB no pico. A primeira análise de um manifesto, com o cache frio, levou de 0,8 s a 2,1 s.
+A memória do container da API chegou a 318 MB no pico, e o heap usado ficou entre 60 MB e 100 MB. A primeira análise de um manifesto, com o cache frio, levou de 0,4 s a 2,3 s.
 
 Para rodar (só precisa do Docker):
 
@@ -159,7 +177,7 @@ O teste roda num projeto separado, com banco próprio e sem portas no host, ent�
 
 ### Acompanhar no Grafana
 
-Com o perfil `grafana`, sobem também um Prometheus e um Grafana com o painel do Prumo já montado. O k6 manda os números dele para o Prometheus, que também coleta as métricas da API a cada 5 segundos. O painel mostra o teste do lado do cliente (vazão, p95, usuários e erros) e o que acontece dentro da API: latência por rota, memória, CPU, acerto de cada cache, chamadas e latência dos serviços externos, o estado dos circuit breakers e as conexões com o banco.
+Com o perfil `grafana`, sobem também um Prometheus e um Grafana com o painel do Prumo já montado. O k6 manda os números dele para o Prometheus, que também coleta as métricas da API a cada 5 segundos. O painel mostra o teste do lado do cliente (vazão, p95, usuários e erros) e o que acontece dentro da API: latência por rota, memória, CPU, acerto e tamanho de cada cache, chamadas e latência dos serviços externos, o estado dos circuit breakers e as conexões com o banco.
 
 ```bash
 docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile grafana up --build -d
@@ -174,6 +192,7 @@ As métricas só ficam expostas no teste de carga. Em produção, o actuator exp
 
 ### Limites conhecidos
 
+- O cache das análises guarda até 5.000 respostas por serviço durante 6 horas. O `maven-versions` é a exceção: como guarda a lista inteira de versões de cada artefato, e um artefato pode passar de 1.900 versões, o limite dele é de 20 MB de heap estimado, contando a lista, a chave e o próprio nó do cache. Coordenadas inventadas também entram nessa conta.
 - O cache e o limite por IP ficam na memória de cada instância. Com mais de uma instância, os dois precisariam ir para um lugar compartilhado, como um Redis.
 - A primeira análise de um manifesto depende da resposta dos serviços externos, por isso leva segundos e não milissegundos. Se um deles cair, o relatório sai parcial ([ADR 0004](docs/adr/0004-relatorio-parcial-quando-um-servico-falha.md)).
 - Dependências com versão herdada do parent ou de um BOM ficam sem nota ([ADR 0002](docs/adr/0002-pom-lido-sem-baixar-parent-nem-bom.md)).
@@ -192,5 +211,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [IP do cliente pelo cabeçalho da borda](docs/adr/0008-ip-do-cliente-pelo-cabecalho-da-borda.md)
 - [Abas de alertas pelo GitHub Advisory Database, em memória](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)
 - [Métricas da API só no teste de carga, com Prometheus e Grafana locais](docs/adr/0010-metricas-so-no-teste-de-carga.md)
+- [Versão indicada pelo endoflife.date, atualizada de hora em hora](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).

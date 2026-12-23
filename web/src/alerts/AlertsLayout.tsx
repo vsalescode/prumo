@@ -1,23 +1,33 @@
-import { CircleAlert, RotateCcw, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ApiError } from '../api/client'
 import type { AlertEcosystem } from '../api/types'
 import { Header } from '../layout/Header'
+import { LoadError, Skeleton } from '../layout/PageStates'
 import { routeHref, type Page } from '../layout/route'
-import { ALERT_ECOSYSTEM_LABEL, formatTime } from './format'
+import { ALERT_ECOSYSTEM_LABEL, formatDay, formatTime } from './format'
 
 const ECOSYSTEMS: AlertEcosystem[] = ['NPM', 'MAVEN', 'PYPI']
 
 interface Props {
-  page: Exclude<Page, 'analysis'>
+  page: Exclude<Page, 'home' | 'analysis' | 'before-install'>
   title: string
   lede: ReactNode
   ecosystem: AlertEcosystem
-  state: { status: 'loading' } | { status: 'error'; error: ApiError } | { status: 'ready'; updatedAt: string; warnings: string[] }
+  state:
+    | { status: 'loading' }
+    | { status: 'error'; error: ApiError }
+    | { status: 'ready'; updatedAt: string; warnings: string[]; coverage: Coverage }
   onRetry: () => void
   /** Frase a mais no rodapé, sobre o que o Prumo acrescenta aos dados públicos. */
   sourceNote?: ReactNode
   children?: ReactNode
+}
+
+/** Quantos alertas a aba tem e desde quando: a lista é só a dos mais recentes, não o histórico inteiro. */
+export interface Coverage {
+  count: number
+  since: string | null
 }
 
 /** Moldura das abas de alertas: título, escolha do ecossistema, hora da atualização e os estados de carga. */
@@ -57,6 +67,12 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
           )}
         </div>
 
+        {state.status === 'ready' && state.coverage.count > 0 && (
+          <p className="alerts-coverage">
+            {coverageText(state.coverage, ALERT_ECOSYSTEM_LABEL[ecosystem])}
+          </p>
+        )}
+
         {state.status === 'ready' && state.warnings.length > 0 && (
           <div className="alert alert-warning" role="status">
             <TriangleAlert size={18} className="alert-icon" aria-hidden="true" />
@@ -71,21 +87,9 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
           </div>
         )}
 
-        {state.status === 'loading' && <Skeleton />}
+        {state.status === 'loading' && <Skeleton label="Carregando os alertas" />}
 
-        {state.status === 'error' && (
-          <div className="alert" role="alert">
-            <CircleAlert size={18} className="alert-icon" aria-hidden="true" />
-            <div>
-              <p className="alert-title">{state.error.title}</p>
-              <p className="alert-body">{state.error.message}</p>
-            </div>
-            <button type="button" className="button button-secondary" onClick={onRetry}>
-              <RotateCcw size={15} aria-hidden="true" />
-              Tentar de novo
-            </button>
-          </div>
-        )}
+        {state.status === 'error' && <LoadError error={state.error} onRetry={onRetry} />}
 
         {state.status === 'ready' && children}
 
@@ -106,16 +110,12 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
   )
 }
 
-function Skeleton() {
-  return (
-    <div className="skeleton" aria-busy="true" aria-live="polite">
-      <span className="visually-hidden">Carregando os alertas</span>
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="skeleton-row" aria-hidden="true">
-          <span className="skeleton-bar" style={{ width: `${28 + ((i * 17) % 30)}%` }} />
-          <span className="skeleton-bar skeleton-bar-short" />
-        </div>
-      ))}
-    </div>
-  )
+function coverageText({ count, since }: Coverage, ecosystemLabel: string): string {
+  // Não dá para saber se o ecossistema tem mais alertas que os buscados, então o texto diz como a lista é feita em vez
+  // de afirmar que ela está cortada.
+  const intro = 'O Prumo busca no GitHub só os alertas mais recentes, até 100 por ecossistema.'
+  const what = count === 1 ? `Nesta lista está 1 alerta do ${ecosystemLabel}` : `Nesta lista estão ${count} alertas do ${ecosystemLabel}`
+  if (since === null) return `${intro} ${what}.`
+  const when = count === 1 ? `publicado em ${formatDay(since)}` : `publicados desde ${formatDay(since)}`
+  return `${intro} ${what}, ${when}. Se houver alertas mais antigos que esses, eles ficam de fora.`
 }

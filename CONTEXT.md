@@ -97,7 +97,7 @@ Aviso publicado no GitHub Advisory Database sobre um pacote, sem ligação com u
 _Evitar_: advisory (na interface), notificação
 
 **Pacote comprometido**:
-Pacote com **Alerta** de código malicioso. Pode ser uma **Versão sequestrada** ou um **Pacote criado para atacar**.
+Pacote com **Alerta** de código malicioso. Pode ser uma **Versão sequestrada** ou um **Pacote criado para atacar**. Na interface, a aba que lista os dois se chama Pacotes maliciosos, que é o que um iniciante entende.
 _Evitar_: pacote infectado, pacote hackeado
 
 **Versão sequestrada**:
@@ -108,3 +108,13 @@ _Evitar_: pacote sequestrado (é a versão que foi trocada), supply chain attack
 Pacote que nasceu malicioso: nome parecido com o de um pacote conhecido, nome inventado ou isca. Na API, `MALICIOUS`.
 _Evitar_: typosquat (é só um dos casos), pacote falso
 
+
+### Qual versão instalar
+
+**Ciclo LTS**:
+**Ciclo de suporte** que o próprio projeto promete manter por mais tempo, como o Node 24 ou o Java 25. Só existe nos produtos que marcam ciclos assim; nos outros, nenhum ciclo é LTS.
+_Evitar_: versão estável, versão longa
+
+**Versão indicada**:
+A versão que a aba Qual versão instalar manda instalar: a última do **Ciclo LTS** mais novo que já saiu e ainda tem suporte ou, no produto sem LTS, a última do ciclo mais novo com suporte.
+_Evitar_: versão recomendada pelo projeto (a escolha é do Prumo), versão oficial

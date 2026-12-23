@@ -3,7 +3,7 @@ import type { AlertEcosystem, RecentVulnerability, Severity } from '../api/types
 import type { Risk } from '../report/assess'
 import { RiskBadge } from '../report/RiskBadge'
 import { AlertsLayout } from './AlertsLayout'
-import { ALERT_ECOSYSTEM_LABEL, formatPublished, formatRange } from './format'
+import { ALERT_ECOSYSTEM_LABEL, formatPublished, formatRange, oldestPublished } from './format'
 import { SourceLink } from './SourceLink'
 import { useAlerts } from './useAlerts'
 
@@ -26,11 +26,20 @@ export function VulnerabilitiesScreen({ ecosystem }: { ecosystem: AlertEcosystem
       lede={
         <>
           As vulnerabilidades do {label} publicadas mais recentemente, com as versões afetadas e a versão que corrige. Para saber
-          quais atingem o seu projeto, analise o manifesto na aba Análise.
+          quais atingem o seu projeto, analise o manifesto na aba Saúde do projeto.
         </>
       }
       ecosystem={ecosystem}
-      state={alerts.status === 'ready' ? { status: 'ready', updatedAt: alerts.report.updatedAt, warnings: alerts.report.warnings } : alerts}
+      state={
+        alerts.status === 'ready'
+          ? {
+              status: 'ready',
+              updatedAt: alerts.report.updatedAt,
+              warnings: alerts.report.warnings,
+              coverage: { count: alerts.report.vulnerabilities.length, since: oldestPublished(alerts.report.vulnerabilities) },
+            }
+          : alerts
+      }
       onRetry={alerts.retry}
     >
       {alerts.status === 'ready' && (
