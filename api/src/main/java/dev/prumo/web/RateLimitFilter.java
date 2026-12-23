@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -67,14 +68,24 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !(HttpMethod.POST.matches(request.getMethod()) && routes.containsKey(request.getRequestURI()));
+        return !(HttpMethod.POST.matches(request.getMethod()) && routes.containsKey(path(request)));
+    }
+
+    /**
+     * Caminho como o MVC o casa com a rota: sem o conteúdo depois de {@code ;}, sem barras duplicadas e decodificado.
+     * Com o {@code getRequestURI()} cru, {@code /api/v1/package-checks;x=1} chegaria ao controller sem passar pelo
+     * limite.
+     */
+    private static String path(HttpServletRequest request) {
+        return UrlPathHelper.defaultInstance.getLookupPathForRequest(request);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        LimitedRoute route = routes.get(request.getRequestURI());
-        Bucket bucket = buckets.get(request.getRemoteAddr() + " " + request.getRequestURI(),
+        String path = path(request);
+        LimitedRoute route = routes.get(path);
+        Bucket bucket = buckets.get(request.getRemoteAddr() + " " + path,
                 key -> newBucket(route.perWindow()));
         ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
