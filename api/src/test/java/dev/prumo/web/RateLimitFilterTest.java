@@ -22,16 +22,19 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import dev.prumo.analysis.AnalysisController;
 import dev.prumo.analysis.AnalysisService;
+import dev.prumo.check.PackageCheckController;
+import dev.prumo.check.PackageChecker;
 import dev.prumo.manifest.ManifestController;
 import dev.prumo.manifest.ManifestProperties;
 import dev.prumo.manifest.ManifestService;
 import dev.prumo.manifest.PackageJsonParser;
 import dev.prumo.manifest.PomXmlParser;
 
-@WebMvcTest({AnalysisController.class, ManifestController.class})
+@WebMvcTest({AnalysisController.class, ManifestController.class, PackageCheckController.class})
 @Import({ManifestService.class, PomXmlParser.class, PackageJsonParser.class})
 @TestPropertySource(properties = {
         "prumo.rate-limit.analyses-per-window=2",
+        "prumo.rate-limit.checks-per-window=2",
         "prumo.rate-limit.window=1m",
         "prumo.rate-limit.max-tracked-clients=100",
         "prumo.manifest.max-length=1000"})
@@ -49,6 +52,9 @@ class RateLimitFilterTest {
 
     @MockitoBean
     private AnalysisService service;
+
+    @MockitoBean
+    private PackageChecker checker;
 
     @Test
     void blocksTheThirdAnalysisFromTheSameIpWithProblemDetail() throws Exception {
@@ -84,6 +90,28 @@ class RateLimitFilterTest {
             mvc.perform(get("/api/v1/analyses").with(ip("10.0.0.4")))
                     .andExpect(status().isMethodNotAllowed());
         }
+    }
+
+    @Test
+    void packageChecksHaveTheirOwnQuota() throws Exception {
+        mvc.perform(analysisFrom("10.0.0.5")).andExpect(status().isOk());
+        mvc.perform(analysisFrom("10.0.0.5")).andExpect(status().isOk());
+        mvc.perform(analysisFrom("10.0.0.5")).andExpect(status().isTooManyRequests());
+
+        // As análises esgotadas não gastam a cota das verificações, e vice-versa.
+        mvc.perform(checkFrom("10.0.0.5")).andExpect(status().isOk());
+        mvc.perform(checkFrom("10.0.0.5")).andExpect(status().isOk());
+        mvc.perform(checkFrom("10.0.0.5"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.title").value("Muitas verificações seguidas"))
+                .andExpect(jsonPath("$.detail").value(startsWith("Limite de 2 verificações a cada minuto.")));
+        mvc.perform(analysisFrom("10.0.0.6")).andExpect(status().isOk());
+        mvc.perform(checkFrom("10.0.0.6")).andExpect(status().isOk());
+    }
+
+    private static MockHttpServletRequestBuilder checkFrom(String ip) {
+        return post("/api/v1/package-checks").with(ip(ip)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"ecosystem\":\"NPM\",\"names\":[\"chalk\"]}");
     }
 
     private static MockHttpServletRequestBuilder analysisFrom(String ip) {

@@ -103,8 +103,10 @@ prumo:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
 
   rate-limit:
-    # Por IP, só em POST /api/v1/analyses.
+    # Por IP, com cota separada para POST /api/v1/analyses e POST /api/v1/package-checks.
     analyses-per-window: 10
+    # Cada verificação pode levar até 50 nomes, com até quatro consultas externas por nome.
+    checks-per-window: 10
     window: 1m
     max-tracked-clients: 10000
 
