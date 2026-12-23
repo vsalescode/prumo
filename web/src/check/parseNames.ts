@@ -360,7 +360,8 @@ interface TomlState {
 }
 
 const TOML_HEADER = /^\[\[?([^\]]+)\]\]?$/
-const TOML_ASSIGNMENT = /^("[^"]+"|[\w.-]+)\s*=\s*(.*)$/
+// O `(?!=)` deixa de fora `requests==2.31`, que é requisito do requirements.txt, e não atribuição.
+const TOML_ASSIGNMENT = /^("[^"]+"|[\w.-]+)\s*=(?!=)\s*(.*)$/
 const QUOTED = /"([^"]*)"|'([^']*)'/g
 /** As seções em que cada chave é um pacote, como `requests = "^2.31"` no Poetry. */
 const POETRY_TABLE = /^tool\.poetry(\.group\.[\w-]+)?\.(dev-)?dependencies$/

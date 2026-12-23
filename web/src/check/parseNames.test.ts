@@ -452,6 +452,11 @@ describe('parseNames no PyPI', () => {
     expect(parseNames('dependencies = ["requests>=2", "httpx"]', 'PYPI')).toEqual({ names: ['requests', 'httpx'], ignored: [] })
   })
 
+  it('lê o requisito com == depois de uma seção de TOML ou de um [rótulo]', () => {
+    expect(parseNames('[Nota]\nrequests==2.31\nflask>=3', 'PYPI').names).toEqual(['requests', 'flask'])
+    expect(parseNames('[tool.ruff]\nline-length = 100\n\nnumpy==1.0\npandas', 'PYPI').names).toEqual(['numpy', 'pandas'])
+  })
+
   it('lê as tabelas de dependências do Poetry', () => {
     const text = [
       '[tool.poetry.dependencies]',
