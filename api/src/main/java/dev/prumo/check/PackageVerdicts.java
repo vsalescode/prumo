@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -17,7 +18,7 @@ import dev.prumo.integration.MalwareReport;
  * Decide o {@link Verdict} de um pacote a partir do que o registro e o OSV responderam.
  *
  * <p>Falha nunca vira veredito: sem resposta de um serviço, o pacote sai {@link Verdict#UNCHECKED}, a não ser que o
- * outro já baste para decidir. O que basta: registro de malware para todas as versões, o marcador de segurança do npm
+ * outro já baste para decidir. O que basta: registro de malware com faixa sem fim, o marcador de segurança do npm
  * e registro sem o pacote (que não instala, com ou sem malware).
  */
 @Component
@@ -51,12 +52,15 @@ public class PackageVerdicts {
         }
 
         if (registry.failed()) {
-            List<MalwareReport> everyVersion = malware.failed() ? List.of()
-                    : malware.value().stream().filter(MalwareReport::allVersions).toList();
-            return everyVersion.isEmpty()
-                    ? new PackageCheck(name, Verdict.UNCHECKED, List.of(), null, unavailable)
-                    : new PackageCheck(name, Verdict.MALICIOUS, List.of(malwareSignal(everyVersion)), null,
-                            unavailable);
+            List<MalwareReport> reports = malware.failed() ? List.of() : malware.value();
+            List<MalwareReport> current = reports.stream().filter(MalwareReport::openEnded).toList();
+            if (!current.isEmpty()) {
+                return new PackageCheck(name, Verdict.MALICIOUS, List.of(malwareSignal(current)), null, unavailable);
+            }
+            // Sem o registro não dá para saber se as versões citadas são todas as do pacote; o veredito fica em
+            // aberto, mas quem colou o nome fica sabendo que existe registro de malware para ele.
+            List<RiskSignal> signals = reports.isEmpty() ? List.of() : List.of(compromisedSignal(reports));
+            return new PackageCheck(name, Verdict.UNCHECKED, signals, null, unavailable);
         }
 
         Optional<RegistryFacts> facts = registry.value();
@@ -93,6 +97,13 @@ public class PackageVerdicts {
             verdict = Verdict.ESTABLISHED;
         }
         return new PackageCheck(name, verdict, signals, null, unavailable);
+    }
+
+    private static RiskSignal compromisedSignal(List<MalwareReport> reports) {
+        return new RiskSignal(Kind.COMPROMISED_VERSIONS, reports.stream()
+                .flatMap(r -> r.versions().isEmpty() ? Stream.of(r.id()) : r.versions().stream())
+                .distinct()
+                .collect(Collectors.joining(", ")));
     }
 
     private static RiskSignal malwareSignal(List<MalwareReport> reports) {

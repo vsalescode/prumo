@@ -140,8 +140,19 @@ class PackageVerdictsTest {
         Lookup<Optional<RegistryFacts>> down = Lookup.failed("npm registry");
 
         assertThat(npm("chalk", down, malware()).verdict()).isEqualTo(Verdict.UNCHECKED);
-        assertThat(npm("chalk", down, malware(ONE_OLD_VERSION)).verdict()).isEqualTo(Verdict.UNCHECKED);
         assertThat(npm("chalk", down, malware(EVERY_VERSION)).verdict()).isEqualTo(Verdict.MALICIOUS);
+        assertThat(npm("chalk", down, malware(new MalwareReport("MAL-3", null, false, true, List.of()))).verdict())
+                .isEqualTo(Verdict.MALICIOUS);
+    }
+
+    @Test
+    void registryDownWithMalwareInListedVersionsStaysOpenButSaysSo() {
+        PackageCheck check = npm("termtint", Lookup.failed("npm registry"),
+                malware(new MalwareReport("MAL-2026-22296", null, false, false, List.of("1.0.0", "1.0.1")),
+                        new MalwareReport("GHSA-x", null, false, false, List.of())));
+
+        assertThat(check.verdict()).isEqualTo(Verdict.UNCHECKED);
+        assertThat(check.signals()).containsExactly(new RiskSignal(Kind.COMPROMISED_VERSIONS, "1.0.0, 1.0.1, GHSA-x"));
     }
 
     @Test
