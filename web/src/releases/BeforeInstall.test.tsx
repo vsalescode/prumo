@@ -106,6 +106,14 @@ describe('aba Antes de instalar', () => {
     expect(await screen.findByRole('heading', { name: 'Linguagens' })).toBeInTheDocument()
   })
 
+  it('avisa que uma versão nova pode mudar comportamento e remover recursos', async () => {
+    mockApi(200, releases)
+    window.location.hash = '#/antes-de-instalar'
+    render(<App />)
+
+    expect(await screen.findByText(/guia de migração/)).toBeInTheDocument()
+  })
+
   it('avisa quando um produto com LTS está sem LTS com suporte', async () => {
     mockApi(200, {
       ...releases,
