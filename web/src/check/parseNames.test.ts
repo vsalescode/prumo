@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { normalize, parseNames } from './parseNames'
+
+describe('parseNames no npm', () => {
+  it('lê um nome por linha e separados por vírgula', () => {
+    expect(parseNames('lodash\nexpress, chalk\n\n  zod  ', 'NPM').names).toEqual(['lodash', 'express', 'chalk', 'zod'])
+  })
+
+  it('tira as palavras e as opções dos comandos de instalação', () => {
+    const text = [
+      'npm install express cors',
+      'npm i -D typescript @types/node',
+      'yarn add react@18 react-dom@^18.3.1',
+      'pnpm add --save-exact vite',
+      '$ bun add hono',
+      'npx create-vite',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM').names).toEqual([
+      'express', 'cors', 'typescript', '@types/node', 'react', 'react-dom', 'vite', 'hono', 'create-vite',
+    ])
+  })
+
+  it('tira a versão sem confundir o @ do escopo', () => {
+    expect(parseNames('@types/node@20.11.0 lodash@latest @scope/pkg', 'NPM').names)
+      .toEqual(['@types/node', 'lodash', '@scope/pkg'])
+  })
+
+  it('lê as dependências de um trecho de package.json', () => {
+    const text = [
+      '```json',
+      '{',
+      '  "name": "meu-app",',
+      '  "dependencies": {',
+      '    "express": "^4.19.2",',
+      '    "@prisma/client": "5.0.0"',
+      '  }',
+      '}',
+      '```',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['express', '@prisma/client'], ignored: [] })
+  })
+
+  it('separa o que não é nome de pacote do registro', () => {
+    const result = parseNames('lodash user/repo https://github.com/x/y.git ./local-pkg isto-é-inválido', 'NPM')
+
+    expect(result.names).toEqual(['lodash'])
+    expect(result.ignored).toEqual(['user/repo', 'https://github.com/x/y.git', './local-pkg', 'isto-é-inválido'])
+  })
+
+  it('não repete nome, nem com outra caixa', () => {
+    expect(parseNames('chalk Chalk chalk@5', 'NPM').names).toEqual(['chalk'])
+  })
+
+  it('ignora nome maior que o teto do npm', () => {
+    const long = 'a'.repeat(215)
+
+    expect(parseNames(long, 'NPM')).toEqual({ names: [], ignored: [long] })
+  })
+
+  it('ignora comentários e marcadores de lista', () => {
+    expect(parseNames('# dependências\n- axios\n* dayjs\n1. ms\n// fim', 'NPM').names).toEqual(['axios', 'dayjs', 'ms'])
+  })
+})
+
+describe('parseNames no PyPI', () => {
+  it('lê um requirements.txt com versões, extras, marcadores e comentários', () => {
+    const text = [
+      '# web',
+      'Django>=4.2,<5.0',
+      'requests[socks,security]==2.31.0  # http',
+      'numpy ; python_version >= "3.9"',
+      'pydantic~=2.5',
+      '-r outros.txt',
+      '-e git+https://github.com/x/y.git#egg=y',
+      'https://example.com/pkg.whl',
+    ].join('\n')
+
+    const result = parseNames(text, 'PYPI')
+
+    expect(result.names).toEqual(['Django', 'requests', 'numpy', 'pydantic'])
+    expect(result.ignored).toEqual(['https://example.com/pkg.whl'])
+  })
+
+  it('tira as palavras dos comandos do pip, do uv e do poetry', () => {
+    const text = 'pip install flask gunicorn\npython -m pip install --upgrade httpx\nuv add ruff\npoetry add pytest'
+
+    expect(parseNames(text, 'PYPI').names).toEqual(['flask', 'gunicorn', 'httpx', 'ruff', 'pytest'])
+  })
+
+  it('trata como repetidos os nomes iguais pela PEP 503', () => {
+    expect(parseNames('Typing_Extensions typing-extensions typing.extensions', 'PYPI').names)
+      .toEqual(['Typing_Extensions'])
+  })
+})
+
+describe('normalize', () => {
+  it('segue a API: PEP 503 no PyPI e só a caixa no npm', () => {
+    expect(normalize('Typing__Extensions', 'PYPI')).toBe('typing-extensions')
+    expect(normalize('JSONStream', 'NPM')).toBe('jsonstream')
+    expect(normalize('a_b', 'NPM')).toBe('a_b')
+  })
+})
