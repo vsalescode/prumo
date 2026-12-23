@@ -86,14 +86,17 @@ function tokens(line: string, ecosystem: CheckEcosystem): string[] {
   if (/^"[^"]+"\s*:/.test(line) || /^[{}[\]],?$/.test(line)) return []
 
   // Comentário no fim da linha, como no requirements.txt. Nome de pacote não tem " #".
-  let content = line.replace(/\s+#.*$/, '')
+  // Nenhuma regex daqui começa por `\s*` ou `\s+`, nem varre até o fim da linha a partir de cada `[`: o texto colado
+  // pode ser enorme, e uma regex que recomeça em cada espaço leva segundos numa linha de 40 mil caracteres.
+  const comment = line.search(/\s#/)
+  let content = comment === -1 ? line : line.slice(0, comment)
   if (ecosystem === 'PYPI') {
     // Marcador de ambiente, extras e faixa de versão podem ter vírgula e espaço (`Django>=4,<5`,
     // `requests[socks,security]`): saem antes de separar os nomes.
     content = content
       .replace(/;.*$/, '')
-      .replace(/\[[^\]]*\]/g, '')
-      .replace(/\s*(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*(\s*,\s*(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*)*/g, '')
+      .replace(/\[[^[\]]*\]/g, '')
+      .replace(/(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*(\s*,\s*(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*)*/g, '')
   }
   const words = content.split(/[\s,]+/).map(unquote).filter((word) => word !== '')
   const result: string[] = []

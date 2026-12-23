@@ -99,6 +99,20 @@ describe('parseNames no PyPI', () => {
   })
 })
 
+describe('parseNames com texto enorme', () => {
+  it.each([
+    ['espaços no meio da linha', 'a' + ' '.repeat(40_000) + 'b'],
+    ['colchetes sem fechar', '['.repeat(40_000)],
+    ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
+  ])('lê %s em tempo linear', (_, text) => {
+    const start = performance.now()
+    parseNames(text, 'PYPI')
+    parseNames(text, 'NPM')
+
+    expect(performance.now() - start).toBeLessThan(200)
+  })
+})
+
 describe('normalize', () => {
   it('segue a API: PEP 503 no PyPI e só a caixa no npm', () => {
     expect(normalize('Typing__Extensions', 'PYPI')).toBe('typing-extensions')
