@@ -93,7 +93,7 @@ prumo:
     timeout: 20s
 
   check:
-    # Verificação "esse pacote existe mesmo?": cada nome custa até quatro consultas externas.
+    # Verificação "esse pacote existe mesmo?": cada nome custa em geral até quatro consultas externas.
     max-packages: 50
     max-concurrent-lookups: 8
     timeout: 15s
@@ -105,7 +105,7 @@ prumo:
   rate-limit:
     # Por IP, com cota separada para POST /api/v1/analyses e POST /api/v1/package-checks.
     analyses-per-window: 10
-    # Cada verificação pode levar até 50 nomes, com até quatro consultas externas por nome.
+    # Cada verificação pode levar até 50 nomes, com em geral até quatro consultas externas por nome.
     checks-per-window: 10
     window: 1m
     max-tracked-clients: 10000
