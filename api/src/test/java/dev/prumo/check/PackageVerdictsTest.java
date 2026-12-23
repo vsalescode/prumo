@@ -145,6 +145,29 @@ class PackageVerdictsTest {
     }
 
     @Test
+    void downloadsDownDoNotHideTheSecurityHolder() {
+        RegistryFacts holder = new RegistryFacts(RegistryFacts.NPM_SECURITY_HOLDER, NOW.minus(Duration.ofDays(5)), 4,
+                false, null, List.of(), null, null, true);
+
+        PackageCheck check = npm("termtint", registry(holder), malware(ONE_OLD_VERSION));
+
+        assertThat(check.verdict()).isEqualTo(Verdict.MALICIOUS);
+        assertThat(check.unavailable()).containsExactly("npm downloads");
+        assertThat(check.signals()).extracting(RiskSignal::kind).doesNotContain(Kind.FEW_DOWNLOADS);
+    }
+
+    @Test
+    void withoutDownloadsAnOldPackageCannotBeEstablishedButANewOneIsStillSuspicious() {
+        RegistryFacts old = new RegistryFacts("5.4.1", YEARS_AGO, 40, false, null, List.of(),
+                "https://github.com/chalk/chalk", null, true);
+        RegistryFacts fresh = new RegistryFacts("1.0.0", NOW.minus(Duration.ofDays(3)), 1, false, null, List.of(),
+                "https://github.com/x/y", null, true);
+
+        assertThat(npm("chalk", registry(old), malware()).verdict()).isEqualTo(Verdict.UNCHECKED);
+        assertThat(npm("some-new-lib", registry(fresh), malware()).verdict()).isEqualTo(Verdict.SUSPICIOUS);
+    }
+
+    @Test
     void bothServicesDownIsUncheckedAndNamesBoth() {
         PackageCheck check = npm("chalk", Lookup.failed("npm registry"), Lookup.failed("OSV.dev"));
 

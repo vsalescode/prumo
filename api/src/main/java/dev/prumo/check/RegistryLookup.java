@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import dev.prumo.integration.ExternalServiceException;
 import dev.prumo.integration.NpmDownloadsClient;
 import dev.prumo.integration.NpmManifest;
 import dev.prumo.integration.NpmRegistryClient;
@@ -15,8 +16,9 @@ import dev.prumo.integration.PypiProject;
 /**
  * Monta os {@link RegistryFacts} de um pacote a partir das respostas do npm e do PyPI.
  *
- * <p>Qualquer falha de um serviço sobe como exceção: um dado que não chegou nunca vira "não existe" nem "poucos
- * downloads".
+ * <p>Falha do registro sobe como exceção: um dado que não chegou nunca vira "não existe". A falha da API de
+ * downloads não apaga o resto: os fatos saem marcados com {@link RegistryFacts#downloadsUnavailable()}, para o
+ * marcador de segurança e a idade ainda contarem.
  */
 @Component
 public class RegistryLookup {
@@ -51,10 +53,16 @@ public class RegistryLookup {
                     true, null, List.of(), null, null));
         }
         NpmManifest latest = manifest.get();
-        Long downloads = npmDownloads.lastWeek(name).orElse(null);
+        Long downloads = null;
+        boolean downloadsUnavailable = false;
+        try {
+            downloads = npmDownloads.lastWeek(name).orElse(null);
+        } catch (ExternalServiceException e) {
+            downloadsUnavailable = true;
+        }
         return Optional.of(new RegistryFacts(latest.version(), history.get().firstPublished(),
                 history.get().versions(), false, latest.deprecation(), latest.installScripts(), latest.repository(),
-                downloads));
+                downloads, downloadsUnavailable));
     }
 
     private static RegistryFacts pypiFacts(PypiProject project) {

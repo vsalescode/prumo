@@ -82,8 +82,9 @@ public class RiskAssessor {
         switch (ecosystem) {
             case NPM -> {
                 // Sem contagem é pacote recém-publicado ou spam que o npm deixou de contar: nos dois casos, pouco uso.
+                // Já a API fora do ar não diz nada sobre o uso.
                 Long downloads = facts.weeklyDownloads();
-                if (downloads == null || downloads < FEW_WEEKLY_DOWNLOADS) {
+                if (!facts.downloadsUnavailable() && (downloads == null || downloads < FEW_WEEKLY_DOWNLOADS)) {
                     signals.add(new RiskSignal(Kind.FEW_DOWNLOADS, downloads == null ? null : downloads.toString()));
                 }
             }

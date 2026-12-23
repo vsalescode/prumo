@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import dev.prumo.check.RiskSignal.Kind;
+import dev.prumo.integration.ExternalService;
 import dev.prumo.integration.MalwareReport;
 
 /**
@@ -71,6 +72,9 @@ public class PackageVerdicts {
         }
 
         List<MalwareReport> reports = malware.failed() ? List.of() : malware.value();
+        if (facts.get().downloadsUnavailable()) {
+            unavailable.add(ExternalService.NPM_DOWNLOADS.displayName());
+        }
         List<RiskSignal> signals = assessor.assess(ecosystem, name, facts.get(), reports);
         Set<Kind> kinds = signals.stream().map(RiskSignal::kind).collect(Collectors.toCollection(
                 () -> EnumSet.noneOf(Kind.class)));
@@ -82,6 +86,9 @@ public class PackageVerdicts {
             verdict = Verdict.UNCHECKED;
         } else if (kinds.stream().anyMatch(SUSPICIOUS::contains)) {
             verdict = Verdict.SUSPICIOUS;
+        } else if (facts.get().downloadsUnavailable()) {
+            // Sem a contagem não dá para dizer que o uso é alto.
+            verdict = Verdict.UNCHECKED;
         } else {
             verdict = Verdict.ESTABLISHED;
         }

@@ -83,11 +83,24 @@ class RegistryLookupTest {
     }
 
     @Test
-    void downloadFailureIsAFailureNotAMissingCount() {
-        when(npm.checkHistory("chalk")).thenReturn(Optional.of(new PackageHistory(CREATED, 40)));
-        when(npm.latestManifest("chalk")).thenReturn(Optional.of(new NpmManifest("5.4.1", null, List.of(), null)));
-        when(downloads.lastWeek("chalk"))
+    void downloadFailureKeepsTheOtherFactsAndSaysSo() {
+        when(npm.checkHistory("termtint")).thenReturn(Optional.of(new PackageHistory(CREATED, 4)));
+        when(npm.latestManifest("termtint")).thenReturn(Optional.of(
+                new NpmManifest(RegistryFacts.NPM_SECURITY_HOLDER, null, List.of(), null)));
+        when(downloads.lastWeek("termtint"))
                 .thenThrow(new ExternalServiceException(ExternalService.NPM_DOWNLOADS, "timeout", null));
+
+        RegistryFacts facts = lookup.facts(CheckEcosystem.NPM, "termtint").orElseThrow();
+
+        assertThat(facts.securityHolder()).isTrue();
+        assertThat(facts.weeklyDownloads()).isNull();
+        assertThat(facts.downloadsUnavailable()).isTrue();
+    }
+
+    @Test
+    void registryFailureStillFails() {
+        when(npm.checkHistory("chalk"))
+                .thenThrow(new ExternalServiceException(ExternalService.NPM_CHECK, "timeout", null));
 
         assertThatThrownBy(() -> lookup.facts(CheckEcosystem.NPM, "chalk"))
                 .isInstanceOf(ExternalServiceException.class);
