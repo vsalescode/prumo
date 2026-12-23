@@ -26,6 +26,13 @@ export function BeforeInstallScreen() {
           instalar hoje de cada linguagem, framework e banco. Quando o projeto tem versão LTS, de suporte longo, ela é a
           indicada: é a escolha segura para quem está começando.
         </p>
+        <p className="alerts-lede">
+          Uma versão nova não é a anterior com melhorias e compatibilidade garantida. O Java 25, por exemplo, não é um
+          Java 21 atualizado: é uma evolução da plataforma, que traz recursos novos, mas também pode mudar
+          comportamentos, marcar recursos como obsoletos e remover alguns. Num projeto novo, comece pela versão
+          indicada. Num projeto que já existe, ou seguindo um tutorial, use a versão que ele pede e só troque depois de
+          ler as notas de lançamento e o guia de migração.
+        </p>
 
         {state.status === 'ready' && (
           <div className="alerts-toolbar">
