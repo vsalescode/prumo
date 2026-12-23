@@ -19,7 +19,7 @@ export function CompromisedScreen({ ecosystem }: { ecosystem: AlertEcosystem }) 
   return (
     <AlertsLayout
       page="compromised"
-      title="Pacotes comprometidos"
+      title="Pacotes maliciosos"
       lede={
         <>
           Os alertas de código malicioso mais recentes do {label}. Em destaque, pacotes de verdade que tiveram uma versão

@@ -1168,7 +1168,7 @@ a {
   color: var(--fg);
 }
 
-/* Antes de instalar */
+/* Qual versão instalar */
 
 .releases-group + .releases-group {
   margin-top: 48px;

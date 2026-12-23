@@ -3,10 +3,10 @@ import { routeHref, useRoute, type Page } from './route'
 import { ThemeToggle } from './ThemeToggle'
 
 const PAGES: { page: Page; label: string }[] = [
-  { page: 'analysis', label: 'Análise' },
-  { page: 'before-install', label: 'Antes de instalar' },
-  { page: 'compromised', label: 'Comprometidos' },
-  { page: 'vulnerabilities', label: 'Vulnerabilidades' },
+  { page: 'analysis', label: 'Saúde do projeto' },
+  { page: 'before-install', label: 'Qual versão instalar' },
+  { page: 'compromised', label: 'Pacotes maliciosos' },
+  { page: 'vulnerabilities', label: 'Vulnerabilidades recentes' },
 ]
 
 export function Header({ children }: { children?: ReactNode }) {

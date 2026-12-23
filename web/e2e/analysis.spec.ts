@@ -133,7 +133,7 @@ test('abre a aba de comprometidos pelo menu e troca de ecossistema', async ({ pa
   await page.route('**/api/v1/alerts/compromised?ecosystem=PYPI', (route) => route.fulfill({ json: compromised('PYPI', 'pymilvus') }))
   await page.goto('/')
 
-  await page.getByRole('link', { name: 'Comprometidos' }).click()
+  await page.getByRole('link', { name: 'Pacotes maliciosos' }).click()
   await expect(page.getByRole('heading', { name: 'chalk' })).toBeVisible()
 
   await page.getByRole('radio', { name: 'PyPI' }).click()

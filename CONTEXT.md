@@ -109,12 +109,12 @@ Pacote que nasceu malicioso: nome parecido com o de um pacote conhecido, nome in
 _Evitar_: typosquat (é só um dos casos), pacote falso
 
 
-### Antes de instalar
+### Qual versão instalar
 
 **Ciclo LTS**:
 **Ciclo de suporte** que o próprio projeto promete manter por mais tempo, como o Node 24 ou o Java 25. Só existe nos produtos que marcam ciclos assim; nos outros, nenhum ciclo é LTS.
 _Evitar_: versão estável, versão longa
 
 **Versão indicada**:
-A versão que a aba Antes de instalar manda instalar: a última do **Ciclo LTS** mais novo que já saiu e ainda tem suporte ou, no produto sem LTS, a última do ciclo mais novo com suporte.
+A versão que a aba Qual versão instalar manda instalar: a última do **Ciclo LTS** mais novo que já saiu e ainda tem suporte ou, no produto sem LTS, a última do ciclo mais novo com suporte.
 _Evitar_: versão recomendada pelo projeto (a escolha é do Prumo), versão oficial

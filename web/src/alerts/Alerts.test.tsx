@@ -98,7 +98,7 @@ describe('abas de alertas', () => {
     expect(screen.getByText(/No registro desde .* 2019, 154 versões publicadas/)).toBeInTheDocument()
     expect(screen.getByText(/executes on import/)).toHaveAttribute('lang', 'en')
     expect(screen.getByRole('radio', { name: 'PyPI' })).toBeChecked()
-    expect(screen.getByRole('link', { name: 'Comprometidos' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Pacotes maliciosos' })).toHaveAttribute('aria-current', 'page')
 
     const group = screen.getByText('Criados para atacar', { selector: 'summary' }).closest('details')!
     expect(group).not.toHaveAttribute('open')
@@ -192,9 +192,9 @@ describe('abas de alertas', () => {
     await user.type(screen.getByLabelText('Manifesto'), 'abc')
     expect(screen.getByLabelText('Manifesto')).toHaveValue('abc')
 
-    await user.click(screen.getByRole('link', { name: 'Comprometidos' }))
-    await screen.findByRole('heading', { name: 'Pacotes comprometidos' })
-    await user.click(screen.getByRole('link', { name: 'Análise' }))
+    await user.click(screen.getByRole('link', { name: 'Pacotes maliciosos' }))
+    await screen.findByRole('heading', { name: 'Pacotes maliciosos' })
+    await user.click(screen.getByRole('link', { name: 'Saúde do projeto' }))
 
     expect(await screen.findByLabelText('Manifesto')).toHaveValue('abc')
   })

@@ -59,7 +59,7 @@ describe('formatação das datas de suporte', () => {
   })
 })
 
-describe('aba Antes de instalar', () => {
+describe('aba Qual versão instalar', () => {
   beforeEach(() => forgetReleases())
   afterEach(() => {
     window.location.hash = ''
@@ -87,8 +87,8 @@ describe('aba Antes de instalar', () => {
     expect(within(react).getByText('só a indicada')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Bancos de dados' })).not.toBeInTheDocument()
 
-    expect(screen.getByRole('link', { name: 'Antes de instalar' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Antes de instalar' })).toHaveAttribute('href', '#/antes-de-instalar')
+    expect(screen.getByRole('link', { name: 'Qual versão instalar' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Qual versão instalar' })).toHaveAttribute('href', '#/antes-de-instalar')
   })
 
   it('mostra o aviso da API quando o painel ainda não foi montado e tenta de novo', async () => {
