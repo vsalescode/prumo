@@ -22,8 +22,14 @@ public enum CheckEcosystem {
         return this == PYPI ? lower.replaceAll("[-_.]+", "-") : lower;
     }
 
-    /** Nome que o registro aceita; nulo e vazio não são. */
+    /** Teto do npm para o nome, com escopo; o PyPI não fixa um, e nenhum projeto real chega perto. */
+    static final int MAX_NAME_LENGTH = 214;
+
+    /** Nome que o registro aceita; nulo, vazio e longo demais não são. */
     public boolean isValidName(String name) {
+        if (name == null || name.length() > MAX_NAME_LENGTH) {
+            return false;
+        }
         return switch (this) {
             case NPM -> NpmRegistryClient.isValidName(name);
             case PYPI -> PypiClient.isValidName(name);
