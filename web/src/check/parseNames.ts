@@ -85,11 +85,20 @@ function optionsOf(tool: string): OptionRules {
   return PYTHON_OPTIONS
 }
 
-/** Chaves de um package.json que não são dependências. */
-const PACKAGE_JSON_KEYS = new Set([
-  'name', 'version', 'description', 'main', 'type', 'scripts', 'dependencies', 'devDependencies',
-  'peerDependencies', 'optionalDependencies', 'engines', 'license', 'private', 'author', 'repository',
+/** As seções do package.json cujas chaves são nomes de pacote. */
+const DEPENDENCY_SECTIONS = new Set(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'])
+
+/**
+ * Campos de primeiro nível do package.json. Num trecho colado sem a chave da seção, como `"express": "^4"`, qualquer
+ * outra chave com texto conta como dependência; estas não.
+ */
+const PACKAGE_JSON_FIELDS = new Set([
+  'name', 'version', 'description', 'main', 'module', 'types', 'type', 'license', 'private', 'author', 'homepage',
+  'packageManager', 'sideEffects',
 ])
+
+/** Uma chave com o que vem depois dela, ou uma chave ou colchete que abre ou fecha um objeto ou uma lista. */
+const JSON_PIECE = /"([^"]*)"\s*:\s*(\{|\[|"[^"]*")?|[{}[\]]/g
 
 export function parseNames(text: string, ecosystem: CheckEcosystem): ParsedNames {
   const names: string[] = []
@@ -97,7 +106,7 @@ export function parseNames(text: string, ecosystem: CheckEcosystem): ParsedNames
   const seen = new Set<string>()
   const ignoredSeen = new Set<string>()
 
-  for (const token of lines(text).flatMap((line) => tokens(line, ecosystem))) {
+  for (const token of candidates(text, ecosystem)) {
     const name = withoutVersion(token, ecosystem)
     if (name !== null && isValidName(name, ecosystem)) {
       const key = normalize(name, ecosystem)
@@ -124,34 +133,63 @@ function isValidName(name: string, ecosystem: CheckEcosystem): boolean {
   return (ecosystem === 'NPM' ? NPM_NAME : PYPI_NAME).test(name)
 }
 
-/**
- * Linhas com conteúdo, sem cercas de código, comentários, prompt de terminal (`$ `, `~/app$ `, `PS C:\app> `),
- * marcadores de lista, a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`, `` `código` ``) e a
- * barra que continua a linha seguinte.
- */
+/** Os trechos de cada linha que podem ser nome, lendo o package.json pelo objeto em que cada chave está. */
+function candidates(text: string, ecosystem: CheckEcosystem): string[] {
+  const objects: (string | null)[] = []
+  return lines(text).flatMap((line) =>
+    /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) ? packageJsonKeys(line, objects) : tokens(clean(line), ecosystem),
+  )
+}
+
+/** Linhas com conteúdo, sem cercas de código e comentários. */
 function lines(text: string): string[] {
   return text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== '' && !line.startsWith('```') && !line.startsWith('#') && !line.startsWith('//'))
-    .map((line) =>
-      line
-        .replace(/^([-*•]|\d+[.)])\s+/, '')
-        .replace(/[*`]/g, '')
-        .replace(/\b__|__\b/g, '')
-        .replace(/^(\S*\$|>|PS [^>]*>|[A-Za-z]:\\[^>]*>)\s*/, '')
-        .replace(/\s\\$/, ''),
-    )
+}
+
+/**
+ * A linha sem marcador de lista, sem a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`,
+ * `` `código` ``), sem prompt de terminal (`$ `, `~/app$ `, `PS C:\app> `) e sem a barra que continua a linha seguinte.
+ */
+function clean(line: string): string {
+  return line
+    .replace(/^([-*•]|\d+[.)])\s+/, '')
+    .replace(/[*`]/g, '')
+    .replace(/\b__|__\b/g, '')
+    .replace(/^(\S*\$|>|PS [^>]*>|[A-Za-z]:\\[^>]*>)\s*/, '')
+    .replace(/\s\\$/, '')
+}
+
+/**
+ * As dependências de uma linha de package.json. `objects` guarda, de fora para dentro, a chave de cada objeto ou lista
+ * aberto até aqui, e passa de uma linha para a outra: assim `"dev": "vite"` dentro de `scripts` não conta, e
+ * `"devDependencies": { "vite": "^5" }` numa linha só, ou o arquivo inteiro minificado, conta.
+ */
+function packageJsonKeys(line: string, objects: (string | null)[]): string[] {
+  const keys: string[] = []
+  for (const [piece, key, value] of line.matchAll(JSON_PIECE)) {
+    if (key === undefined) {
+      if (piece === '{' || piece === '[') objects.push(null)
+      else objects.pop()
+    } else if (value === '{' || value === '[') {
+      objects.push(key)
+    } else if (value !== undefined && isDependency(key, objects)) {
+      keys.push(key)
+    }
+  }
+  return keys
+}
+
+function isDependency(key: string, objects: (string | null)[]): boolean {
+  if (objects.length === 0) return !PACKAGE_JSON_FIELDS.has(key)
+  const section = objects[objects.length - 1]
+  return section !== null && DEPENDENCY_SECTIONS.has(section)
 }
 
 /** Candidatos a nome de uma linha, já sem as palavras do comando e as opções. */
 function tokens(line: string, ecosystem: CheckEcosystem): string[] {
-  const jsonEntry = /^"([^"]+)"\s*:\s*"[^"]*"/.exec(line)
-  if (jsonEntry) {
-    return PACKAGE_JSON_KEYS.has(jsonEntry[1]) ? [] : [jsonEntry[1]]
-  }
-  if (/^"[^"]+"\s*:/.test(line) || /^[{}[\]],?$/.test(line)) return []
-
   // Comentário no fim da linha, como no requirements.txt. Nome de pacote não tem " #".
   // Nenhuma regex daqui começa por `\s*` ou `\s+`, nem varre até o fim da linha a partir de cada `[`: o texto colado
   // pode ser enorme, e uma regex que recomeça em cada espaço leva segundos numa linha de 40 mil caracteres.

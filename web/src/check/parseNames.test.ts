@@ -104,6 +104,34 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['express', '@prisma/client'], ignored: [] })
   })
 
+  it('lê do package.json só as seções de dependências', () => {
+    const text = [
+      '{',
+      '  "name": "meu-app",',
+      '  "homepage": "https://example.com",',
+      '  "bugs": { "url": "https://example.com/issues" },',
+      '  "scripts": {',
+      '    "dev": "vite",',
+      '    "build": "tsc -b && vite build"',
+      '  },',
+      '  "files": ["dist"],',
+      '  "devDependencies": { "vite": "^5", "vitest": "^2" },',
+      '  "peerDependencies": {',
+      '    "react": ">=18"',
+      '  }',
+      '}',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['vite', 'vitest', 'react'], ignored: [] })
+  })
+
+  it('lê o package.json minificado e o trecho solto de dependências', () => {
+    const minified = '{"name":"x","scripts":{"test":"jest"},"dependencies":{"lodash":"^4"},"version":"1.0.0"}'
+
+    expect(parseNames(minified, 'NPM').names).toEqual(['lodash'])
+    expect(parseNames('"express": "^4.19.2",\n"version": "1.0.0",\n"zod": "^3"', 'NPM').names).toEqual(['express', 'zod'])
+  })
+
   it('separa o que não é nome de pacote do registro', () => {
     const result = parseNames('lodash\nuser/repo\nhttps://github.com/x/y.git\n./local-pkg\nisto-é-inválido', 'NPM')
 
@@ -209,6 +237,7 @@ describe('parseNames com texto enorme', () => {
   it.each([
     ['espaços no meio da linha', 'a' + ' '.repeat(40_000) + 'b'],
     ['colchetes sem fechar', '['.repeat(40_000)],
+    ['package.json com aspas sem dois-pontos', '{' + '"a" '.repeat(10_000) + '"b"' + ' '.repeat(40_000)],
     ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
   ])('lê %s em tempo linear', (_, text) => {
     const start = performance.now()
