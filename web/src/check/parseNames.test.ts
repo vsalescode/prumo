@@ -77,6 +77,12 @@ describe('parseNames no npm', () => {
     })
   })
 
+  it('pula as outras opções do npm que levam valor e o redirecionamento de saída', () => {
+    const text = 'npm install --omit dev express\nnpm i --loglevel silent zod > log.txt 2>&1;\npnpm add --reporter silent ms | grep warn'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'zod', 'ms'], ignored: [] })
+  })
+
   it('separa os comandos encadeados na mesma linha', () => {
     const text = 'npm i express && npm i -D vitest || yarn add zod; pnpm add hono | npm i ms'
 
@@ -267,6 +273,16 @@ describe('parseNames no PyPI', () => {
     })
   })
 
+  it('pula as outras opções do pip que levam valor e o redirecionamento de saída', () => {
+    const text = [
+      'pip install --timeout 60 --progress-bar off flask',
+      'pip install --upgrade-strategy eager httpx 2>&1 | tee log.txt',
+      'uvx --with rich ruff check',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({ names: ['flask', 'httpx', 'rich', 'ruff'], ignored: [] })
+  })
+
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {
     const text = 'pip install flask; pip install httpx && uv add ruff\nnumpy; python_version >= "3.9"'
 
@@ -337,6 +353,7 @@ describe('parseNames com texto enorme', () => {
     ['package.json com aspas sem dois-pontos', '{' + '"a" '.repeat(10_000) + '"b"' + ' '.repeat(40_000)],
     ['operadores separados por espaço', '> '.repeat(20_000) + ',x'],
     ['seção de TOML sem fechar', '[' + ' '.repeat(40_000) + 'x'],
+    ['número longo sem redirecionamento', 'npm i ' + '1'.repeat(40_000) + 'x'],
     ['chave de TOML sem igual', 'a' + ' '.repeat(40_000) + '[x'],
   ])('lê %s em tempo linear', (_, text) => {
     const start = performance.now()

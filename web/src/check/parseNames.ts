@@ -52,20 +52,28 @@ interface OptionRules {
   withValue: ReadonlySet<string>
   /** Opções cujo valor é o pacote que o comando roda, como `npx -p typescript tsc` ou `uvx --from httpie http`. */
   packageValue: ReadonlySet<string>
+  /** Opções cujo valor é mais um pacote a instalar, como `uvx --with rich ruff`. */
+  extraPackage?: ReadonlySet<string>
 }
 
 // Cada ferramenta tem as suas: o -f do npm é --force, e o do pip é --find-links; o -w do npm leva o workspace, e o do
 // pnpm não leva nada.
 const NPM_OPTIONS: OptionRules = {
-  withValue: new Set(['--registry', '--tag', '-w', '--workspace', '--prefix', '--cache']),
+  withValue: new Set([
+    '--registry', '--tag', '-w', '--workspace', '--prefix', '--cache', '--omit', '--include', '--loglevel',
+    '--install-strategy', '--userconfig', '--before', '--cpu', '--os', '--libc', '--fetch-retries', '--fetch-timeout',
+    '--proxy', '--https-proxy', '--cafile', '--save-prefix', '--location', '--script-shell',
+  ]),
   packageValue: new Set(['-p', '--package']),
 }
 const PNPM_OPTIONS: OptionRules = {
-  withValue: new Set(['--registry', '--filter', '-F', '-C', '--dir']),
+  withValue: new Set([
+    '--registry', '--filter', '-F', '-C', '--dir', '--loglevel', '--reporter', '--store-dir', '--virtual-store-dir',
+  ]),
   packageValue: new Set(['--package']),
 }
 const YARN_AND_BUN_OPTIONS: OptionRules = {
-  withValue: new Set(['--registry', '--cwd']),
+  withValue: new Set(['--registry', '--cwd', '--network-timeout', '--modules-folder', '--cache-folder', '--backend']),
   packageValue: new Set(['-p', '--package']),
 }
 const PYTHON_OPTIONS: OptionRules = {
@@ -73,9 +81,13 @@ const PYTHON_OPTIONS: OptionRules = {
     '-r', '--requirement', '-c', '--constraint', '-e', '--editable', '-i', '--index-url', '--extra-index-url', '--index',
     '-f', '--find-links', '-t', '--target', '--prefix', '--root', '--trusted-host', '--cache-dir', '--no-binary',
     '--only-binary', '-p', '--python', '--python-version', '--platform', '-G', '--group', '-E', '--extras', '--extra',
-    '--optional', '--source', '--rev', '--tag', '--branch',
+    '--optional', '--source', '--rev', '--tag', '--branch', '--timeout', '--retries', '--progress-bar',
+    '--upgrade-strategy', '--proxy', '--cert', '--client-cert', '--log', '--log-file', '--src', '--implementation',
+    '--abi', '--report', '--config-settings', '-C', '--exists-action', '--keyring-provider', '--resolution',
+    '--prerelease', '--index-strategy', '--with-requirements',
   ]),
   packageValue: new Set(['--from', '--spec']),
+  extraPackage: new Set(['--with']),
 }
 
 function optionsOf(tool: string): OptionRules {
@@ -285,24 +297,32 @@ function tokens(line: string, ecosystem: CheckEcosystem): string[] {
   // Nenhuma regex daqui começa por `\s*` ou `\s+`, nem varre até o fim da linha a partir de cada `[`: o texto colado
   // pode ser enorme, e uma regex que recomeça em cada espaço leva segundos numa linha de 40 mil caracteres.
   const comment = line.search(/\s#/)
-  return commands(comment === -1 ? line : line.slice(0, comment)).flatMap((command) => commandTokens(command, ecosystem))
+  // `2>&1` sai antes de separar os comandos, porque o & dele não separa nada.
+  const content = (comment === -1 ? line : line.slice(0, comment)).replace(/(^|\D)\d*>&\d*/g, '$1')
+  // Numa linha que começa por comando, tudo o que vem encadeado também é comando: em `pip install x | tee log.txt`,
+  // o `tee log.txt` não é lista de pacotes.
+  const commandLine = isCommand(content)
+  return commands(content, commandLine).flatMap((command) => commandTokens(command, ecosystem, commandLine))
+}
+
+/** Se o trecho abre com uma ferramenta seguida de mais alguma coisa. Uma palavra sozinha, como `yarn`, é item de lista. */
+function isCommand(content: string): boolean {
+  const firstWords = content.trim().split(/\s+/, 2)
+  return firstWords.length > 1 && COMMAND_STARTS.has(unquote(firstWords[0]).toLowerCase())
 }
 
 /**
  * Os comandos de uma linha encadeada, como `npm i a && npm i b` ou `pip install x; pip install y`. O `;` só separa
  * quando a linha começa por uma ferramenta: no requirements.txt ele abre o marcador de ambiente.
  */
-function commands(content: string): string[] {
+function commands(content: string, commandLine: boolean): string[] {
   const parts = content.split(/&&|\|\|?/)
-  const firstWord = unquote(content.trimStart().split(/\s/, 1)[0]).toLowerCase()
-  return COMMAND_STARTS.has(firstWord) ? parts.flatMap((part) => part.split(';')) : parts
+  return commandLine ? parts.flatMap((part) => part.split(';')) : parts
 }
 
-function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
-  const firstWords = command.trim().split(/\s+/, 2)
-  // Uma palavra sozinha é item de lista, mesmo que seja `yarn` ou `node`, que também são pacotes.
-  const isCommand = firstWords.length > 1 && COMMAND_STARTS.has(unquote(firstWords[0]).toLowerCase())
-  let content = isCommand ? command : withoutDescription(command)
+function commandTokens(command: string, ecosystem: CheckEcosystem, commandLine: boolean): string[] {
+  const asCommand = commandLine || isCommand(command)
+  let content = asCommand ? command : withoutDescription(command)
   if (ecosystem === 'PYPI') {
     // Marcador de ambiente, extras e faixa de versão podem ter vírgula e espaço (`Django>=4,<5`,
     // `requests[socks,security]`): saem antes de separar os nomes.
@@ -311,7 +331,8 @@ function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
       .replace(/\[[^[\]]*\]/g, '')
       .replace(/(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*(\s*,\s*(===|==|>=|<=|~=|!=|>|<)\s*[^\s,]*)*/g, '')
   }
-  if (isCommand) return installArguments(words(content))
+  // Num comando, `> log.txt` e `< entrada` mandam a saída para um arquivo: o arquivo não é pacote.
+  if (asCommand) return installArguments(words(content.replace(/(^|\s)\d*(>>?|<)\s*\S*/g, ' ')))
 
   // Fora de comando, cada item da lista tem que ser um nome só. Um item de várias palavras é frase, como "use o pacote
   // express", e vai inteiro para os ignorados, em vez de virar quatro nomes. As opções são as do arquivo do
@@ -338,6 +359,7 @@ function words(content: string): string[] {
 
 /** Os pacotes de um comando de instalação, ou nenhum, se o comando não instala. */
 function installArguments(words: string[]): string[] {
+  if (words.length === 0) return []
   const command = words[0].toLowerCase() === 'sudo' ? words.slice(1) : words
   const lower = command.map((word) => word.toLowerCase())
   for (const [prefix, args] of INSTALL_COMMANDS) {
@@ -359,6 +381,9 @@ function packageArguments(words: string[], args: PackageArguments, options: Opti
     if (args === 'first' && options.packageValue.has(option)) {
       // O pacote veio na opção, e o argumento é o programa que ele instala.
       packageOption = true
+      const value = inlineValue ?? words[++i]
+      if (value !== undefined) result.push(value)
+    } else if (options.extraPackage?.has(option)) {
       const value = inlineValue ?? words[++i]
       if (value !== undefined) result.push(value)
     } else if (options.withValue.has(option)) {
