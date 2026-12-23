@@ -22,7 +22,7 @@ Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger
 
 ![Aba Pacotes maliciosos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
 
-![Aba Vulnerabilidades com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
+![Aba Vulnerabilidades recentes com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
 
 ![Aba Qual versão instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
 

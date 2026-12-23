@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../App'
 
@@ -18,7 +19,22 @@ describe('tela inicial', () => {
       '#/pacotes-maliciosos',
       '#/vulnerabilidades-recentes',
     ])
-    expect(within(paths[0]).getByText('Saúde do projeto')).toBeInTheDocument()
+    // O nome do link é só o título, e a descrição fica como explicação.
+    expect(paths[0]).toHaveAccessibleName('Saúde do projeto')
+    expect(paths[0]).toHaveAccessibleDescription(/Cole o pom.xml ou o package.json/)
+  })
+
+  it('vai e volta da tela inicial sem perder o que foi colado', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/saude-do-projeto'
+    render(<App />)
+    await user.type(screen.getByLabelText('Manifesto'), 'abc')
+
+    await user.click(screen.getByRole('link', { name: 'Prumo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Seu projeto está no prumo?' })
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Saúde do projeto' }))
+
+    expect(await screen.findByLabelText('Manifesto')).toHaveValue('abc')
   })
 
   it('a marca do cabeçalho volta para a tela inicial', () => {
@@ -31,6 +47,7 @@ describe('tela inicial', () => {
 
   it.each([
     ['#/antes-de-instalar', 'Qual versão instalar'],
+    ['#/comprometidos?ecossistema=pypi', 'Pacotes maliciosos'],
     ['#/comprometidos', 'Pacotes maliciosos'],
     ['#/vulnerabilidades', 'Vulnerabilidades recentes'],
   ])('o endereço antigo %s ainda abre a aba %s', (hash, tab) => {
@@ -38,6 +55,9 @@ describe('tela inicial', () => {
     render(<App />)
 
     expect(screen.getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page')
+    // O endereço passa a ser o novo, e o ecossistema escolhido continua.
+    expect(window.location.hash).not.toBe(hash)
+    if (hash.includes('?')) expect(window.location.hash).toBe('#/pacotes-maliciosos?ecossistema=pypi')
   })
 
   it('um endereço desconhecido cai na tela inicial', () => {

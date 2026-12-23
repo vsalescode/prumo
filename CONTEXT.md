@@ -97,7 +97,7 @@ Aviso publicado no GitHub Advisory Database sobre um pacote, sem ligação com u
 _Evitar_: advisory (na interface), notificação
 
 **Pacote comprometido**:
-Pacote com **Alerta** de código malicioso. Pode ser uma **Versão sequestrada** ou um **Pacote criado para atacar**.
+Pacote com **Alerta** de código malicioso. Pode ser uma **Versão sequestrada** ou um **Pacote criado para atacar**. Na interface, a aba que lista os dois se chama Pacotes maliciosos, que é o que um iniciante entende.
 _Evitar_: pacote infectado, pacote hackeado
 
 **Versão sequestrada**:

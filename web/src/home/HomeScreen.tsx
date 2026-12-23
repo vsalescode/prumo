@@ -14,7 +14,7 @@ const PATHS: { page: Page; title: string; description: string; Icon: LucideIcon 
     page: 'before-install',
     title: 'Qual versão instalar',
     description:
-      'A versão que vale instalar hoje de cada linguagem, framework e banco, com a data em que o suporte acaba.',
+      'A versão que vale instalar hoje de cada linguagem, framework e banco, e até quando cada uma tem suporte.',
     Icon: PackageCheck,
   },
   {
@@ -50,11 +50,21 @@ export function HomeScreen() {
         <ul className="home-paths">
           {PATHS.map(({ page, title, description, Icon }) => (
             <li key={page}>
-              <a className="home-path" href={routeHref(page)}>
+              {/* O nome do link é só o título; a descrição vira a explicação, para o leitor de tela não ler tudo como nome. */}
+              <a
+                className="home-path"
+                href={routeHref(page)}
+                aria-labelledby={`home-${page}-title`}
+                aria-describedby={`home-${page}-description`}
+              >
                 <Icon className="home-path-icon" size={20} aria-hidden="true" />
                 <span className="home-path-text">
-                  <span className="home-path-title">{title}</span>
-                  <span className="home-path-description">{description}</span>
+                  <span id={`home-${page}-title`} className="home-path-title">
+                    {title}
+                  </span>
+                  <span id={`home-${page}-description`} className="home-path-description">
+                    {description}
+                  </span>
                 </span>
                 <ChevronRight className="home-path-arrow" size={18} aria-hidden="true" />
               </a>

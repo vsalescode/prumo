@@ -42,10 +42,23 @@ export function routeHref(page: Page, ecosystem?: AlertEcosystem): string {
   return `${PAGE_PATH[page]}?ecossistema=${ECOSYSTEM_PARAM[ecosystem]}`
 }
 
+/** Troca um endereço antigo pelo novo na barra, sem criar entrada no histórico. */
+function replaceOldPath() {
+  const [path, query] = window.location.hash.split('?')
+  const page = OLD_PATH[path]
+  if (page) window.history.replaceState(null, '', PAGE_PATH[page] + (query ? `?${query}` : ''))
+}
+
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseRoute(window.location.hash))
+  const [route, setRoute] = useState(() => {
+    replaceOldPath()
+    return parseRoute(window.location.hash)
+  })
   useEffect(() => {
-    const update = () => setRoute(parseRoute(window.location.hash))
+    const update = () => {
+      replaceOldPath()
+      setRoute(parseRoute(window.location.hash))
+    }
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])

@@ -108,7 +108,7 @@ test('troca o tema e lembra a escolha', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
 })
 
-test('abre a aba de comprometidos pelo menu e troca de ecossistema', async ({ page }) => {
+test('abre Pacotes maliciosos pela tela inicial e troca de ecossistema', async ({ page }) => {
   const compromised = (ecosystem: string, name: string) => ({
     ecosystem,
     updatedAt: '2026-12-23T10:15:00Z',
