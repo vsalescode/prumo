@@ -5,9 +5,9 @@
 
 Verificador de saúde de dependências. Você cola o `pom.xml` ou o `package.json` de um projeto e vê quais dependências estão desatualizadas, quais têm vulnerabilidades conhecidas e quais estão perto do fim de suporte, com uma nota geral no final.
 
-Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Comprometidos**, com os pacotes maliciosos e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
+Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Pacotes maliciosos**, com o malware publicado e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades recentes**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
 
-Para quem está começando, a aba **Antes de instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
+Para quem está começando, a aba **Qual versão instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
 
 Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
@@ -20,11 +20,11 @@ Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger
 
 ![Relatório no tema escuro com a vulnerabilidade aberta](docs/img/relatorio-escuro.png)
 
-![Aba Comprometidos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
+![Aba Pacotes maliciosos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
 
-![Aba Vulnerabilidades com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
+![Aba Vulnerabilidades recentes com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
 
-![Aba Antes de instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
+![Aba Qual versão instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
 
 <img src="docs/img/celular.png" alt="Relatório no celular" width="320">
 
@@ -64,7 +64,7 @@ flowchart LR
 
 O front é só HTML, CSS e JavaScript estáticos. A API lê o manifesto, consulta os quatro serviços em paralelo e guarda cada resposta num cache em memória por 6 horas, então duas análises com as mesmas dependências só vão aos serviços na primeira. Cada análise fica registrada no banco.
 
-As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)). A aba Antes de instalar faz o mesmo com os ciclos do endoflife.date, atualizados a cada hora ([ADR 0011](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)).
+As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alertas ao subir e a cada 15 minutos e guarda as abas prontas na memória. A requisição só lê essa cópia, sem chamar serviço externo nem o banco ([ADR 0009](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)). A aba Qual versão instalar faz o mesmo com os ciclos do endoflife.date, atualizados a cada hora ([ADR 0011](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)).
 
 ## Estrutura
 

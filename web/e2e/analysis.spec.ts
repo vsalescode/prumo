@@ -67,7 +67,7 @@ async function mockApi(page: Page, status = 200, body: object = report, headers:
 
 test('cola um exemplo, analisa e abre a vulnerabilidade', async ({ page }) => {
   await mockApi(page)
-  await page.goto('/')
+  await page.goto('/#/saude-do-projeto')
 
   await page.getByRole('button', { name: 'package.json antigo' }).click()
   await page.getByRole('button', { name: 'Analisar package.json' }).click()
@@ -87,7 +87,7 @@ test('cola um exemplo, analisa e abre a vulnerabilidade', async ({ page }) => {
 
 test('mostra a mensagem da API quando o manifesto é inválido', async ({ page }) => {
   await mockApi(page, 400, { title: 'Manifesto inválido', detail: 'O pom.xml não pode ter DOCTYPE.' })
-  await page.goto('/')
+  await page.goto('/#/saude-do-projeto')
 
   await page.getByRole('textbox', { name: 'Manifesto' }).fill('<!DOCTYPE x><project/>')
   await page.getByRole('button', { name: 'Analisar pom.xml' }).click()
@@ -99,7 +99,7 @@ test('mostra a mensagem da API quando o manifesto é inválido', async ({ page }
 })
 
 test('troca o tema e lembra a escolha', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/saude-do-projeto')
   const before = await page.evaluate(() => document.documentElement.dataset.theme)
 
   await page.getByRole('button', { name: /Usar tema/ }).click()
@@ -108,7 +108,7 @@ test('troca o tema e lembra a escolha', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).not.toBe(before)
 })
 
-test('abre a aba de comprometidos pelo menu e troca de ecossistema', async ({ page }) => {
+test('abre Pacotes maliciosos pela tela inicial e troca de ecossistema', async ({ page }) => {
   const compromised = (ecosystem: string, name: string) => ({
     ecosystem,
     updatedAt: '2026-12-23T10:15:00Z',
@@ -133,12 +133,13 @@ test('abre a aba de comprometidos pelo menu e troca de ecossistema', async ({ pa
   await page.route('**/api/v1/alerts/compromised?ecosystem=PYPI', (route) => route.fulfill({ json: compromised('PYPI', 'pymilvus') }))
   await page.goto('/')
 
-  await page.getByRole('link', { name: 'Comprometidos' }).click()
+  // Da tela inicial, pelo caminho da lista, e não pelo cabeçalho.
+  await page.getByRole('main').getByRole('link', { name: /Pacotes maliciosos/ }).click()
   await expect(page.getByRole('heading', { name: 'chalk' })).toBeVisible()
 
   await page.getByRole('radio', { name: 'PyPI' }).click()
   await expect(page.getByRole('heading', { name: 'pymilvus' })).toBeVisible()
-  await expect(page).toHaveURL(/#\/comprometidos\?ecossistema=pypi$/)
+  await expect(page).toHaveURL(/#\/pacotes-maliciosos\?ecossistema=pypi$/)
   await expect(page.getByText(/No registro desde .* 2019, 154 versões publicadas/)).toBeVisible()
 
   await page.goBack()

@@ -12,7 +12,7 @@ const GROUPS: { category: ProductCategory; title: string }[] = [
   { category: 'DATABASE', title: 'Bancos de dados' },
 ]
 
-/** Aba "Antes de instalar": a versão que vale instalar hoje de cada linguagem, framework e banco. */
+/** Aba "Qual versão instalar": a versão que vale instalar hoje de cada linguagem, framework e banco. */
 export function BeforeInstallScreen() {
   const state = useReleases()
 
@@ -20,7 +20,7 @@ export function BeforeInstallScreen() {
     <>
       <Header />
       <main className="alerts">
-        <h1 className="alerts-title">Antes de instalar</h1>
+        <h1 className="alerts-title">Qual versão instalar</h1>
         <p className="alerts-lede">
           Tutorial antigo e resposta de IA costumam indicar versões que já perderam o suporte. Esta é a versão que vale
           instalar hoje de cada linguagem, framework e banco. Quando o projeto tem versão LTS, de suporte longo, ela é a

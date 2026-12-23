@@ -90,7 +90,7 @@ describe('abas de alertas', () => {
 
   it('destaca a versão sequestrada e recolhe os pacotes criados para atacar', async () => {
     mockApi({ '/alerts/compromised?ecosystem=PYPI': { status: 200, body: compromised } })
-    window.location.hash = '#/comprometidos?ecossistema=pypi'
+    window.location.hash = '#/pacotes-maliciosos?ecossistema=pypi'
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'pymilvus' })).toBeInTheDocument()
@@ -98,7 +98,7 @@ describe('abas de alertas', () => {
     expect(screen.getByText(/No registro desde .* 2019, 154 versões publicadas/)).toBeInTheDocument()
     expect(screen.getByText(/executes on import/)).toHaveAttribute('lang', 'en')
     expect(screen.getByRole('radio', { name: 'PyPI' })).toBeChecked()
-    expect(screen.getByRole('link', { name: 'Comprometidos' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Pacotes maliciosos' })).toHaveAttribute('aria-current', 'page')
 
     const group = screen.getByText('Criados para atacar', { selector: 'summary' }).closest('details')!
     expect(group).not.toHaveAttribute('open')
@@ -109,7 +109,7 @@ describe('abas de alertas', () => {
 
   it('diz quando não há versão sequestrada', async () => {
     mockApi({ '/alerts/compromised': { status: 200, body: { ...compromised, ecosystem: 'NPM', packages: [compromised.packages[0]] } } })
-    window.location.hash = '#/comprometidos'
+    window.location.hash = '#/pacotes-maliciosos'
     render(<App />)
 
     expect(await screen.findByText(/Nenhuma versão sequestrada entre os 1 alertas mais recentes do npm/)).toBeInTheDocument()
@@ -121,21 +121,21 @@ describe('abas de alertas', () => {
       'ecosystem=NPM': { status: 200, body: { ...compromised, ecosystem: 'NPM', packages: [] } },
       'ecosystem=MAVEN': { status: 200, body: { ...compromised, ecosystem: 'MAVEN', packages: [] } },
     })
-    window.location.hash = '#/comprometidos'
+    window.location.hash = '#/pacotes-maliciosos'
     render(<App />)
     await screen.findByText(/alertas mais recentes do npm/)
 
     await user.click(screen.getByRole('radio', { name: 'Maven' }))
 
     expect(await screen.findByText(/alertas mais recentes do Maven/)).toBeInTheDocument()
-    expect(window.location.hash).toBe('#/comprometidos?ecossistema=maven')
+    expect(window.location.hash).toBe('#/pacotes-maliciosos?ecossistema=maven')
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('filtra as vulnerabilidades por gravidade', async () => {
     const user = userEvent.setup()
     mockApi({ '/alerts/vulnerabilities?ecosystem=NPM': { status: 200, body: vulnerabilities } })
-    window.location.hash = '#/vulnerabilidades'
+    window.location.hash = '#/vulnerabilidades-recentes'
     render(<App />)
 
     const table = await screen.findByRole('table')
@@ -160,7 +160,7 @@ describe('abas de alertas', () => {
         body: { title: 'Alertas indisponíveis', detail: 'Os alertas ainda estão sendo carregados. Tente de novo em alguns segundos.' },
       },
     })
-    window.location.hash = '#/vulnerabilidades'
+    window.location.hash = '#/vulnerabilidades-recentes'
     render(<App />)
 
     const alert = await screen.findByRole('alert')
@@ -179,7 +179,7 @@ describe('abas de alertas', () => {
         body: { ...vulnerabilities, complete: false, warnings: ['Esta lista é de 40 minutos atrás.'] },
       },
     })
-    window.location.hash = '#/vulnerabilidades'
+    window.location.hash = '#/vulnerabilidades-recentes'
     render(<App />)
 
     expect(await screen.findByRole('status')).toHaveTextContent('Esta lista é de 40 minutos atrás.')
@@ -188,13 +188,14 @@ describe('abas de alertas', () => {
   it('volta para a análise sem perder o que foi colado', async () => {
     const user = userEvent.setup()
     mockApi({ '/alerts/compromised': { status: 200, body: { ...compromised, packages: [] } } })
+    window.location.hash = '#/saude-do-projeto'
     render(<App />)
     await user.type(screen.getByLabelText('Manifesto'), 'abc')
     expect(screen.getByLabelText('Manifesto')).toHaveValue('abc')
 
-    await user.click(screen.getByRole('link', { name: 'Comprometidos' }))
-    await screen.findByRole('heading', { name: 'Pacotes comprometidos' })
-    await user.click(screen.getByRole('link', { name: 'Análise' }))
+    await user.click(screen.getByRole('link', { name: 'Pacotes maliciosos' }))
+    await screen.findByRole('heading', { name: 'Pacotes maliciosos' })
+    await user.click(screen.getByRole('link', { name: 'Saúde do projeto' }))
 
     expect(await screen.findByLabelText('Manifesto')).toHaveValue('abc')
   })
@@ -208,7 +209,7 @@ describe('rodapé das abas', () => {
 
   it('diz que os dados são públicos e que a classificação é do Prumo', async () => {
     mockApi({ '/alerts/compromised': { status: 200, body: compromised } })
-    window.location.hash = '#/comprometidos'
+    window.location.hash = '#/pacotes-maliciosos'
     render(<App />)
 
     const footer = await screen.findByRole('contentinfo')
@@ -219,7 +220,7 @@ describe('rodapé das abas', () => {
 
   it('na aba de vulnerabilidades fica só a frase da fonte', async () => {
     mockApi({ '/alerts/vulnerabilities': { status: 200, body: vulnerabilities } })
-    window.location.hash = '#/vulnerabilidades'
+    window.location.hash = '#/vulnerabilidades-recentes'
     render(<App />)
 
     const footer = await screen.findByRole('contentinfo')

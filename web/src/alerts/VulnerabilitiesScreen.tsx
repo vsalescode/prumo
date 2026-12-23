@@ -26,7 +26,7 @@ export function VulnerabilitiesScreen({ ecosystem }: { ecosystem: AlertEcosystem
       lede={
         <>
           As vulnerabilidades do {label} publicadas mais recentemente, com as versões afetadas e a versão que corrige. Para saber
-          quais atingem o seu projeto, analise o manifesto na aba Análise.
+          quais atingem o seu projeto, analise o manifesto na aba Saúde do projeto.
         </>
       }
       ecosystem={ecosystem}
