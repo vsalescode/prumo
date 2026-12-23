@@ -11,7 +11,7 @@ Arquivo que declara as dependências de um projeto: `pom.xml` no Maven ou `packa
 _Evitar_: arquivo de build, descritor
 
 **Ecossistema**:
-Registro de pacotes a que um **Manifesto** pertence: Maven ou npm. Na API, vai no campo `type`. As abas de **Alertas** e a **Verificação de pacotes** cobrem também o PyPI, que ainda não tem leitor de manifesto.
+Registro de pacotes a que um **Manifesto** pertence: Maven ou npm. Na API, vai no campo `type` da análise e no campo `ecosystem` da **Verificação de pacotes**. As abas de **Alertas** e a **Verificação de pacotes** cobrem também o PyPI, que ainda não tem leitor de manifesto.
 _Evitar_: linguagem, plataforma
 
 ### Dependências
