@@ -96,7 +96,7 @@ class OsvClientTest {
                 .andRespond(withSuccess(Fixtures.read("external/osv-query-pymilvus.json"), MediaType.APPLICATION_JSON));
 
         assertThat(client.malware("PyPI", "pymilvus")).containsExactly(new MalwareReport(
-                "MAL-2026-22228", "Malicious code in pymilvus (PyPI)", false, List.of("3.0.6")));
+                "MAL-2026-22228", "Malicious code in pymilvus (PyPI)", false, false, List.of("3.0.6")));
     }
 
     @Test
@@ -123,6 +123,7 @@ class OsvClientTest {
         assertThat(reports).singleElement().satisfies(r -> {
             assertThat(r.id()).isEqualTo("GHSA-pjwm-rvh2-c87w");
             assertThat(r.allVersions()).isFalse();
+            assertThat(r.openEnded()).isFalse();
             assertThat(r.versions()).containsExactly("0.7.29", "0.8.0", "1.0.0");
         });
     }
@@ -139,6 +140,28 @@ class OsvClientTest {
             assertThat(r.allVersions()).isFalse();
             assertThat(r.versions()).containsExactly("3.3.6");
         });
+    }
+
+    @Test
+    void openRangeThatStartsLaterCanCoverTodaysVersion() {
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query")).andRespond(withSuccess("""
+                {"vulns": [{"id": "MAL-3", "affected": [{"package": {"name": "x-y", "ecosystem": "npm"},
+                  "ranges": [{"type": "SEMVER", "events": [{"introduced": "2.0.0"}]}]}]}]}""",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(client.malware("npm", "x-y")).containsExactly(new MalwareReport("MAL-3", null, false, true, List.of()));
+    }
+
+    @Test
+    void closedRangeWithoutVersionListIsKeptWithItsId() {
+        // Como os GHSA sem lista de versões: o registro não some só porque não enumera as versões.
+        server.expect(requestTo(TestIntegrations.OSV + "/v1/query")).andRespond(withSuccess("""
+                {"vulns": [{"id": "GHSA-x", "database_specific": {"cwe_ids": ["CWE-506"]},
+                  "affected": [{"package": {"name": "x-y", "ecosystem": "npm"},
+                  "ranges": [{"type": "SEMVER", "events": [{"introduced": "0.7.29"}, {"fixed": "0.7.30"}]}]}]}]}""",
+                MediaType.APPLICATION_JSON));
+
+        assertThat(client.malware("npm", "x-y")).containsExactly(new MalwareReport("GHSA-x", null, false, false, List.of()));
     }
 
     @Test
@@ -162,7 +185,7 @@ class OsvClientTest {
         List<MalwareReport> reports = client.malware("PyPI", "some.lib");
 
         // Sem faixa nem lista de versões, o registro vale para o pacote todo.
-        assertThat(reports).containsExactly(new MalwareReport("MAL-2", null, true, List.of()));
+        assertThat(reports).containsExactly(new MalwareReport("MAL-2", null, true, true, List.of()));
     }
 
     @Test

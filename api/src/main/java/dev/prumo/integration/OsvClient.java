@@ -182,6 +182,7 @@ public class OsvClient {
         }
         boolean matched = false;
         boolean allVersions = false;
+        boolean openEnded = false;
         Set<String> versions = new LinkedHashSet<>();
         for (JsonNode affected : vuln.path("affected")) {
             JsonNode pkg = affected.path("package");
@@ -192,15 +193,20 @@ public class OsvClient {
             matched = true;
             affected.path("versions").forEach(v -> versions.add(v.asString()));
             for (JsonNode range : affected.path("ranges")) {
-                allVersions |= coversEveryVersion(range);
+                boolean open = isOpenEnded(range);
+                openEnded |= open;
+                allVersions |= open && startsAtZero(range);
             }
             // Sem faixa nem lista, o registro não restringe versão nenhuma.
-            allVersions |= affected.path("versions").isEmpty() && affected.path("ranges").isEmpty();
+            if (affected.path("versions").isEmpty() && affected.path("ranges").isEmpty()) {
+                allVersions = true;
+                openEnded = true;
+            }
         }
         if (!matched) {
             return Optional.empty();
         }
-        return Optional.of(new MalwareReport(id, summary(vuln), allVersions, List.copyOf(versions)));
+        return Optional.of(new MalwareReport(id, summary(vuln), allVersions, openEnded, List.copyOf(versions)));
     }
 
     private static boolean isMalware(String id, JsonNode vuln) {
@@ -215,16 +221,23 @@ public class OsvClient {
         return false;
     }
 
-    /** Faixa que começa em {@code 0} e não tem fim: vale para qualquer versão, até as futuras. */
-    private static boolean coversEveryVersion(JsonNode range) {
-        boolean fromZero = false;
+    /** Faixa sem fim: nenhuma versão de correção, última afetada ou limite. */
+    private static boolean isOpenEnded(JsonNode range) {
         for (JsonNode event : range.path("events")) {
             if (event.has("fixed") || event.has("last_affected") || event.has("limit")) {
                 return false;
             }
-            fromZero |= "0".equals(event.path("introduced").asString(""));
         }
-        return fromZero;
+        return true;
+    }
+
+    private static boolean startsAtZero(JsonNode range) {
+        for (JsonNode event : range.path("events")) {
+            if ("0".equals(event.path("introduced").asString(""))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** No PyPI o OSV casa nomes pela PEP 503 ({@code Typing_Extensions} é {@code typing-extensions}). */
