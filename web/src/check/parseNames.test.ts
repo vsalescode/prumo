@@ -83,6 +83,29 @@ describe('parseNames no npm', () => {
     expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'zod', 'ms'], ignored: [] })
   })
 
+  it('lê o comando com opção antes do verbo, com sudo e com workspace do yarn', () => {
+    const text = [
+      'npm --prefix web i zod',
+      'pnpm --filter web add hono',
+      'pnpm -C api add --save-dev vitest',
+      'yarn workspace web add ms',
+      'sudo -u root npm i -g pm2',
+      'cd app & npm i express',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['zod', 'hono', 'vitest', 'ms', 'pm2', 'express'], ignored: [] })
+  })
+
+  it('lê o comando depois do RUN, de variáveis de ambiente e no meio de uma frase entre crases', () => {
+    const text = [
+      'RUN npm ci && npm i sharp',
+      'NODE_ENV=dev CI=1 npm i zod',
+      'Instale com `npm install helmet` e depois rode `npm run dev`.',
+    ].join('\n')
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['sharp', 'zod', 'helmet'], ignored: [] })
+  })
+
   it('separa os comandos encadeados na mesma linha', () => {
     const text = 'npm i express && npm i -D vitest || yarn add zod; pnpm add hono | npm i ms'
 
@@ -281,6 +304,24 @@ describe('parseNames no PyPI', () => {
     ].join('\n')
 
     expect(parseNames(text, 'PYPI')).toEqual({ names: ['flask', 'httpx', 'rich', 'ruff'], ignored: [] })
+  })
+
+  it('lê o comando do Python com versão, opções antes do verbo e prompt de ambiente virtual', () => {
+    const text = [
+      'py -3 -m pip install flask',
+      'sudo -H pip install gunicorn',
+      'python3.11 -m pip install rich',
+      'pip3.12 install httpx',
+      '(venv) $ pip install typer',
+      '(venv) user@host:~/app$ pip install click',
+      '(.venv) PS C:\\app> python.exe -m pip install pydantic',
+      'requests==2.31  # http',
+    ].join('\n')
+
+    expect(parseNames(text, 'PYPI')).toEqual({
+      names: ['flask', 'gunicorn', 'rich', 'httpx', 'typer', 'click', 'pydantic', 'requests'],
+      ignored: [],
+    })
   })
 
   it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {

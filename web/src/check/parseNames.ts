@@ -23,15 +23,14 @@ const PYPI_NAME = /^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/
  */
 type PackageArguments = 'all' | 'first'
 
-const PYTHONS = ['python', 'python3', 'py']
-
 /** Os comandos que instalam ou rodam um pacote do registro, pelas palavras que os abrem. */
 const INSTALL_COMMANDS: ReadonlyArray<readonly [string, PackageArguments]> = [
   ['npm install', 'all'], ['npm i', 'all'], ['npm add', 'all'], ['npm exec', 'first'], ['npx', 'first'],
   ['pnpm add', 'all'], ['pnpm install', 'all'], ['pnpm i', 'all'], ['pnpm dlx', 'first'],
   ['yarn add', 'all'], ['yarn global add', 'all'], ['yarn dlx', 'first'],
   ['bun add', 'all'], ['bun install', 'all'], ['bun i', 'all'], ['bun x', 'first'], ['bunx', 'first'],
-  ['pip install', 'all'], ['pip3 install', 'all'], ...PYTHONS.map((python) => [`${python} -m pip install`, 'all'] as const),
+  // `toolName` já tira a versão: `pip3` e `python3.11` chegam aqui como `pip` e `python`.
+  ['pip install', 'all'], ['python -m pip install', 'all'], ['py -m pip install', 'all'],
   ['uv add', 'all'], ['uv pip install', 'all'], ['uv tool install', 'all'], ['uv tool run', 'first'], ['uvx', 'first'],
   ['pipx install', 'all'], ['pipx run', 'first'], ['poetry add', 'all'], ['pdm add', 'all'],
 ]
@@ -41,7 +40,7 @@ const INSTALL_COMMANDS: ReadonlyArray<readonly [string, PackageArguments]> = [
  * nome se for um dos comandos de instalação. Assim `npm run dev`, `pip freeze` e `cd meu-app` não viram pacote.
  */
 const COMMAND_STARTS = new Set([
-  'npm', 'pnpm', 'yarn', 'bun', 'npx', 'bunx', 'pip', 'pip3', 'pipx', 'uv', 'uvx', 'poetry', 'pdm', ...PYTHONS,
+  'npm', 'pnpm', 'yarn', 'bun', 'npx', 'bunx', 'pip', 'pipx', 'uv', 'uvx', 'poetry', 'pdm', 'python', 'py',
   'sudo', 'cd', 'git', 'curl', 'wget', 'mkdir', 'source', 'export', 'set', 'echo', 'node', 'deno', 'docker', 'conda',
   'brew', 'apt', 'apt-get', 'sh', 'bash', 'code', 'cat', 'touch', 'rm', 'cp', 'mv', 'ls', 'nvm', 'corepack',
 ])
@@ -172,7 +171,7 @@ function candidates(text: string, ecosystem: CheckEcosystem): string[] {
     if (fromToml !== null) return fromToml
     // Dentro de um objeto ou lista, até um item solto como `"dist",` é JSON, e não item de lista.
     const isJson = /^"[^"]*"\s*:|^[{}\]]|^\[,?$/.test(line) || (objects.length > 0 && /^["{}[\]]/.test(line))
-    return isJson ? packageJsonKeys(line, objects) : tokens(clean(line), ecosystem)
+    return isJson ? packageJsonKeys(line, objects) : lineTokens(line, ecosystem)
   })
 }
 
@@ -184,17 +183,39 @@ function lines(text: string): string[] {
     .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('//'))
 }
 
+/** Os candidatos de uma linha de texto. Numa frase, só conta o comando entre crases: "Instale com `npm i zod`.". */
+function lineTokens(line: string, ecosystem: CheckEcosystem): string[] {
+  const cleaned = clean(line)
+  if (line.includes('`') && !isCommand(cleaned)) {
+    const commandSpans = [...line.matchAll(/`([^`]+)`/g)].map(([, span]) => clean(span)).filter(isCommand)
+    if (commandSpans.length > 0) return commandSpans.flatMap((span) => tokens(span, ecosystem))
+  }
+  return tokens(cleaned, ecosystem)
+}
+
 /**
  * A linha sem marcador de lista, sem a marcação do markdown (`**negrito**`, `*itálico*`, `__negrito__`,
- * `` `código` ``), sem prompt de terminal (`$ `, `~/app$ `, `PS C:\app> `) e sem a barra que continua a linha seguinte.
+ * `` `código` ``), sem o que vem antes do comando (o ambiente virtual `(venv)`, o prompt `$ `, `~/app$ ` ou
+ * `PS C:\app> `, o `RUN` do Dockerfile e variáveis como `NODE_ENV=dev`) e sem a barra que continua a linha seguinte.
  */
 function clean(line: string): string {
-  return line
+  const cleaned = line
     .replace(/^([-*•]|\d+[.)])\s+/, '')
     .replace(/[*`]/g, '')
     .replace(/\b__|__\b/g, '')
+    .replace(/^\([\w.-]*\)\s+/, '')
     .replace(/^(\S*\$|>|PS [^>]*>|[A-Za-z]:\\[^>]*>)\s*/, '')
+    .replace(/^RUN\s+/, '')
     .replace(/\s\\$/, '')
+  return withoutEnvironment(cleaned)
+}
+
+/** O comando sem as variáveis de ambiente da frente, como `NODE_ENV=dev npm i zod`. Outra linha fica como está. */
+function withoutEnvironment(line: string): string {
+  const variables = /^([A-Z_][A-Z0-9_]*=\S*\s+)+/.exec(line)
+  if (variables === null) return line
+  const rest = line.slice(variables[0].length)
+  return isCommand(rest) ? rest : line
 }
 
 /**
@@ -308,7 +329,12 @@ function tokens(line: string, ecosystem: CheckEcosystem): string[] {
 /** Se o trecho abre com uma ferramenta seguida de mais alguma coisa. Uma palavra sozinha, como `yarn`, é item de lista. */
 function isCommand(content: string): boolean {
   const firstWords = content.trim().split(/\s+/, 2)
-  return firstWords.length > 1 && COMMAND_STARTS.has(unquote(firstWords[0]).toLowerCase())
+  return firstWords.length > 1 && COMMAND_STARTS.has(toolName(firstWords[0]))
+}
+
+/** O nome da ferramenta sem versão nem extensão: `python3.11` e `python.exe` são `python`; `pip3.12` é `pip`. */
+function toolName(word: string): string {
+  return unquote(word).toLowerCase().replace(/\.exe$/, '').replace(/^(python|pip)3?(\.\d+)*$/, '$1')
 }
 
 /**
@@ -316,7 +342,8 @@ function isCommand(content: string): boolean {
  * quando a linha começa por uma ferramenta: no requirements.txt ele abre o marcador de ambiente.
  */
 function commands(content: string, commandLine: boolean): string[] {
-  const parts = content.split(/&&|\|\|?/)
+  // O & sozinho separa comandos no cmd do Windows: `cd app & npm i express`.
+  const parts = content.split(/&&?|\|\|?/)
   return commandLine ? parts.flatMap((part) => part.split(';')) : parts
 }
 
@@ -359,17 +386,46 @@ function words(content: string): string[] {
 
 /** Os pacotes de um comando de instalação, ou nenhum, se o comando não instala. */
 function installArguments(words: string[]): string[] {
-  if (words.length === 0) return []
-  const command = words[0].toLowerCase() === 'sudo' ? words.slice(1) : words
-  const lower = command.map((word) => word.toLowerCase())
+  const command = withoutSudo(words)
+  if (command.length === 0) return []
+  const tool = toolName(command[0])
+  const options = optionsOf(tool)
   for (const [prefix, args] of INSTALL_COMMANDS) {
-    const prefixWords = prefix.split(' ')
-    if (prefixWords.every((word, i) => lower[i] === word)) {
-      // O verbo fecha o comando: em `pip install uv`, o uv é o pacote.
-      return packageArguments(command.slice(prefixWords.length), args, optionsOf(lower[0]))
-    }
+    const end = prefixEnd(command, tool, prefix.split(' '), options)
+    // O verbo fecha o comando: em `pip install uv`, o uv é o pacote.
+    if (end !== -1) return packageArguments(command.slice(end), args, options)
   }
   return []
+}
+
+/** As opções do sudo que levam valor, como `-u usuario`. */
+const SUDO_OPTIONS_WITH_VALUE = new Set(['-u', '-g', '-C', '-D', '-U', '-p', '-r', '-t', '-T', '-h'])
+
+function withoutSudo(words: string[]): string[] {
+  if (words.length === 0 || words[0].toLowerCase() !== 'sudo') return words
+  let i = 1
+  while (i < words.length && words[i].startsWith('-')) i += SUDO_OPTIONS_WITH_VALUE.has(words[i]) ? 2 : 1
+  return words.slice(i)
+}
+
+/**
+ * Onde termina o comando `prefix` em `command`, ou -1 se não é ele. Entre as palavras do comando podem vir opções,
+ * como em `npm --prefix web i zod` e `py -3 -m pip install`, e o `workspace <nome>` do yarn.
+ */
+function prefixEnd(command: string[], tool: string, prefix: string[], options: OptionRules): number {
+  if (tool !== prefix[0]) return -1
+  let i = 1
+  for (const expected of prefix.slice(1)) {
+    while (i < command.length && command[i].toLowerCase() !== expected) {
+      const [option, inlineValue] = splitOption(command[i])
+      if (option.startsWith('-')) i += options.withValue.has(option) && inlineValue === undefined ? 2 : 1
+      else if (tool === 'yarn' && option.toLowerCase() === 'workspace') i += 2
+      else return -1
+    }
+    if (i >= command.length) return -1
+    i++
+  }
+  return i
 }
 
 function packageArguments(words: string[], args: PackageArguments, options: OptionRules): string[] {
