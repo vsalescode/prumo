@@ -69,8 +69,7 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
 
         {state.status === 'ready' && state.coverage.count > 0 && (
           <p className="alerts-coverage">
-            {coverageText(state.coverage, ALERT_ECOSYSTEM_LABEL[ecosystem])} Um pacote que não aparece aqui pode ter
-            alertas mais antigos.
+            {coverageText(state.coverage, ALERT_ECOSYSTEM_LABEL[ecosystem])}
           </p>
         )}
 
@@ -112,7 +111,11 @@ export function AlertsLayout({ page, title, lede, ecosystem, state, onRetry, sou
 }
 
 function coverageText({ count, since }: Coverage, ecosystemLabel: string): string {
-  const what = count === 1 ? `o alerta mais recente do ${ecosystemLabel}` : `os ${count} alertas mais recentes do ${ecosystemLabel}`
-  if (since === null) return `A lista traz só ${what}.`
-  return count === 1 ? `A lista traz só ${what}, publicado em ${formatDay(since)}.` : `A lista traz só ${what}, publicados desde ${formatDay(since)}.`
+  // Não dá para saber se o ecossistema tem mais alertas que os buscados, então o texto diz como a lista é feita em vez
+  // de afirmar que ela está cortada.
+  const intro = 'O Prumo busca no GitHub só os alertas mais recentes, até 100 por ecossistema.'
+  const what = count === 1 ? `Nesta lista está 1 alerta do ${ecosystemLabel}` : `Nesta lista estão ${count} alertas do ${ecosystemLabel}`
+  if (since === null) return `${intro} ${what}.`
+  const when = count === 1 ? `publicado em ${formatDay(since)}` : `publicados desde ${formatDay(since)}`
+  return `${intro} ${what}, ${when}. Alertas mais antigos que esses ficam de fora.`
 }

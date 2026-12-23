@@ -33,7 +33,7 @@ export function CompromisedScreen({ ecosystem }: { ecosystem: AlertEcosystem }) 
               status: 'ready',
               updatedAt: alerts.report.updatedAt,
               warnings: alerts.report.warnings,
-              coverage: { count: alerts.report.packages.length, since: oldestPublished(alerts.report.packages) },
+              coverage: { count: countAdvisories(alerts.report.packages), since: oldestPublished(alerts.report.packages) },
             }
           : alerts
       }
@@ -43,6 +43,11 @@ export function CompromisedScreen({ ecosystem }: { ecosystem: AlertEcosystem }) 
       {alerts.status === 'ready' && <CompromisedList packages={alerts.report.packages} ecosystemLabel={label} />}
     </AlertsLayout>
   )
+}
+
+/** Um alerta pode listar vários pacotes, e cada pacote vira um item da lista: aqui contam os alertas. */
+function countAdvisories(packages: CompromisedPackage[]): number {
+  return new Set(packages.map((p) => p.advisoryId)).size
 }
 
 function CompromisedList({ packages, ecosystemLabel }: { packages: CompromisedPackage[]; ecosystemLabel: string }) {
@@ -63,7 +68,7 @@ function CompromisedList({ packages, ecosystemLabel }: { packages: CompromisedPa
         </ul>
       ) : (
         <p className="empty">
-          Nenhuma versão sequestrada entre os {packages.length} alertas mais recentes do {ecosystemLabel}. É o caso comum: quase todo
+          Nenhuma versão sequestrada nos alertas do {ecosystemLabel}. É o caso comum: quase todo
           alerta de malware é de um pacote criado para atacar, listado abaixo.
         </p>
       )}
