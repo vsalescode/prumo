@@ -505,10 +505,34 @@ function commandTokens(command: string, reading: Reading, commandLine: boolean):
   const options = ecosystem === 'PYPI' ? PYTHON_OPTIONS : NPM_OPTIONS
   return content.split(',').flatMap((item) => {
     const itemWords = withoutTrailingVersion(packageArguments(words(item), 'all', options))
-    if (itemWords.length === 1 && !isCommonWord(itemWords[0])) return itemWords
+    if (itemWords.length === 1 && !isCommonWord(itemWords[0])) {
+      const name = ecosystem === 'NPM' ? npmNameFromProse(itemWords[0]) : itemWords[0]
+      if (name !== null) return [name]
+    }
     if (itemWords.length > 0) reading.ignored.push(itemWords.join(' '))
     return []
   })
+}
+
+/**
+ * Nomes que a prosa escreve de outro jeito que o pacote: "Next.js" é o pacote `next`. `null` é o que não é pacote do
+ * registro, como o próprio Node.js.
+ */
+const NPM_PROSE_NAMES: ReadonlyMap<string, string | null> = new Map([
+  ['next.js', 'next'], ['nextjs', 'next'], ['vue.js', 'vue'], ['vuejs', 'vue'], ['nuxt.js', 'nuxt'], ['nuxtjs', 'nuxt'],
+  ['react.js', 'react'], ['reactjs', 'react'], ['express.js', 'express'], ['expressjs', 'express'], ['three.js', 'three'],
+  ['d3.js', 'd3'], ['nest.js', '@nestjs/core'], ['nestjs', '@nestjs/core'], ['node.js', null], ['nodejs', null],
+])
+
+/**
+ * O nome de pacote do npm de um item de lista. O npm diferencia maiúsculas e todo pacote novo é em minúsculas: "Zod", na
+ * prosa, é o `zod`, e consultar "Zod" daria um "não existe" falso. Comando e package.json ficam como estão.
+ */
+function npmNameFromProse(word: string): string | null {
+  const lower = word.toLowerCase()
+  const versionAt = lower.indexOf('@', lower.startsWith('@') ? 1 : 0)
+  const bare = versionAt === -1 ? lower : lower.slice(0, versionAt)
+  return NPM_PROSE_NAMES.has(bare) ? (NPM_PROSE_NAMES.get(bare) ?? null) : lower
 }
 
 /** `react 18`, `express v4` e `requests 2.31.0` são o nome seguido da versão. */

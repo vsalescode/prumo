@@ -121,6 +121,14 @@ describe('parseNames no npm', () => {
     })
   })
 
+  it('lê no npm o nome da prosa em minúsculas e pelo nome do pacote', () => {
+    const text = '- Zod\n- Express 4\n- Next.js 14\n- Vue.js\n- Node.js'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['zod', 'express', 'next', 'vue'], ignored: ['Node.js'] })
+    expect(parseNames('npm i JSONStream', 'NPM').names).toEqual(['JSONStream'])
+    expect(parseNames('- Django\n- Flask', 'PYPI').names).toEqual(['Django', 'Flask'])
+  })
+
   it('lê o nome seguido da versão', () => {
     expect(parseNames('- react 18\n- express v4\n+ zod 3.23.8', 'NPM').names).toEqual(['react', 'express', 'zod'])
     expect(parseNames('requests 2.31.0\nSuccessfully installed urllib3-2.0.4 idna-3.6', 'PYPI')).toEqual({
