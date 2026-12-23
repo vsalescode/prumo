@@ -31,7 +31,7 @@ export function BeforeInstallScreen() {
           plataforma, que traz recursos novos, mas também pode mudar comportamentos, marcar recursos como obsoletos e
           remover alguns. Leia as notas de lançamento e o guia de migração antes de trocar. Se o seu projeto está numa
           versão anterior, ela serve enquanto não for mais velha que a da coluna Mais antiga com suporte. Já as atualizações da mesma versão,
-          como de 25.0.1 para 25.0.2, trazem correções e valem instalar.
+          como de 25.0.1 para 25.0.2, trazem correções e vale instalá-las.
         </p>
 
         {state.status === 'ready' && (

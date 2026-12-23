@@ -480,6 +480,7 @@ a {
 .report-meta {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   justify-content: safe flex-end;
   align-items: center;
   column-gap: 8px;
@@ -1362,7 +1363,6 @@ a {
 /* Abaixo disso as quatro abas, o resumo do relatório e os botões não cabem numa linha: as abas descem para uma segunda
    linha, que rola de lado se não couber. */
 @media (max-width: 1140px) {
-  /* As abas descem para uma segunda linha, que rola de lado se não couber. */
   .header-inner {
     flex-wrap: wrap;
     height: auto;
