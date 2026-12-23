@@ -89,7 +89,21 @@ function tokens(line: string, ecosystem: CheckEcosystem): string[] {
   // Nenhuma regex daqui começa por `\s*` ou `\s+`, nem varre até o fim da linha a partir de cada `[`: o texto colado
   // pode ser enorme, e uma regex que recomeça em cada espaço leva segundos numa linha de 40 mil caracteres.
   const comment = line.search(/\s#/)
-  let content = comment === -1 ? line : line.slice(0, comment)
+  return commands(comment === -1 ? line : line.slice(0, comment)).flatMap((command) => commandTokens(command, ecosystem))
+}
+
+/**
+ * Os comandos de uma linha encadeada, como `npm i a && npm i b` ou `pip install x; pip install y`. O `;` só separa
+ * quando a linha começa por uma ferramenta: no requirements.txt ele abre o marcador de ambiente.
+ */
+function commands(content: string): string[] {
+  const parts = content.split(/&&|\|\|?/)
+  const firstWord = unquote(content.trimStart().split(/\s/, 1)[0]).toLowerCase()
+  return COMMAND_WORDS.has(firstWord) ? parts.flatMap((part) => part.split(';')) : parts
+}
+
+function commandTokens(command: string, ecosystem: CheckEcosystem): string[] {
+  let content = command
   if (ecosystem === 'PYPI') {
     // Marcador de ambiente, extras e faixa de versão podem ter vírgula e espaço (`Django>=4,<5`,
     // `requests[socks,security]`): saem antes de separar os nomes.

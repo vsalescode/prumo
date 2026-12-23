@@ -21,6 +21,12 @@ describe('parseNames no npm', () => {
     ])
   })
 
+  it('separa os comandos encadeados na mesma linha', () => {
+    const text = 'npm i express && npm i -D vitest || yarn add zod; pnpm add hono | npm i ms'
+
+    expect(parseNames(text, 'NPM')).toEqual({ names: ['express', 'vitest', 'zod', 'hono', 'ms'], ignored: [] })
+  })
+
   it('tira a versão sem confundir o @ do escopo', () => {
     expect(parseNames('@types/node@20.11.0 lodash@latest @scope/pkg', 'NPM').names)
       .toEqual(['@types/node', 'lodash', '@scope/pkg'])
@@ -91,6 +97,12 @@ describe('parseNames no PyPI', () => {
     const text = 'pip install flask gunicorn\npython -m pip install --upgrade httpx\nuv add ruff\npoetry add pytest'
 
     expect(parseNames(text, 'PYPI').names).toEqual(['flask', 'gunicorn', 'httpx', 'ruff', 'pytest'])
+  })
+
+  it('separa os comandos encadeados sem confundir o ; do marcador de ambiente', () => {
+    const text = 'pip install flask; pip install httpx && uv add ruff\nnumpy; python_version >= "3.9"'
+
+    expect(parseNames(text, 'PYPI')).toEqual({ names: ['flask', 'httpx', 'ruff', 'numpy'], ignored: [] })
   })
 
   it('trata como repetidos os nomes iguais pela PEP 503', () => {
