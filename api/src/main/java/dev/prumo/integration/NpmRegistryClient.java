@@ -123,7 +123,8 @@ public class NpmRegistryClient {
         return url != null && url.isString() ? RepositoryUrl.normalize(url.asString()) : null;
     }
 
-    static boolean isValidName(String packageName) {
+    /** Nome que o registro do npm aceita, com escopo ou sem. */
+    public static boolean isValidName(String packageName) {
         return packageName != null && PACKAGE_NAME.matcher(packageName).matches();
     }
 

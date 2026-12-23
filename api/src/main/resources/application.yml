@@ -92,6 +92,12 @@ prumo:
     # Depois disso o relatório sai com o que chegou, marcado como incompleto.
     timeout: 20s
 
+  check:
+    # Verificação "esse pacote existe mesmo?": cada nome custa até quatro consultas externas.
+    max-packages: 50
+    max-concurrent-lookups: 8
+    timeout: 15s
+
   cors:
     # Origens do front, separadas por vírgula. Vazio desliga o CORS (em desenvolvimento o Vite faz proxy).
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
