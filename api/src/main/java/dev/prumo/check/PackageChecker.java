@@ -76,7 +76,13 @@ public class PackageChecker {
         }
     }
 
-    /** Executor de uma verificação: limita as consultas simultâneas e corta tudo no prazo total. */
+    /**
+     * Executor de uma verificação: limita as consultas simultâneas e corta a espera no prazo total.
+     *
+     * <p>Passado o prazo, a chamada que já saiu não é interrompida: interromper no meio do HTTP vira falha de rede, que
+     * conta no circuito do serviço e abriria o circuito por causa de uma lista grande. Ela termina sozinha e deixa a
+     * resposta no cache. A que ainda esperava vez nem sai.
+     */
     private static final class Deadline implements AutoCloseable {
 
         private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -93,6 +99,9 @@ public class PackageChecker {
             return executor.submit(() -> {
                 permits.acquire();
                 try {
+                    if (System.nanoTime() - deadline > 0) {
+                        throw new TimeoutException("prazo da verificação passou antes da consulta sair");
+                    }
                     return lookup.call();
                 } finally {
                     permits.release();
@@ -108,7 +117,7 @@ public class PackageChecker {
             try {
                 return Lookup.ok(future.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS));
             } catch (TimeoutException e) {
-                future.cancel(true);
+                future.cancel(false);
                 return failed(service, "passou do prazo da verificação");
             } catch (ExecutionException e) {
                 ExternalService failing = e.getCause() instanceof ExternalServiceException external
@@ -130,7 +139,7 @@ public class PackageChecker {
 
         @Override
         public void close() {
-            executor.shutdownNow();
+            executor.shutdown();
         }
     }
 }

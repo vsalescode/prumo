@@ -16,6 +16,9 @@ import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -106,6 +109,33 @@ class PackageCheckerTest {
         assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
         assertThat(check.verdict()).isEqualTo(Verdict.UNCHECKED);
         assertThat(check.unavailable()).containsExactly("npm registry");
+    }
+
+    @Test
+    void deadlineNeitherInterruptsCallsInFlightNorStartsQueuedOnes() throws InterruptedException {
+        PackageChecker hurried = checker(50, 1, Duration.ofMillis(100));
+        AtomicInteger calls = new AtomicInteger();
+        AtomicBoolean interrupted = new AtomicBoolean();
+        CountDownLatch finished = new CountDownLatch(1);
+        when(registry.facts(any(), anyString())).thenAnswer(invocation -> {
+            calls.incrementAndGet();
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                interrupted.set(true);
+            }
+            finished.countDown();
+            return Optional.of(CHALK);
+        });
+        when(osv.malware(anyString(), anyString())).thenReturn(List.of());
+
+        List<PackageCheck> checks = hurried.check(CheckEcosystem.NPM, List.of("chalk", "debug", "ms"));
+
+        assertThat(checks).extracting(PackageCheck::verdict).containsOnly(Verdict.UNCHECKED);
+        assertThat(finished.await(2, TimeUnit.SECONDS)).isTrue();
+        Thread.sleep(200);
+        assertThat(interrupted).isFalse();
+        assertThat(calls).hasValue(1);
     }
 
     @Test
