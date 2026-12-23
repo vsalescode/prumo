@@ -25,10 +25,15 @@ public class PypiClient {
         this.caller = caller;
     }
 
+    /** Nome de projeto que o PyPI aceita. */
+    public static boolean isValidName(String name) {
+        return name != null && PROJECT_NAME.matcher(name).matches();
+    }
+
     /** @return vazio se o pacote não existe, o que no PyPI quase sempre quer dizer que o malware já foi apagado */
     @Cacheable(cacheNames = CacheNames.PYPI_HISTORY, key = "#name")
     public Optional<PackageHistory> history(String name) {
-        if (name == null || !PROJECT_NAME.matcher(name).matches()) {
+        if (!isValidName(name)) {
             return Optional.empty();
         }
         URI uri = URI.create(baseUrl + "/pypi/" + name + "/json");
@@ -42,7 +47,7 @@ public class PypiClient {
      */
     @Cacheable(cacheNames = CacheNames.PYPI_PROJECT, key = "#name")
     public Optional<PypiProject> project(String name) {
-        if (name == null || !PROJECT_NAME.matcher(name).matches()) {
+        if (!isValidName(name)) {
             return Optional.empty();
         }
         URI uri = URI.create(baseUrl + "/pypi/" + name + "/json");
