@@ -33,7 +33,7 @@ spring:
       connect-timeout: 3s
       read-timeout: 5s
   cache:
-    cache-names: maven-versions,npm-latest,osv-queries,osv-vulnerabilities,end-of-life
+    cache-names: maven-versions,npm-latest,npm-history,pypi-history,osv-queries,osv-vulnerabilities,end-of-life
     # Versões, vulnerabilidades e ciclos de suporte mudam pouco ao longo do dia.
     caffeine:
       # recordStats liga as métricas de acerto e falta de cada cache.
@@ -95,8 +95,18 @@ prumo:
     window: 1m
     max-tracked-clients: 10000
 
+  alerts:
+    # As abas de alertas são buscadas só por esta atualização agendada; a requisição lê a cópia em memória.
+    refresh-enabled: ${ALERTS_REFRESH_ENABLED:true}
+    refresh-interval: 15m
+    max-concurrent-lookups: 4
+
   integrations:
     maven-central-url: https://repo1.maven.org/maven2
     npm-registry-url: https://registry.npmjs.org
+    pypi-url: https://pypi.org
     osv-url: https://api.osv.dev
     end-of-life-url: https://endoflife.date
+    github-api-url: https://api.github.com
+    # Opcional. Sem token, a API do GitHub aceita 60 requisições por hora por IP; com token, 5000.
+    github-token: ${GITHUB_TOKEN:}
