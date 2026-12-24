@@ -1,5 +1,5 @@
 import { ChevronRight, CircleAlert, LoaderCircle, Plus, TriangleAlert, Undo2, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import type { CheckEcosystem, PackageCheck } from '../api/types'
 import { Header } from '../layout/Header'
 import { Skeleton } from '../layout/PageStates'
@@ -24,6 +24,22 @@ export function CheckScreen({ state }: { state: PackageCheckState }) {
   useEffect(() => {
     if (error) alertRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }, [error])
+
+  // Durante a consulta os campos ficam travados e o foco cai no body; ao cancelar ou dar erro, ele volta ao botão.
+  const verifyRef = useRef<HTMLButtonElement>(null)
+  const wasLoading = useRef(loading)
+  useEffect(() => {
+    if (wasLoading.current && !loading && document.activeElement === document.body) verifyRef.current?.focus()
+    wasLoading.current = loading
+  }, [loading])
+
+  // O resultado novo leva o foco ao título dele, para o leitor de tela anunciar. Voltar à aba não rouba o foco.
+  const resultRef = useRef<HTMLHeadingElement>(null)
+  const shownResult = useRef(state.result)
+  useEffect(() => {
+    if (state.result && state.result !== shownResult.current) resultRef.current?.focus()
+    shownResult.current = state.result
+  }, [state.result])
 
   return (
     <>
@@ -157,7 +173,13 @@ export function CheckScreen({ state }: { state: PackageCheckState }) {
                   Cancelar
                 </button>
               )}
-              <button type="button" className="button button-primary" disabled={!canSubmit} onClick={state.submit}>
+              <button
+                ref={verifyRef}
+                type="button"
+                className="button button-primary"
+                disabled={!canSubmit}
+                onClick={state.submit}
+              >
                 {loading ? (
                   <>
                     <LoaderCircle className="spin" size={16} aria-hidden="true" /> Verificando
@@ -201,7 +223,7 @@ export function CheckScreen({ state }: { state: PackageCheckState }) {
         )}
 
         {loading && <Skeleton label="Verificando os pacotes" />}
-        {!loading && state.result && <Result result={state.result} stale={state.stale} />}
+        {!loading && state.result && <Result result={state.result} stale={state.stale} headingRef={resultRef} />}
 
         <footer className="alerts-source">
           <p>
@@ -270,7 +292,15 @@ function AddName({ state }: { state: PackageCheckState }) {
   )
 }
 
-function Result({ result, stale }: { result: CheckResult; stale: boolean }) {
+function Result({
+  result,
+  stale,
+  headingRef,
+}: {
+  result: CheckResult
+  stale: boolean
+  headingRef: RefObject<HTMLHeadingElement | null>
+}) {
   const { ecosystem, packages } = result.report
   const titleId = useId()
   const sorted = [...packages].sort((a, b) => VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict))
@@ -279,7 +309,7 @@ function Result({ result, stale }: { result: CheckResult; stale: boolean }) {
   return (
     <section className="check-result" aria-labelledby={titleId}>
       <div className="check-result-head">
-        <h2 id={titleId} className="check-heading">
+        <h2 id={titleId} className="check-heading" ref={headingRef} tabIndex={-1}>
           Resultado no {REGISTRY_LABEL[ecosystem]}
         </h2>
         <p className="check-counts">

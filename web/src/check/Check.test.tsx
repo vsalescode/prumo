@@ -80,7 +80,8 @@ describe('aba Esse pacote existe?', () => {
     await user.click(screen.getByRole('button', { name: 'Verificar 4 pacotes' }))
 
     expect(sentNames(fetchMock)).toEqual({ ecosystem: 'PYPI', names: ['requests', 'reqeusts', 'numpy', 'colorsys2'] })
-    expect(await screen.findByRole('heading', { name: 'Resultado no PyPI' })).toBeInTheDocument()
+    // O foco vai para o resultado, para o leitor de tela anunciar que ele chegou.
+    expect(await screen.findByRole('heading', { name: 'Resultado no PyPI' })).toHaveFocus()
   })
 
   it('mostra o resultado do mais grave para o mais tranquilo, com os motivos em português', async () => {
@@ -216,6 +217,20 @@ describe('aba Esse pacote existe?', () => {
     expect(alert).toHaveTextContent('Muitas verificações seguidas')
     expect(alert).toHaveTextContent(/Você pode verificar de novo em 30 s/)
     expect(screen.getByRole('button', { name: 'Verificar 1 pacote' })).toBeDisabled()
+  })
+
+  it('ao cancelar, o foco volta ao botão de verificar', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))),
+    ))
+    render(<App />)
+    await user.type(screen.getByLabelText('Texto com os pacotes'), 'npm i express')
+    await user.click(screen.getByRole('button', { name: 'Verificar 1 pacote' }))
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.getByRole('button', { name: 'Verificar 1 pacote' })).toHaveFocus()
   })
 
   it('guarda a lista ao ir a outra aba e voltar', async () => {
