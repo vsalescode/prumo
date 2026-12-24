@@ -85,7 +85,7 @@ Vale para qualquer `npm install`, `pnpm add`, `yarn add`, `pip install`, `uv add
 |---|---|
 | `ESTABLISHED` | Pode seguir. Comente só os sinais que vierem: `DEPRECATED` (sugira o substituto que o autor indicar), `INSTALL_SCRIPTS` (o pacote roda código na instalação) ou `NO_REPOSITORY`. |
 | `NOT_FOUND` | Não instale. Se vier `suggestion`, pergunte se era esse o nome. |
-| `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Se o pacote já estiver no projeto, avise com destaque. |
+| `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Procure o nome no lockfile, que inclui as dependências indiretas, e, se ele já estiver no projeto, avise com destaque. Se vier também `LOOKALIKE`, o pacote imita o do `detail`: pergunte se era esse que a pessoa queria. |
 | `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. |
 | `UNCHECKED` | Diga quais serviços não responderam (`unavailable`). Se vier o sinal `COMPROMISED_VERSIONS`, existe registro de malware para o nome, e isso vem antes da pergunta. Depois pergunte se a pessoa quer seguir sem a conferência. |
 
@@ -104,9 +104,11 @@ O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para
 | `NO_REPOSITORY` | Não aponta para um repositório de código | `null` |
 | `DEPRECATED` | O autor marcou como descontinuado | a mensagem do autor |
 
-Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail` e, se ela disser que sim, confira esse nome na mesma rota antes de instalar.
+Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail`.
 
-Quando a lista mistura vereditos, instale só os `ESTABLISHED` que o usuário pediu, numa chamada, e deixe os outros esperando a resposta dele.
+Um nome que a pessoa aceitar no lugar do que pediu, seja o `suggestion` de um `NOT_FOUND` ou o `detail` de um `LOOKALIKE`, passa pela mesma rota antes de ser instalado. Junte todos os nomes aceitos numa chamada só.
+
+Quando a lista mistura vereditos, resolva tudo antes de instalar: mostre o resultado de cada nome, faça as perguntas e confira os nomes aceitos. Depois rode uma instalação só, com os `ESTABLISHED` que o usuário pediu e os que ele aceitou. Os que ele pediu não precisam de outra confirmação, porque foi ele quem pediu. Instalar tudo de uma vez evita mexer duas vezes no lockfile.
 
 A verificação não cobre Maven. Para dependência Maven nova, diga que o Prumo não confere a existência dela e siga para os alertas.
 
