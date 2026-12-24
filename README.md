@@ -7,6 +7,8 @@ Verificador de saúde de dependências. Na aba **Saúde do projeto**, você cola
 
 Duas abas acompanham o que acabou de ser publicado no npm, no Maven e no PyPI: **Pacotes maliciosos**, com o malware publicado e as versões sequestradas de pacotes de verdade, e **Vulnerabilidades recentes**, com as vulnerabilidades mais recentes e a versão que corrige cada uma.
 
+Antes de instalar o que uma IA ou um tutorial sugeriu, a aba **Esse pacote existe?** confere a lista de pacotes do npm ou do PyPI: você cola o comando de instalação, a lista ou o trecho do `package.json` ou do `requirements.txt`, confere os nomes que o Prumo leu e vê, para cada um, se ele existe, se tem registro de malware ou se é novo e pouco usado demais para confiar de olhos fechados.
+
 Para quem está começando, a aba **Qual versão instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
 
 O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
@@ -16,11 +18,13 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Tes
 <details>
 <summary>Mais telas</summary>
 
-![Tela inicial com as quatro abas do Prumo](docs/img/inicio.png)
+![Tela inicial com as cinco abas do Prumo](docs/img/inicio.png)
 
 ![Tela de colar o manifesto](docs/img/colar.png)
 
 ![Relatório no tema escuro com a vulnerabilidade aberta](docs/img/relatorio-escuro.png)
+
+![Aba Esse pacote existe? com um nome que não existe no npm e a sugestão do nome certo](docs/img/esse-pacote-existe.png)
 
 ![Aba Pacotes maliciosos com as versões sequestradas do PyPI](docs/img/comprometidos.png)
 
@@ -48,7 +52,7 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Tes
 flowchart LR
   user([Navegador]) --> web[Front React<br/>estático]
   web -- POST /api/v1/analyses --> api[API Spring Boot]
-  api --> cache[(Cache Caffeine<br/>6 h)]
+  api --> cache[(Cache Caffeine<br/>6 h, 30 min no OSV<br/>e nos manifestos da verificação)]
   api --> db[(PostgreSQL<br/>histórico das análises)]
   cache -.-> maven[Maven Central]
   cache -.-> npm[npm registry]
@@ -58,6 +62,8 @@ flowchart LR
   api --> alerts[(Abas de alertas<br/>em memória)]
   job[Atualização a cada 15 min] -.-> gh[GitHub Advisory Database]
   job -.-> alerts
+  web -- POST /api/v1/package-checks --> api
+  cache -.-> pypi[PyPI]
   web -- GET /api/v1/releases --> api
   api --> releases[(Versões indicadas<br/>em memória)]
   job2[Atualização a cada hora] -.-> eol
@@ -132,6 +138,16 @@ curl http://localhost:8080/api/v1/releases
 ```
 
 Para cada produto vêm o ciclo indicado (`recommended`), com a última versão, se é LTS e a data de fim de suporte; o ciclo mais novo (`newest`), só quando é outro; e o ciclo mais antigo que ainda tem suporte (`oldestSupported`). O `updatedAt` é a consulta mais antiga entre os produtos da lista. Quando um produto falhou, está atrasado ou ficou sem ciclo com suporte, `complete` vem `false` e `warnings` diz qual. Como nas abas de alertas, a rota responde 503 com `Retry-After` até a primeira atualização terminar.
+
+### Verificação de pacotes
+
+```bash
+curl -X POST http://localhost:8080/api/v1/package-checks \
+  -H "Content-Type: application/json" \
+  -d '{"ecosystem":"NPM","names":["express","expresss-validator"]}'
+```
+
+`ecosystem` aceita `NPM` e `PYPI`. Cada nome volta com um `verdict`: `NOT_FOUND`, `MALICIOUS`, `SUSPICIOUS`, `ESTABLISHED` ou `UNCHECKED`, este quando um serviço não respondeu e não deu para decidir. Junto vêm os sinais que pesaram (`signals`), o "você quis dizer" de um nome que não existe (`suggestion`) e os serviços que falharam (`unavailable`). A regra está no [ADR 0012](docs/adr/0012-veredito-da-verificacao-de-pacotes.md). Uma verificação aceita até 50 nomes sem repetidos, e cada IP pode fazer 10 por minuto, numa cota separada da análise.
 
 Erros voltam no formato da RFC 9457 (`application/problem+json`).
 
@@ -212,5 +228,6 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [Abas de alertas pelo GitHub Advisory Database, em memória](docs/adr/0009-alertas-pelo-github-advisory-em-memoria.md)
 - [Métricas da API só no teste de carga, com Prometheus e Grafana locais](docs/adr/0010-metricas-so-no-teste-de-carga.md)
 - [Versão indicada pelo endoflife.date, atualizada de hora em hora](docs/adr/0011-versao-indicada-pelo-endoflife-date.md)
+- [Veredito da verificação de pacotes pelo registro e pelo OSV](docs/adr/0012-veredito-da-verificacao-de-pacotes.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).

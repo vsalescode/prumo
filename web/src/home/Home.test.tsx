@@ -16,6 +16,7 @@ describe('tela inicial', () => {
     expect(paths.map((link) => link.getAttribute('href'))).toEqual([
       '#/saude-do-projeto',
       '#/qual-versao-instalar',
+      '#/esse-pacote-existe',
       '#/pacotes-maliciosos',
       '#/vulnerabilidades-recentes',
     ])
