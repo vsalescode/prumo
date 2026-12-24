@@ -6,17 +6,19 @@ import { CommandBlock } from './CommandBlock'
 const SKILL_FOLDER = 'https://github.com/vsalescode/prumo/tree/main/skill/prumo'
 const RAW = 'https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo'
 
-/** Os mesmos comandos do README: baixam o SKILL.md e o script do Node para a pasta de skills do Claude Code. */
+/** Os mesmos comandos do README: baixam o SKILL.md e os dois scripts para a pasta de skills do Claude Code. */
 const INSTALL_BASH = [
   'mkdir -p ~/.claude/skills/prumo/scripts',
   `curl -fsSL ${RAW}/SKILL.md -o ~/.claude/skills/prumo/SKILL.md`,
   `curl -fsSL ${RAW}/scripts/node-minimo.js -o ~/.claude/skills/prumo/scripts/node-minimo.js`,
+  `curl -fsSL ${RAW}/scripts/na-faixa.js -o ~/.claude/skills/prumo/scripts/na-faixa.js`,
 ].join('\n')
 
 const INSTALL_POWERSHELL = [
   'New-Item -ItemType Directory -Force "$HOME\\.claude\\skills\\prumo\\scripts" | Out-Null',
   `curl.exe -fsSL ${RAW}/SKILL.md -o "$HOME\\.claude\\skills\\prumo\\SKILL.md"`,
   `curl.exe -fsSL ${RAW}/scripts/node-minimo.js -o "$HOME\\.claude\\skills\\prumo\\scripts\\node-minimo.js"`,
+  `curl.exe -fsSL ${RAW}/scripts/na-faixa.js -o "$HOME\\.claude\\skills\\prumo\\scripts\\na-faixa.js"`,
 ].join('\n')
 
 /** O que a skill faz, na ordem das seções do SKILL.md. */
@@ -117,13 +119,13 @@ export function SkillScreen() {
             Como instalar
           </h2>
           <p>
-            Baixe os dois arquivos para a pasta de skills do Claude Code. No Linux, no macOS ou no Git Bash:
+            Baixe os três arquivos para a pasta de skills do Claude Code. No Linux, no macOS ou no Git Bash:
           </p>
           <CommandBlock label="Comandos para o bash" command={INSTALL_BASH} />
           <p>No PowerShell:</p>
           <CommandBlock label="Comandos para o PowerShell" command={INSTALL_POWERSHELL} />
           <p>
-            A skill chama a API com o <code>curl</code>, e o script da versão mínima do Node precisa do <code>node</code>.
+            A skill chama a API com o <code>curl</code>, e os scripts precisam do <code>node</code>.
             Para usar outra instância da API, defina a variável <code>PRUMO_API_URL</code>.
           </p>
         </section>

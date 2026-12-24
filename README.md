@@ -52,6 +52,7 @@ Para instalar, copie os arquivos para a pasta de skills do Claude Code:
 mkdir -p ~/.claude/skills/prumo/scripts
 curl -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/SKILL.md -o ~/.claude/skills/prumo/SKILL.md
 curl -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/scripts/node-minimo.js -o ~/.claude/skills/prumo/scripts/node-minimo.js
+curl -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/scripts/na-faixa.js -o ~/.claude/skills/prumo/scripts/na-faixa.js
 ```
 
 No PowerShell:
@@ -60,6 +61,7 @@ No PowerShell:
 New-Item -ItemType Directory -Force "$HOME\.claude\skills\prumo\scripts" | Out-Null
 curl.exe -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/SKILL.md -o "$HOME\.claude\skills\prumo\SKILL.md"
 curl.exe -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/scripts/node-minimo.js -o "$HOME\.claude\skills\prumo\scripts\node-minimo.js"
+curl.exe -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/scripts/na-faixa.js -o "$HOME\.claude\skills\prumo\scripts\na-faixa.js"
 ```
 
 Para apontar para outra instância da API, defina `PRUMO_API_URL`.
