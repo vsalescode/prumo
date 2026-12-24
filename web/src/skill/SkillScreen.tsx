@@ -94,7 +94,7 @@ export function SkillScreen() {
           a fonte e a data, e pergunta antes de instalar um pacote, trocar uma versão ou editar qualquer arquivo.
         </p>
         <p className="about-links">
-          <ExternalLink href={`${SKILL_FOLDER}/SKILL.md`}>Ler o SKILL.md</ExternalLink>
+          <ExternalLink href="https://github.com/vsalescode/prumo/blob/main/skill/prumo/SKILL.md">Ler o SKILL.md</ExternalLink>
           <ExternalLink href={SKILL_FOLDER}>Pasta da skill no GitHub</ExternalLink>
         </p>
 
