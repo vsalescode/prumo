@@ -172,16 +172,16 @@ Antes de recomendar, procure a versão que o projeto já usa ou exige:
 - Node: `engines` no `package.json`, `.nvmrc`, `.node-version`, `.tool-versions`, `volta` no `package.json`;
 - Java: `java.version`, `maven.compiler.release` ou `maven.compiler.source` no `pom.xml`, `toolchain` ou `sourceCompatibility` no Gradle;
 - Python: `requires-python` no `pyproject.toml`, `.python-version`, `runtime.txt`;
-- em todos: a imagem do `FROM` no `Dockerfile` e as versões nos workflows de CI (`.github/workflows`).
+- em todos: a imagem do `FROM` no `Dockerfile`, as imagens do `docker-compose.yml` (o banco costuma estar só ali, como `postgres:17-alpine`) e as versões nos workflows de CI (`.github/workflows`).
 
 Com isso em mãos:
 
-- Se o projeto fixa uma versão que ainda tem suporte, diga isso e não proponha trocar sem motivo.
+- Se o projeto fixa uma versão que ainda tem suporte, diga isso e não proponha trocar sem motivo. Pode citar a `recommended` como informação. Se a pessoa perguntar se vale subir, isso já é motivo: compare o suporte das duas e proponha testar a nova (em "O que o projeto exige", Java).
 - Compare os ciclos como números (`8` é mais antigo que `21`; `3.9` é mais antigo que `3.12`). Se a versão do projeto é mais antiga que `oldestSupported`, avise que ela está sem suporte e pergunte se a pessoa quer planejar a troca.
 - Quando vier `newest` sem LTS, diga por que ele não é o indicado: ciclos sem LTS têm suporte curto, de meses.
 - Se a versão do projeto já é a `recommended`, diga isso, mesmo que a pessoa tenha pedido para subir.
 - A API só traz a data de fim de suporte dos ciclos `recommended` e `newest`. Para a data do ciclo que o projeto usa, mande o link do produto (`url`, no endoflife.date) e não invente a data.
-- Se a versão aparece só no CI ou no Dockerfile, e não no manifesto, trate essa como a versão do projeto e diga onde ela está. Você pode oferecer, uma vez, fixá-la também no projeto (`engines`, `.nvmrc`, `.python-version`), para quem roda localmente usar a mesma.
+- Se a versão aparece só no CI ou no Dockerfile, e não no manifesto, trate essa como a versão do projeto e diga onde ela está. Você pode oferecer, uma vez, registrar a versão no projeto para quem roda localmente. O `.nvmrc` e o `.python-version` dizem qual versão usar e podem levar a do CI. O `engines` diz quais versões servem: para ele, proponha o intervalo do `node-minimo.js` (em "O que o projeto exige"), que precisa de outra permissão para rodar, e não a versão do CI.
 - Se nada estiver fixado, pergunte antes: "O projeto precisa de uma versão específica de Node? Se não, a indicada hoje é a <ciclo>, LTS, com suporte até <data>." Preencha com o que a API devolver.
 
 Trocar a versão da linguagem mexe no CI, no Docker e às vezes em dependências. Liste onde a versão aparece no projeto e só edite com um sim.
@@ -202,7 +202,7 @@ Quando uma versão serve só a partir de um patch, como "serve a partir da 22.22
 
 A saída tem duas partes. "Todas as dependências" vale para instalar, testar e fazer o build. "Só as de produção" vale para rodar o código publicado em Node, o que num site estático não acontece, porque quem roda o código é o navegador. Os intervalos podem pular versões: `^22.12.0 || >=24.0.0` não aceita o Node 23.
 
-Para registrar o mínimo no projeto, proponha o intervalo que o script achou (por exemplo `"engines": { "node": "^22.22.2 || ^24.15.0 || >=26" }`), e não a versão do CI, que costuma ser a mais nova. Só com um sim.
+Para registrar o mínimo no projeto, proponha o intervalo que o script achou (por exemplo `"engines": { "node": "^22.22.2 || ^24.15.0 || >=26" }`). A versão do CI conta como a versão que o projeto usa, mas costuma ser a mais nova e não é o mínimo. Só com um sim.
 
 O `engines` não enxerga o que o código do projeto usa (`fetch` nativo, `node:test`, `require(esm)`). Se a pessoa quiser descer de versão, proponha rodar os testes na versão nova antes de trocar. Com `pnpm` ou `yarn`, o script não serve: leia o `engines` no `package.json` das dependências diretas.
 
@@ -245,7 +245,7 @@ Erros comuns e a versão que cada um pede:
 
 O compilador não vê a configuração. Procure também opções que dependem da versão, como `spring.threads.virtual.enabled`, que só tem efeito do Java 21 em diante e abaixo disso é ignorada sem aviso.
 
-Mostre ao usuário o que prendeu o projeto na versão, com arquivo e linha, e deixe a decisão com ele. Às vezes são duas chamadas a `getFirst()` que dá para trocar por `get(0)`; às vezes é o próprio framework.
+Mostre ao usuário o que prendeu o projeto na versão, com arquivo e linha, e deixe a decisão com ele. Às vezes são duas chamadas a `getFirst()` que dá para trocar por `get(0)`; às vezes é o próprio framework. Ao descer, confira também a página de requisitos do framework, porque ela dá o piso dele (o Spring Boot 4 pede o Java 17), que o código do projeto não mostra.
 
 ### Python
 
