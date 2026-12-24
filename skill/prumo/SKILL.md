@@ -312,13 +312,13 @@ A resposta segue sempre o mesmo molde, para a pessoa achar cada coisa no mesmo l
    - Média: vulnerabilidade `MEDIUM`, `LOW` ou `UNKNOWN`;
    - Aviso: linguagem, framework ou dependência sem suporte;
    - Atraso: `MAJOR`, `MINOR` ou `PATCH`.
-4. Uma seção `### N. <título>` para cada achado, com o mesmo número da tabela. Cada uma diz o que é e por que importa, a prova (a versão instalada, a faixa afetada conferida pelo script, o arquivo e a linha que usam a parte afetada), a proposta e o link da fonte (`url`). Não repita o JSON. Atrasos `MINOR` e `PATCH` podem ficar só na tabela.
+4. Uma seção `### N. <título>` para cada achado, com o mesmo número da tabela. Cada uma diz o que é e por que importa, a prova (a versão instalada, a faixa afetada conferida pelo script, o arquivo e a linha que usam a parte afetada), a proposta e o link da fonte (`url`). Não repita o JSON. Só os atrasos `MINOR` e `PATCH` podem ficar sem seção; os outros achados têm a sua, e a numeração não pula.
 5. `**Conferido sem problema:**` numa linha, com o que foi olhado e não bateu: um nome que está num alerta mas com a versão fora da faixa, e quantos alertas foram conferidos.
 6. `**Fora do alcance:**` com o que a consulta não cobre, os serviços que não responderam (`unavailable`, `complete: false`) e o que ficou sem conferir. Não preencha essas lacunas com suposição.
 7. `**O que eu faço?**` no fim, com uma lista numerada de ações. Cada ação diz o comando que vai rodar ou o arquivo que vai mudar. A pessoa responde pelos números ("1 e 3"), e nada roda sem essa resposta.
 
 As perguntas que as outras seções mandam fazer depois da consulta (era esse o nome? instalar mesmo assim? planejar a troca?) vão para essa lista do fim, e não para o meio da resposta. Os pedidos de permissão antes de rodar algo, como enviar o manifesto, baixar uma imagem ou compilar, vêm antes da consulta, numa mensagem própria, e não seguem este molde.
 
-Antes de instalar um pacote, a tabela muda para `#`, `Pacote`, `Veredito`, `Sinais` e `O que fazer`, e o veredito vai em português: Estabelecido, Não existe, Malicioso, Desconfie, Não conferido. Sem sinais, a célula diz "nenhum". A seção de cada pacote só aparece para quem não for Estabelecido sem sinais.
+Antes de instalar um pacote, a tabela muda para `#`, `Pacote`, `Veredito`, `Sinais` e `O que fazer`, e o veredito vai em português: Estabelecido, Não existe, Malicioso, Desconfie, Não conferido. O título conta os vereditos que pedem atenção, como `## Prumo: 1 não existe, 1 desconfie`, e vira `## Prumo: tudo estabelecido` quando todos passam. Sem sinais, a célula diz "nenhum". A seção de cada pacote só aparece para quem não for Estabelecido sem sinais.
 
 Uma pergunta de resposta única, como qual Node usar ou qual o Java mínimo, dispensa a tabela. Ela leva o título, a linha dos dados, a resposta com a prova e a lista do fim, se houver o que fazer.
