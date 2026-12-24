@@ -170,17 +170,17 @@ O e2e baixa o Chromium com `npx playwright install chromium`. Para usar um naveg
 
 ## Teste de carga
 
-O script em [load/analises.js](load/analises.js) tem dois cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as rotas que respondem da memória, sorteando entre as abas de alertas de cada ecossistema e as versões da aba Antes de instalar, depois de esperar a primeira atualização agendada.
+O script em [load/analises.js](load/analises.js) tem três cenários, que rodam um depois do outro com o mesmo perfil: sobem até 50 usuários simultâneos e ficam quase 3 minutos. O primeiro manda análises dos três manifestos de [load/manifestos](load/manifestos). Antes, analisa cada manifesto uma vez para encher o cache, então o que se mede é a API atendendo com o cache quente e gravando cada análise no banco. O segundo pede as rotas que respondem da memória, sorteando entre as abas de alertas de cada ecossistema e as versões da aba Qual versão instalar, depois de esperar a primeira atualização agendada. O terceiro manda verificações de pacotes, sorteando entre três listas de sete nomes do npm e do PyPI, cada uma com um nome que não existe; a primeira verificação de cada lista também fica fora da medição.
 
-A API roda num container limitado a 1 CPU e 1 GB, com o mesmo limite de memória da JVM da imagem de produção (300 MB de heap), e o Postgres fica no mesmo Docker. Resultado de 23/12/2026:
+A API roda num container limitado a 1 CPU e 1 GB, com o mesmo limite de memória da JVM da imagem de produção (300 MB de heap), e o Postgres fica no mesmo Docker. Resultado de 24/12/2026:
 
-| | Análises | Rotas em memória (alertas e versões) |
-|---|---|---|
-| Requisições | 36.902, nenhuma com erro | 223.389, nenhuma com erro |
-| Vazão | 217 por segundo | 1.314 por segundo |
-| Latência | mediana 179 ms, p95 381 ms, p99 501 ms | mediana 15 ms, p95 72 ms, p99 76 ms |
+| | Análises | Rotas em memória (alertas e versões) | Verificação de pacotes |
+|---|---|---|---|
+| Requisições | 36.867, nenhuma com erro | 224.056, nenhuma com erro | 191.326, nenhuma com erro |
+| Vazão | 217 por segundo | 1.318 por segundo | 1.125 por segundo |
+| Latência | mediana 181 ms, p95 377 ms, p99 491 ms | mediana 16 ms, p95 72 ms, p99 76 ms | mediana 15 ms, p95 91 ms, p99 105 ms |
 
-A memória do container da API chegou a 318 MB no pico, e o heap usado ficou entre 60 MB e 100 MB. A primeira análise de um manifesto, com o cache frio, levou de 0,4 s a 2,3 s.
+A memória do container da API chegou a 328 MB no pico, e o heap usado ficou entre 66 MB e 129 MB. Com o cache frio, a primeira análise de um manifesto levou de 1,2 s a 2,5 s, e a primeira verificação de uma lista, de 0,5 s a 1,4 s.
 
 Para rodar (só precisa do Docker):
 
@@ -189,7 +189,7 @@ docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profi
 docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile load down -v
 ```
 
-O teste roda num projeto separado, com banco próprio e sem portas no host, então não mexe no ambiente local. Ele desliga o limite por IP, porque todo o tráfego do k6 sai do mesmo endereço; o limite tem testes próprios.
+O teste roda num projeto separado, com banco próprio e sem portas no host, então não mexe no ambiente local. Ele desliga o limite por IP das análises e das verificações, porque todo o tráfego do k6 sai do mesmo endereço; o limite tem testes próprios.
 
 ### Acompanhar no Grafana
 
@@ -200,7 +200,7 @@ docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profi
 docker compose -p prumo-carga -f docker-compose.yml -f load/compose.yaml --profile full --profile grafana down -v
 ```
 
-O painel abre em http://localhost:3000, sem login, e o teste leva uns 7 minutos. Quando o k6 termina, o resto continua no ar até o `down -v`, então dá para olhar o painel com calma depois.
+O painel abre em http://localhost:3000, sem login, e o teste leva uns 10 minutos. Quando o k6 termina, o resto continua no ar até o `down -v`, então dá para olhar o painel com calma depois.
 
 ![Painel do Prumo no Grafana durante o teste de carga](docs/img/grafana.png)
 
