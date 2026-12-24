@@ -52,7 +52,7 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Tes
 flowchart LR
   user([Navegador]) --> web[Front React<br/>estático]
   web -- POST /api/v1/analyses --> api[API Spring Boot]
-  api --> cache[(Cache Caffeine<br/>6 h)]
+  api --> cache[(Cache Caffeine<br/>6 h, 30 min no OSV<br/>e nos manifestos da verificação)]
   api --> db[(PostgreSQL<br/>histórico das análises)]
   cache -.-> maven[Maven Central]
   cache -.-> npm[npm registry]
