@@ -68,8 +68,9 @@ const DOES: { term: string; description: ReactNode }[] = [
     description: (
       <>
         Mostra a menor versão de Node, Java ou Python que o projeto aceita, com prova. No Node, cruza o{' '}
-        <code>engines</code> de todos os pacotes do <code>package-lock.json</code>. No Java, compila com uma versão mais
-        baixa e mostra o arquivo e a linha que quebram. Isso roda na sua máquina, sem chamar o Prumo.
+        <code>engines</code> de todos os pacotes do <code>package-lock.json</code> ou do <code>pnpm-lock.yaml</code>. No
+        Java, compila com uma versão mais baixa e mostra o arquivo e a linha que quebram. Isso roda na sua máquina, sem
+        chamar o Prumo.
       </>
     ),
   },
