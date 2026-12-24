@@ -106,6 +106,11 @@ function report(scope) {
 }
 
 console.log(`${deps.length} pacotes declaram engines.node (os opcionais, como binários de outra plataforma, ficam de fora).`)
+const unreadable = deps.filter((d) => semver.validRange(d.range) === null)
+if (unreadable.length) {
+  console.log(`Ficaram de fora ${unreadable.length} pacote(s) com intervalo que o semver não entende; confira à mão:`)
+  for (const d of unreadable) console.log(`  ${d.name} ("${d.range}")`)
+}
 console.log('\nTodas as dependências, inclusive as de desenvolvimento (vale para instalar, testar e fazer o build):')
 report(deps)
 console.log('\nSó as dependências de produção (vale para rodar o código publicado em Node):')
