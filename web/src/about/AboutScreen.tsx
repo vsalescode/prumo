@@ -157,8 +157,8 @@ export function AboutScreen() {
           <p className="about-role">Desenvolvedor backend · Java, Spring Boot, Node.js, TypeScript, PostgreSQL</p>
           <p>
             Comecei a programar em 2020, como freelancer. Por cinco anos mantive o back-end em Lua de uma plataforma
-            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e entregava uma atualização
-            por mês. Testava cada versão numa cópia do servidor antes de publicar e fazia backup antes de corrigir
+            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e publicava atualizações
+            toda semana. Testava cada versão numa cópia do servidor antes de publicar e fazia backup antes de corrigir
             dado de usuário no banco.
           </p>
           <p>
