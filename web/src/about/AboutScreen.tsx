@@ -126,8 +126,8 @@ export function AboutScreen() {
           <p>
             Defini um critério para o que entra no Prumo: só o que uma IA não responde bem. Ela tem data de corte
             e não consulta o registro de pacotes, então erra justamente no que foi publicado ontem. A aba "Esse pacote
-            existe?" nasceu disso: uma IA às vezes inventa o nome de um pacote, e alguém pode registrar esse nome com
-            malware. Só consultando o registro na hora dá para saber.
+            existe?" nasceu disso: uma IA às vezes inventa o nome de um pacote, alguém pode registrar esse nome
+            com malware, e só consultando o registro na hora dá para perceber.
           </p>
           <p>
             Também queria um projeto para cuidar do que só aparece em produção: o que acontece quando um serviço externo
