@@ -245,7 +245,7 @@ Antes de propor tirar uma dependência, procure o nome dela nos imports, na conf
 
 ## Como apresentar
 
-- Diga que os dados vêm do Prumo e de quando são (`updatedAt` ou `analyzedAt`).
+- Diga que os dados vêm do Prumo e de quando são (`updatedAt` ou `analyzedAt`). A verificação de pacotes não traz data, porque consulta os registros na hora: diga que a consulta foi feita agora.
 - Para cada achado: o que é, por que importa, o que você propõe e a pergunta. Sem repetir o JSON.
 - Inclua os links que a API devolve (`url`) para a pessoa conferir na fonte.
 - Se o Prumo não respondeu ou não cobre o caso, diga isso e não preencha a lacuna com suposição.
