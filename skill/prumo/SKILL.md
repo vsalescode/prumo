@@ -178,6 +178,8 @@ Com isso em mãos:
 
 - Se o projeto fixa uma versão que ainda tem suporte, diga isso e não proponha trocar sem motivo.
 - Compare os ciclos como números (`8` é mais antigo que `21`; `3.9` é mais antigo que `3.12`). Se a versão do projeto é mais antiga que `oldestSupported`, avise que ela está sem suporte e pergunte se a pessoa quer planejar a troca.
+- Quando vier `newest` sem LTS, diga por que ele não é o indicado: ciclos sem LTS têm suporte curto, de meses.
+- Se a versão do projeto já é a `recommended`, diga isso, mesmo que a pessoa tenha pedido para subir.
 - A API só traz a data de fim de suporte dos ciclos `recommended` e `newest`. Para a data do ciclo que o projeto usa, mande o link do produto (`url`, no endoflife.date) e não invente a data.
 - Se a versão aparece só no CI ou no Dockerfile, e não no manifesto, trate essa como a versão do projeto e diga onde ela está. Você pode oferecer, uma vez, fixá-la também no projeto (`engines`, `.nvmrc`, `.python-version`), para quem roda localmente usar a mesma.
 - Se nada estiver fixado, pergunte antes: "O projeto precisa de uma versão específica de Node? Se não, a indicada hoje é a <ciclo>, LTS, com suporte até <data>." Preencha com o que a API devolver.
@@ -186,7 +188,7 @@ Trocar a versão da linguagem mexe no CI, no Docker e às vezes em dependências
 
 ## O que o projeto exige de verdade
 
-Quando o usuário perguntar qual versão mínima de Node, Java ou Python o projeto precisa, se dá para descer ou subir de versão, ou quais dependências sobram, responda com evidência tirada do próprio projeto. Uma lista de recursos da linguagem que você lembra de cabeça não serve de prova. Tudo aqui roda na máquina do usuário e não chama a API do Prumo. Peça permissão antes de cada comando que compila, baixa uma ferramenta ou mexe em `target/` e `build/`.
+Quando o usuário perguntar qual versão mínima de Node, Java ou Python o projeto precisa, se dá para descer ou subir de versão, ou quais dependências sobram, responda com evidência tirada do próprio projeto. Uma lista de recursos da linguagem que você lembra de cabeça não serve de prova. Tudo aqui roda na máquina do usuário e não chama a API do Prumo. Para dizer se a versão mínima ainda tem suporte, junte com a seção de versões, que não envia nada do projeto. Peça permissão antes de cada comando que compila, baixa uma ferramenta ou mexe em `target/` e `build/`.
 
 ### Node
 
@@ -199,6 +201,8 @@ node "<pasta da skill>/scripts/node-minimo.js" package-lock.json
 Quando uma versão serve só a partir de um patch, como "serve a partir da 22.22.2", o script diz quais pacotes exigem esse patch. Ele mostra até 3 pacotes por linha; com `--todos` no fim, mostra a lista inteira. A lista para na versão mais nova que algum intervalo cita: acima dela, os intervalos não dizem nada, e a versão pode nem ter saído.
 
 A saída tem duas partes. "Todas as dependências" vale para instalar, testar e fazer o build. "Só as de produção" vale para rodar o código publicado em Node, o que num site estático não acontece, porque quem roda o código é o navegador. Os intervalos podem pular versões: `^22.12.0 || >=24.0.0` não aceita o Node 23.
+
+Para registrar o mínimo no projeto, proponha o intervalo que o script achou (por exemplo `"engines": { "node": "^22.22.2 || ^24.15.0 || >=26" }`), e não a versão do CI, que costuma ser a mais nova. Só com um sim.
 
 O `engines` não enxerga o que o código do projeto usa (`fetch` nativo, `node:test`, `require(esm)`). Se a pessoa quiser descer de versão, proponha rodar os testes na versão nova antes de trocar. Com `pnpm` ou `yarn`, o script não serve: leia o `engines` no `package.json` das dependências diretas.
 
@@ -256,7 +260,7 @@ A versão mínima do conjunto é a maior entre as mínimas. Para confirmar, os t
 ### Dependências que sobram
 
 - npm: `npx --yes knip --include dependencies,devDependencies,unlisted` lista as dependências declaradas que o código não importa, inclusive as de desenvolvimento, e as que ele importa sem declarar. Baixa o `knip` na primeira vez, então pergunte antes. Código 0 quer dizer que não sobrou nada; dependendo do terminal, vem junto uma mensagem de sucesso ou saída nenhuma.
-- Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional.
+- Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional. "Non-test scoped test only" aponta dependências fora do escopo de teste que só os testes usam, e costuma ser uma transitiva. Avisos 401 de repositórios de terceiros no log são ruído. Rode o `dependency:analyze` com `target/` no estado normal: logo depois de uma compilação com `--release` mais baixo que falhou, ele analisa classes que faltam.
 - Python: `deptry .` faz a mesma conferência a partir dos imports. Se o ambiente não tiver o `deptry`, instalar com `pip` muda o ambiente do projeto, então pergunte antes.
 
 Antes de propor tirar uma dependência, procure o nome dela nos imports, na configuração (`application.yml`, `vite.config.ts` e afins) e nos scripts do `package.json`. Proponha uma de cada vez, rode os testes depois e pergunte antes de editar o manifesto.
