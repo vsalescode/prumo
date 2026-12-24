@@ -27,7 +27,12 @@ Use `curl` com `-m 60`. Para POST, grave o corpo JSON num arquivo e mande com `-
 curl -sS -m 60 -X POST "$URL/api/v1/package-checks" -H "Content-Type: application/json" --data "@$CORPO"
 ```
 
-Grave o corpo na pasta temporária do sistema (`${TMPDIR:-/tmp}` no bash, `$env:TEMP` no PowerShell), nunca dentro do projeto, e apague o arquivo depois da chamada: na análise ele tem o manifesto inteiro e poderia acabar num commit. Nos exemplos, `$CORPO` é esse caminho, como `$CORPO=${TMPDIR:-/tmp}/prumo-corpo.json`.
+Grave o corpo na pasta temporária do sistema (`${TMPDIR:-/tmp}` no bash, `$env:TEMP` no PowerShell), nunca dentro do projeto, e apague o arquivo depois da chamada: na análise ele tem o manifesto inteiro e poderia acabar num commit. Nos exemplos, `$URL` é o endereço da API e `$CORPO` é o caminho do arquivo:
+
+```bash
+URL=${PRUMO_API_URL:-https://prumo-api-55jk.onrender.com}
+CORPO=${TMPDIR:-/tmp}/prumo-corpo.json
+```
 
 Para a análise, o corpo leva o manifesto inteiro como texto, e escrever esse JSON à mão quebra nas aspas e nas quebras de linha. Gere o arquivo com o Node, se houver, ou com o Python. No Windows, `python` pode abrir a Microsoft Store em vez do Python; nesse caso, use o Node ou o PowerShell:
 
@@ -39,6 +44,7 @@ python -c "import json,sys;json.dump({'type':sys.argv[2],'content':open(sys.argv
 No PowerShell 5.1, leia o arquivo pelo .NET. Com `Get-Content`, o `ConvertTo-Json` transforma o texto num objeto e a API responde 400:
 
 ```powershell
+$URL = if ($env:PRUMO_API_URL) { $env:PRUMO_API_URL } else { 'https://prumo-api-55jk.onrender.com' }
 $CORPO = "$env:TEMP\prumo-corpo.json"
 @{type='MAVEN'; content=[IO.File]::ReadAllText((Resolve-Path pom.xml))} | ConvertTo-Json | Set-Content $CORPO -Encoding utf8
 curl.exe -sS -m 60 -X POST "$URL/api/v1/analyses" -H "Content-Type: application/json" --data "@$CORPO"
