@@ -253,19 +253,30 @@ Mostre ao usuário o que prendeu o projeto na versão, com arquivo e linha, e de
 
 ### Python
 
-O `requires-python` do `pyproject.toml` diz o que o projeto declara. Para ver o que cada pacote instalado exige, rode no ambiente virtual do projeto:
+O `requires-python` do `pyproject.toml` é o piso que o projeto declara. A versão em uso é a do ambiente virtual (`version` no `.venv/pyvenv.cfg`). Para ver o que cada pacote instalado exige, rode o Python do ambiente virtual (se o `.venv` foi criado num container Linux, rode dentro do mesmo tipo de container):
 
 ```bash
-python -c "import importlib.metadata as m; [print(d.metadata['Name'], d.metadata.get('Requires-Python')) for d in m.distributions()]"
+.venv/bin/python -c "import importlib.metadata as m; [print(d.metadata['Name'], d.version, d.metadata.get('Requires-Python')) for d in m.distributions()]"
 ```
 
-A versão mínima do conjunto é a maior entre as mínimas. Para confirmar, os testes precisam rodar na versão desejada.
+Essa lista não dá o mínimo do projeto. O pip e o uv escolhem versões diferentes para cada Python: num ambiente em 3.13, o `numpy` 2.5.5 pede o 3.12, mas no 3.10 o mesmo projeto instala o `numpy` 2.2.6. Tirar a maior das mínimas desse ambiente dá um número alto demais. Com `uv.lock` ou `poetry.lock`, o lock já traz uma resolução por versão de Python (os `resolution-markers` e os `marker` do `uv.lock`), e é ali que se vê o que cada versão instala. O `Requires-Python` de um pacote também não basta: o `pymilvus` declara `>=3.8`, mas as dependências dele pedem o 3.10.
+
+Para confirmar, instale o projeto na versão que a pessoa quer, numa imagem oficial do Python e num ambiente temporário, sem tocar no `.venv`. Baixar a imagem pede permissão (cerca de 190 MB); no fim, diga que dá para tirar com `docker rmi`:
+
+```bash
+# com uv.lock
+docker run --rm -v "$PWD":/proj:ro python:3.10-slim sh -c 'pip install -q uv && cp -r /proj /work && rm -rf /work/.venv && cd /work && UV_PROJECT_ENVIRONMENT=/tmp/venv uv sync --frozen --no-install-project && /tmp/venv/bin/python -m pytest'
+# com requirements.txt
+docker run --rm -v "$PWD":/proj:ro python:3.10-slim sh -c 'python -m venv /tmp/venv && /tmp/venv/bin/pip install -r /proj/requirements.txt && cd /proj && /tmp/venv/bin/python -m pytest'
+```
+
+Se a instalação falhar, a mensagem diz qual pacote não aceita a versão. Sem testes no projeto, troque o `pytest` por um teste de fumaça que importe os módulos principais (`python -c "import app.main"`) e diga que foi só isso. Se falhar na versão baixa, rode o mesmo teste na versão atual antes de concluir: o erro pode não ter nada a ver com a versão.
 
 ### Dependências que sobram
 
 - npm: `npx --yes knip --include dependencies,devDependencies,unlisted` lista as dependências declaradas que o código não importa, inclusive as de desenvolvimento, e as que ele importa sem declarar. Baixa o `knip` na primeira vez, então pergunte antes. Código 0 quer dizer que não sobrou nada; dependendo do terminal, vem junto uma mensagem de sucesso ou saída nenhuma.
 - Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional. "Non-test scoped test only" aponta dependências fora do escopo de teste que só os testes usam, e costuma ser uma transitiva. Avisos 401 de repositórios de terceiros no log são ruído. Rode o `dependency:analyze` com `target/` no estado normal: logo depois de uma compilação com `--release` mais baixo que falhou, ele analisa classes que faltam.
-- Python: `deptry .` faz a mesma conferência a partir dos imports. Se o ambiente não tiver o `deptry`, instalar com `pip` muda o ambiente do projeto, então pergunte antes.
+- Python: `deptry .` faz a mesma conferência a partir dos imports. Ele precisa das dependências do projeto instaladas para saber qual pacote dá qual módulo, e instalar o `deptry` com `pip` no `.venv` muda o ambiente do projeto. Pergunte antes e rode num ambiente temporário com as dependências e o `deptry`, como no teste de versão acima. `DEP002` é dependência declarada e não usada; código 0 quer dizer que não sobrou nada, e 1 que achou algo. Ao propor tirar uma, lembre que ela pode estar no `pyproject.toml`, no `requirements.txt` e no lock ao mesmo tempo.
 
 Antes de propor tirar uma dependência, procure o nome dela nos imports, na configuração (`application.yml`, `vite.config.ts` e afins) e nos scripts do `package.json`. Proponha uma de cada vez, rode os testes depois e pergunte antes de editar o manifesto.
 
