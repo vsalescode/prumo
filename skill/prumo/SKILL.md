@@ -83,10 +83,10 @@ Vale para qualquer `npm install`, `pnpm add`, `yarn add`, `pip install`, `uv add
 
 | Veredito | O que fazer |
 |---|---|
-| `ESTABLISHED` | Pode seguir. Comente só os sinais que vierem: `DEPRECATED` (sugira o substituto que o autor indicar), `INSTALL_SCRIPTS` (o pacote roda código na instalação) ou `NO_REPOSITORY`. |
+| `ESTABLISHED` | Pode seguir. Comente só os sinais que vierem: `DEPRECATED`, `INSTALL_SCRIPTS` (o pacote roda código na instalação; só o npm informa) ou `NO_REPOSITORY`. Com `DEPRECATED`, mostre o substituto que o autor indicar antes de instalar e pergunte qual a pessoa prefere, porque às vezes o substituto já vem na linguagem (`String.prototype.padStart()` no lugar do `left-pad`). |
 | `NOT_FOUND` | Não instale. Se vier `suggestion`, pergunte se era esse o nome. |
 | `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Procure o nome no lockfile, que inclui as dependências indiretas, e, se ele já estiver no projeto, avise com destaque. Se vier também `LOOKALIKE`, o pacote imita o do `detail`: pergunte se era esse que a pessoa queria. |
-| `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. |
+| `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. Um pacote conhecido pode vir `SUSPICIOUS` só pelo `COMPROMISED_VERSIONS`, como o `chalk`, que teve a 5.6.1 sequestrada: aí o pacote é de verdade, e o que importa é não instalar a versão sequestrada. Fixe uma versão fora da lista. |
 | `UNCHECKED` | Diga quais serviços não responderam (`unavailable`). Se vier o sinal `COMPROMISED_VERSIONS`, existe registro de malware para o nome, e isso vem antes da pergunta. Depois pergunte se a pessoa quer seguir sem a conferência. |
 
 O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para o usuário é você quem escreve:
@@ -106,9 +106,11 @@ O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para
 
 Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail`.
 
-Um nome que a pessoa aceitar no lugar do que pediu, seja o `suggestion` de um `NOT_FOUND` ou o `detail` de um `LOOKALIKE`, passa pela mesma rota antes de ser instalado. Vale também para um pacote que você mesmo acrescentar, como o `@types/...` de um pacote sem tipos. Junte todos esses nomes numa chamada só e mostre o resultado dela. O sim à sugestão vale como pedido de instalar: se a segunda verificação voltar `ESTABLISHED`, o nome entra na instalação sem outra pergunta.
+Um nome que a pessoa aceitar no lugar do que pediu, seja o `suggestion` de um `NOT_FOUND` ou o `detail` de um `LOOKALIKE`, passa pela mesma rota antes de ser instalado. Vale também para um pacote que você mesmo acrescentar, como o `@types/...` de um pacote sem tipos. Junte todos esses nomes numa chamada só e mostre o resultado dela. O sim à sugestão vale como pedido de instalar: se a segunda verificação voltar `ESTABLISHED`, o nome entra na instalação sem outra pergunta. Se o nome aceito já é dependência do projeto (quem digita `dayjss` costuma já ter o `dayjs`), não instale de novo, porque isso reescreve a versão no manifesto; diga que ele já está lá.
 
-Quando a lista mistura vereditos, resolva tudo antes de instalar: mostre o resultado de cada nome, faça as perguntas e confira os nomes aceitos. Depois rode uma instalação só, com os `ESTABLISHED` que o usuário pediu e os que ele aceitou. Os que ele pediu não precisam de outra confirmação, porque foi ele quem pediu. Instalar tudo de uma vez evita mexer duas vezes no lockfile.
+Quando a lista mistura vereditos, resolva tudo antes de instalar: mostre o resultado de cada nome, faça as perguntas e confira os nomes aceitos. Depois rode uma instalação só, com os `ESTABLISHED` que o usuário pediu e os que ele aceitou. Os que ele pediu não precisam de outra confirmação, porque foi ele quem pediu. Instalar tudo de uma vez evita mexer duas vezes no lockfile. Depois, rode os testes do projeto, ou ao menos importe os pacotes novos.
+
+Use a ferramenta do lockfile: `uv add` com `uv.lock`, `poetry add` com `poetry.lock`, `pnpm add` com `pnpm-lock.yaml`. Com `pip install` num projeto que tem `requirements.txt` e `pyproject.toml`, atualize os dois. Siga o jeito como o projeto fixa versões (`==` ou intervalo). Se a ferramenta não estiver instalada, pergunte antes de instalar. A verificação confere só os nomes pedidos: os pacotes que eles trazem junto ficam sem conferência. Liste os novos que apareceram no lockfile e ofereça conferir esses também (até 50 por chamada).
 
 Num monorepo, rode a instalação na pasta do `package.json` que vai receber o pacote, e procure um `MALICIOUS` no lockfile dessa pasta (ou no da raiz, se for um workspace). Se o nome não estiver lá, diga que conferiu e que ele não está no projeto.
 
