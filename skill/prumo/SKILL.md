@@ -202,7 +202,7 @@ O `package-lock.json` (versão 2 ou 3) traz o `engines` de cada pacote instalado
 node "<pasta da skill>/scripts/node-minimo.js" package-lock.json
 ```
 
-Quando uma versão serve só a partir de um patch, como "serve a partir da 22.22.2", o script diz quais pacotes exigem esse patch. Ele mostra até 3 pacotes por linha; com `--todos` no fim, mostra a lista inteira. A lista para na versão mais nova que algum intervalo cita: acima dela, os intervalos não dizem nada, e a versão pode nem ter saído.
+Quando uma versão serve só a partir de um patch, como "serve a partir da 22.22.2", o script diz quais pacotes exigem esse patch. Ele mostra até 3 pacotes por linha; com `--todos` no fim, mostra a lista inteira. A lista vai até a versão mais nova que algum intervalo cita ou a do Node que roda o script, a que for maior. Acima dela, os intervalos não dizem nada. Se a pergunta for sobre subir de versão, busque a rota de versões (ela não envia nada do projeto) e passe a mais nova do `NODEJS` com `--ate=`, como `--ate=26`, para a lista chegar até ela.
 
 A saída tem duas partes. "Todas as dependências" vale para instalar, testar e fazer o build. "Só as de produção" vale para rodar o código publicado em Node, o que num site estático não acontece, porque quem roda o código é o navegador. Os intervalos podem pular versões: `^22.12.0 || >=24.0.0` não aceita o Node 23.
 

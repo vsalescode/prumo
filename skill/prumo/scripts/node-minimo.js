@@ -1,6 +1,7 @@
 // Lê o package-lock.json e diz, para cada versão principal do Node, a menor versão que satisfaz o "engines" de
 // todos os pacotes instalados, ou quais pacotes a bloqueiam.
-// Uso: node node-minimo.js [caminho/do/package-lock.json] [--todos]
+// Uso: node node-minimo.js [caminho/do/package-lock.json] [--todos] [--ate=N]
+// --ate=N leva a lista até o Node N (a versão mais nova lançada), mesmo que nenhum intervalo cite essa versão.
 // Usa o semver que vem dentro do npm da própria instalação do Node, então não instala nada.
 const fs = require('fs')
 const path = require('path')
@@ -37,6 +38,12 @@ if (!semver) {
 
 const args = process.argv.slice(2)
 const showAll = args.includes('--todos')
+const ateArg = args.find((a) => a.startsWith('--ate='))
+const ate = ateArg ? Number(ateArg.slice('--ate='.length)) : 0
+if (ateArg && !(Number.isInteger(ate) && ate > 0)) {
+  console.error(`"${ateArg}" não é uma versão principal do Node. Use, por exemplo, --ate=26.`)
+  process.exit(2)
+}
 const lockPath = path.resolve(args.find((a) => !a.startsWith('--')) || 'package-lock.json')
 if (!fs.existsSync(lockPath)) {
   console.error(`Não achei ${lockPath}. Passe o caminho do package-lock.json do projeto.`)
@@ -76,10 +83,11 @@ function minInMajor(range, major) {
   return best
 }
 
-// A maior versão principal que algum intervalo cita, ou a do Node que roda o script, se for maior. Acima dela os
-// intervalos não dizem nada novo, e listar Node 27, 28 e 29 daria a entender que essas versões já existem.
+// A maior versão principal que algum intervalo cita, a do Node que roda o script ou a do --ate, a que for maior.
+// Acima dela os intervalos não dizem nada novo, e listar Node 27, 28 e 29 daria a entender que essas versões já
+// existem. Um limite superior como "<27.0.0-0" (o que o semver faz de "^26.1.0") cita o 26, e não o 27.
 function topMajor(list) {
-  let top = Number(process.versions.node.split('.')[0])
+  let top = Math.max(Number(process.versions.node.split('.')[0]), ate)
   for (const dep of list) {
     let parsed
     try {
@@ -88,7 +96,12 @@ function topMajor(list) {
       continue
     }
     for (const set of parsed.set) {
-      for (const c of set) if (c.semver && c.semver.major > top) top = c.semver.major
+      for (const c of set) {
+        if (!c.semver) continue
+        const v = c.semver
+        const cited = c.operator === '<' && v.minor === 0 && v.patch === 0 ? v.major - 1 : v.major
+        if (cited > top) top = cited
+      }
     }
   }
   return top
@@ -138,7 +151,8 @@ function report(scope) {
     }
   }
   if (lastServes) {
-    lines.push(`  Acima do Node ${top}: os intervalos não citam versões mais novas; confira se a versão já saiu antes de contar com ela.`)
+    const hint = ate ? '' : ' Para ver as versões que já saíram, passe --ate= com a mais nova da rota de versões do Prumo.'
+    lines.push(`  Acima do Node ${top}: nenhum intervalo cita versões mais novas.${hint}`)
   }
   console.log(restricted ? lines.join('\n') : '  nenhum pacote restringe a versão do Node')
 }
