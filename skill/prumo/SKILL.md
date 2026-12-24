@@ -200,7 +200,7 @@ Compile o projeto com um `--release` mais baixo. Se compilar, o código e as dep
 ./mvnw -DskipTests -Dmaven.compiler.release=17 clean test-compile
 ```
 
-Sem `-q`, o log mostra a versão que o compilador usou, numa linha como `Compiling 91 source files with javac [debug parameters release 17]`. Confira essa linha antes de concluir qualquer coisa.
+Sem `-q`, o log mostra a versão que o compilador usou, numa linha como `Compiling 91 source files with javac [debug parameters release 17]`. Confira essa linha antes de concluir qualquer coisa. Esse formato vem do `maven-compiler-plugin` 3.11 em diante; nas versões anteriores a linha não traz o `release`, e o jeito é rodar com `-X` e procurar `--release` nas opções que o Maven passou ao `javac`.
 
 O `clean` é obrigatório: sem ele, o Maven reaproveita as classes já compiladas em `target/` e só recompila o que mudou, e o teste passa sem ter provado nada. Ao terminar, rode o mesmo comando com a versão do projeto, para `target/` voltar ao normal. Precisa de um JDK igual ou mais novo que a versão do projeto. Se o pom fixa `<release>` ou `<source>` direto na configuração do `maven-compiler-plugin`, a propriedade da linha de comando não vale, e a linha do log mostra isso. Quando o código principal falha, o Maven para ali e o código de teste fica sem conferir; diga isso junto com o resultado. No Gradle, o `release` fica no `build.gradle`; mudar é editar arquivo, então só com um sim, e desfazendo depois.
 
