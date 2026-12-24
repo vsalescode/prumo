@@ -119,16 +119,16 @@ export function SkillScreen() {
 
         <section className="about-section" aria-labelledby="skill-public">
           <h2 id="skill-public" className="about-heading">
-            Código público
+            Código aberto
           </h2>
           <div className="skill-public">
             <p>
-              O código do Prumo é público no GitHub, e o da skill também. Antes de instalar, dá para ler o{' '}
+              O código do Prumo é aberto, sob a licença MIT, e o da skill também. Antes de instalar, dá para ler o{' '}
               <code>SKILL.md</code> e os dois scripts e conferir o que a skill pede ao Claude: os comandos que ele roda, o
               que manda para a API e em que momento pergunta antes. Os scripts rodam na sua máquina, não acessam a rede e
               não instalam nada. A API que a skill consulta está no mesmo repositório.
             </p>
-            <p>Se achar algo errado, ou algo que não devia estar ali, abra uma issue.</p>
+            <p>Se achar algo errado, ou algo que não devia estar ali, abra uma issue ou mande um pull request.</p>
             <p className="about-links">
               <ExternalLink href={SKILL_FOLDER}>Ver o código da skill</ExternalLink>
               <ExternalLink href={ISSUES}>Abrir uma issue</ExternalLink>

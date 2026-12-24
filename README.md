@@ -46,7 +46,7 @@ A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code 
 
 O Prumo só informa. A skill mostra o que encontrou, com a fonte e a data, e pergunta antes de instalar, trocar versão ou editar qualquer arquivo. Antes de indicar uma versão de linguagem, ela procura a que o projeto já usa (no `package.json`, no `pom.xml`, no Dockerfile e no CI) e pergunta se há uma versão obrigatória. A análise manda o manifesto para a API, então a skill pede permissão antes.
 
-O código da skill é público, como o resto do projeto. Antes de instalar, dá para ler o [SKILL.md](skill/prumo/SKILL.md) e os [scripts](skill/prumo/scripts) e conferir os comandos que ela roda, o que manda para a API e quando pergunta. Os scripts rodam na sua máquina, sem acessar a rede. Se achar algo errado, abra uma [issue](https://github.com/vsalescode/prumo/issues).
+O código da skill é aberto, como o resto do projeto. Antes de instalar, dá para ler o [SKILL.md](skill/prumo/SKILL.md) e os [scripts](skill/prumo/scripts) e conferir os comandos que ela roda, o que manda para a API e quando pergunta. Os scripts rodam na sua máquina, sem acessar a rede. Se achar algo errado, abra uma [issue](https://github.com/vsalescode/prumo/issues) ou mande um pull request.
 
 Para instalar, copie os arquivos para a pasta de skills do Claude Code:
 
@@ -264,3 +264,7 @@ As decisões que não dá para deduzir lendo o código estão em [docs/adr](docs
 - [Veredito da verificação de pacotes pelo registro e pelo OSV](docs/adr/0012-veredito-da-verificacao-de-pacotes.md)
 
 Os termos do domínio (manifesto, versão resolvida, correção no intervalo etc.) estão definidos no [CONTEXT.md](CONTEXT.md).
+
+## Licença
+
+[MIT](LICENSE).

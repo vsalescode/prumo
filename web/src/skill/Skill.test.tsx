@@ -49,12 +49,12 @@ describe('página da skill', () => {
     }
   })
 
-  it('avisa que o código é público, com o link da skill e o das issues', () => {
+  it('avisa que o código é aberto, com o link da skill e o das issues', () => {
     window.location.hash = '#/skill-claude-code'
     render(<App />)
 
-    const section = screen.getByRole('region', { name: 'Código público' })
-    expect(section).toHaveTextContent('O código do Prumo é público no GitHub, e o da skill também.')
+    const section = screen.getByRole('region', { name: 'Código aberto' })
+    expect(section).toHaveTextContent('O código do Prumo é aberto, sob a licença MIT, e o da skill também.')
     expect(within(section).getByRole('link', { name: /Ver o código da skill/ })).toHaveAttribute(
       'href',
       'https://github.com/vsalescode/prumo/tree/main/skill/prumo',
