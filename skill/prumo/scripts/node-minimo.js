@@ -42,7 +42,12 @@ if (!lock.packages) {
 
 const deps = Object.entries(lock.packages)
   .filter(([key, info]) => key && info.engines && typeof info.engines.node === 'string' && !info.optional)
-  .map(([key, info]) => ({ name: key.replace(/^.*node_modules\//, ''), range: info.engines.node, dev: Boolean(info.dev) }))
+  .map(([key, info]) => ({
+    name: key.replace(/^.*node_modules\//, ''),
+    range: info.engines.node,
+    // devOptional: o npm marca assim o pacote que é de desenvolvimento por um caminho e opcional por outro
+    dev: Boolean(info.dev || info.devOptional),
+  }))
 
 // A menor versão dentro da versão principal que o intervalo aceita, ou null se ele não aceita nenhuma.
 function minInMajor(range, major) {
