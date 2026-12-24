@@ -10,10 +10,18 @@ function loadSemver() {
   const candidates = [
     path.join(prefix, 'node_modules', 'npm', 'node_modules', 'semver'), // Windows
     path.join(prefix, '..', 'lib', 'node_modules', 'npm', 'node_modules', 'semver'), // Linux e macOS
+    '/usr/share/nodejs/semver', // Node e npm instalados pelo apt (Debian, Ubuntu)
+    '/usr/share/nodejs/npm/node_modules/semver',
   ]
+  try {
+    candidates.push(require.resolve('semver', { paths: [process.cwd()] })) // o do próprio projeto, se tiver
+  } catch {
+    // o projeto não tem semver
+  }
   for (const candidate of candidates) {
     try {
-      return require(candidate)
+      const semver = require(candidate)
+      if (typeof semver.minVersion === 'function') return semver // versões antigas não têm minVersion
     } catch {
       // tenta o próximo
     }
