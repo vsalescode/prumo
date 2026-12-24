@@ -77,7 +77,7 @@ Vale para qualquer `npm install`, `pnpm add`, `yarn add`, `pip install`, `uv add
 | `NOT_FOUND` | Não instale. Se vier `suggestion`, pergunte se era esse o nome. |
 | `MALICIOUS` | Não instale. Mostre o `detail` do sinal `MALWARE` ou `COMPROMISED_VERSIONS`. Se o pacote já estiver no projeto, avise com destaque. |
 | `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. |
-| `UNCHECKED` | Diga quais serviços não responderam (`unavailable`) e pergunte se quer seguir sem a conferência. |
+| `UNCHECKED` | Diga quais serviços não responderam (`unavailable`). Se vier o sinal `COMPROMISED_VERSIONS`, existe registro de malware para o nome, e isso vem antes da pergunta. Depois pergunte se a pessoa quer seguir sem a conferência. |
 
 O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para o usuário é você quem escreve:
 
