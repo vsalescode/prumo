@@ -11,14 +11,14 @@ Antes de instalar o que uma IA ou um tutorial sugeriu, a aba **Esse pacote exist
 
 Para quem está começando, a aba **Qual versão instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
 
-O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. O botão de informação ao lado do tema abre a página Sobre, que conta por que o Prumo existe, como foi feito e quem fez. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
+O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. A aba **Skill para o Claude** explica a [skill do Claude Code](#skill-para-o-claude-code) e traz os comandos para instalar. O botão de informação ao lado do tema abre a página Sobre, que conta por que o Prumo existe, como foi feito e quem fez. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
 
 <details>
 <summary>Mais telas</summary>
 
-![Tela inicial com as cinco abas do Prumo](docs/img/inicio.png)
+![Tela inicial com as abas do Prumo](docs/img/inicio.png)
 
 ![Tela de colar o manifesto](docs/img/colar.png)
 
@@ -31,6 +31,8 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. O b
 ![Aba Vulnerabilidades recentes com as CVEs recentes do npm](docs/img/vulnerabilidades.png)
 
 ![Aba Qual versão instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
+
+![Aba Skill para o Claude, com o que a skill faz e os comandos de instalação](docs/img/skill.png)
 
 ![Página Sobre, com o motivo do projeto e como ele foi feito](docs/img/sobre.png)
 
