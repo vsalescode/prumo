@@ -208,7 +208,7 @@ Erros comuns e a versão que cada um pede:
 
 | Erro | Versão |
 |---|---|
-| `cannot find symbol` em `getFirst()`, `getLast()`, `reversed()`, `addFirst()` | 21 (coleções sequenciais) |
+| `cannot find symbol` em `getFirst()`, `getLast()`, `reversed()`, `addFirst()` chamados numa `List` | 21 (coleções sequenciais; em `Deque` e `LinkedList` esses métodos já existiam) |
 | `newVirtualThreadPerTaskExecutor`, `Thread.ofVirtual`, `switch` com padrão de record | 21 |
 | `ExecutorService` em try-with-resources (`not applicable to variable type`) | 19 |
 | `sealed`, `permits` | 17 |
