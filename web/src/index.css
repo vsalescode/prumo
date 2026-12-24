@@ -1583,7 +1583,7 @@ a {
   text-wrap: pretty;
 }
 
-/* O aviso de código público fica numa caixa, com a borda e o fundo dos blocos de comando, para não se perder entre as
+/* O aviso de código aberto fica numa caixa, com a borda e o fundo dos blocos de comando, para não se perder entre as
    seções. O texto continua estreito. */
 .skill-public {
   margin-top: 12px;
