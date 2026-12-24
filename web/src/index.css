@@ -1554,9 +1554,32 @@ a {
 
 /* Skill para o Claude Code */
 
-/* Mais larga que o texto corrido, para as linhas de comando caberem inteiras no computador. */
-.about-section.skill-install {
-  max-width: 960px;
+/* A página usa a largura inteira, como as outras abas, para as linhas de comando caberem no computador. O texto corrido
+   continua estreito, e as funções da skill viram uma grade para cada linha ter um tamanho bom de ler. */
+.skill .about-section {
+  max-width: none;
+}
+
+.skill-features {
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  column-gap: 32px;
+}
+
+.skill-features > div {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.skill-features dt {
+  font-weight: 600;
+}
+
+.skill-features dd {
+  margin: 4px 0 0;
+  color: var(--fg-muted);
+  text-wrap: pretty;
 }
 
 .skill-install > p {

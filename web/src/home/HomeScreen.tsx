@@ -1,4 +1,4 @@
-import { Bug, ChevronRight, HeartPulse, PackageCheck, PackageSearch, ShieldAlert, type LucideIcon } from 'lucide-react'
+import { Bug, ChevronRight, HeartPulse, PackageCheck, PackageSearch, ShieldAlert, SquareTerminal, type LucideIcon } from 'lucide-react'
 import { Header } from '../layout/Header'
 import { routeHref, type Page } from '../layout/route'
 
@@ -37,6 +37,13 @@ const PATHS: { page: Page; title: string; description: string; Icon: LucideIcon 
     description:
       'As vulnerabilidades publicadas mais recentemente no npm, no Maven e no PyPI, com as versões afetadas e a versão que corrige.',
     Icon: Bug,
+  },
+  {
+    page: 'skill',
+    title: 'Skill para o Claude',
+    description:
+      'Faça o Claude Code consultar o Prumo antes de instalar um pacote e quando você pergunta pelas dependências do projeto.',
+    Icon: SquareTerminal,
   },
 ]
 

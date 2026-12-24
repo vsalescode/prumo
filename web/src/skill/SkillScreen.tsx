@@ -71,12 +71,12 @@ const DOES: { term: string; description: ReactNode }[] = [
   },
 ]
 
-/** Página da skill do Prumo para o Claude Code. Fica fora das abas, no botão ao lado do Sobre. */
+/** Página da skill do Prumo para o Claude Code. */
 export function SkillScreen() {
   return (
     <>
       <Header />
-      <main className="about">
+      <main className="about skill">
         <h1 className="about-title">Skill para o Claude Code</h1>
         <p className="about-lede">
           Com esta skill, o Claude Code consulta o Prumo enquanto trabalha no seu projeto. Ele mostra o que encontrou, com
@@ -91,9 +91,9 @@ export function SkillScreen() {
           <h2 id="skill-does" className="about-heading">
             O que ela faz
           </h2>
-          <dl className="about-build">
+          <dl className="skill-features">
             {DOES.map(({ term, description }) => (
-              <div key={term} className="about-build-row">
+              <div key={term}>
                 <dt>{term}</dt>
                 <dd>{description}</dd>
               </div>

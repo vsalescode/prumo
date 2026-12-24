@@ -11,20 +11,20 @@ describe('página da skill', () => {
     vi.restoreAllMocks()
   })
 
-  it('abre pelo botão ao lado do Sobre e fica marcada como aberta', async () => {
+  it('abre pela aba do cabeçalho e fica marcada como aberta', async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    const skill = screen.getByRole('link', { name: 'Skill para o Claude Code' })
+    const tabs = () => within(screen.getByRole('navigation', { name: 'Ferramentas' }))
+    const skill = tabs().getByRole('link', { name: 'Skill para o Claude' })
     expect(skill).toHaveAttribute('href', '#/skill-claude-code')
 
     await user.click(skill)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Skill para o Claude Code' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Skill para o Claude Code' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Sobre o Prumo' })).not.toHaveAttribute('aria-current')
-    const tabs = within(screen.getByRole('navigation', { name: 'Ferramentas' })).getAllByRole('link')
-    expect(tabs.filter((tab) => tab.hasAttribute('aria-current'))).toEqual([])
+    // Cada tela monta o próprio cabeçalho, então a aba é buscada de novo depois de trocar.
+    expect(tabs().getByRole('link', { name: 'Skill para o Claude' })).toHaveAttribute('aria-current', 'page')
+    expect(tabs().getAllByRole('link').filter((tab) => tab.hasAttribute('aria-current'))).toHaveLength(1)
   })
 
   it('mostra os comandos de instalação do bash e do PowerShell, baixando os dois arquivos da main', () => {
