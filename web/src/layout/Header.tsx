@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { routeHref, useRoute, type Page } from './route'
 import { ThemeToggle } from './ThemeToggle'
@@ -50,6 +51,15 @@ export function Header({ children }: { children?: ReactNode }) {
           ))}
         </nav>
         <div className="header-content">{children}</div>
+        <a
+          className="icon-button"
+          href={routeHref('about')}
+          aria-label="Sobre o Prumo"
+          title="Sobre o Prumo"
+          aria-current={route.page === 'about' ? 'page' : undefined}
+        >
+          <Info size={18} aria-hidden="true" />
+        </a>
         <ThemeToggle />
       </div>
     </header>
