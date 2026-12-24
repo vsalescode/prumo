@@ -208,6 +208,18 @@ Sem `-q`, o log mostra a versão que o compilador usou, numa linha como `Compili
 
 O `clean` é obrigatório: sem ele, o Maven reaproveita as classes já compiladas em `target/` e só recompila o que mudou, e o teste passa sem ter provado nada. Ao terminar, rode o mesmo comando com a versão do projeto, para `target/` voltar ao normal. Precisa de um JDK igual ou mais novo que a versão do projeto. Se o pom fixa `<release>` ou `<source>` direto na configuração do `maven-compiler-plugin`, a propriedade da linha de comando não vale, e a linha do log mostra isso. Quando o código principal falha, o Maven para ali e o código de teste fica sem conferir; diga isso junto com o resultado. No Gradle, o `release` fica no `build.gradle`; mudar é editar arquivo, então só com um sim, e desfazendo depois.
 
+Compile primeiro na versão que a pessoa quer. Se falhar, a tabela abaixo diz a versão que cada erro pede, e o mínimo é a maior delas. Só compile de novo numa versão intermediária quando aparecer um erro que a tabela não cobre.
+
+Subir de versão pede um JDK da versão nova, e se a máquina não tiver, não instale sem perguntar. Dá para compilar numa imagem do JDK, sem instalar nada, se houver Docker:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app eclipse-temurin:25-jdk ./mvnw -B -DskipTests clean test-compile
+```
+
+A imagem baixa as dependências de novo dentro do container, e no Linux os arquivos de `target/` ficam com o dono `root`; pergunte antes. No Git Bash, ponha `MSYS_NO_PATHCONV=1` na frente do comando, senão o `/app` vira um caminho do Windows; no PowerShell, use `"${PWD}:/app"`. Outra saída é uma branch com a versão nova no CI. Se o framework aceita a versão, a página de requisitos dele responde (no Spring Boot, "System Requirements" na documentação de cada versão), e o build na versão nova confirma.
+
+O mínimo para compilar é o mesmo para rodar: o `.jar` precisa de um Java igual ou mais novo que o `release` com que foi compilado. Para só rodar, basta o JRE, e com a imagem Docker do projeto a máquina nem precisa de Java.
+
 Erros comuns e a versão que cada um pede:
 
 | Erro | Versão |
