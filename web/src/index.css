@@ -1583,6 +1583,29 @@ a {
   text-wrap: pretty;
 }
 
+/* O aviso de código público fica numa caixa, com a borda e o fundo dos blocos de comando, para não se perder entre as
+   seções. O texto continua estreito. */
+.skill-public {
+  margin-top: 12px;
+  max-width: 72ch;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+}
+
+.skill-public > p + p {
+  margin-top: 8px;
+}
+
+.skill-public p {
+  text-wrap: pretty;
+}
+
+.skill-public .about-links {
+  margin-top: 12px;
+}
+
 .skill-install > p {
   margin-top: 12px;
   max-width: 68ch;
