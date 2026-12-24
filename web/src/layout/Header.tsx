@@ -14,7 +14,7 @@ export function Header({ children }: { children?: ReactNode }) {
   const route = useRoute()
   const nav = useRef<HTMLElement>(null)
 
-  // Abaixo de 1140 px a barra de abas rola de lado; sem isso, a aba aberta pode ficar fora da tela. Repete quando a fonte
+  // Abaixo de 1280 px a barra de abas rola de lado; sem isso, a aba aberta pode ficar fora da tela. Repete quando a fonte
   // termina de carregar, porque a Geist é mais larga que a fonte de reserva e empurra a aba de novo para fora.
   useEffect(() => {
     let active = true

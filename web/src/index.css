@@ -1676,9 +1676,9 @@ a {
 .verdict-unchecked .risk-icon { color: var(--low); }
 .verdict-established .risk-icon { color: var(--good); }
 
-/* Abaixo disso as quatro abas, o resumo do relatório e os botões não cabem numa linha: as abas descem para uma segunda
+/* Abaixo disso as cinco abas, o resumo do relatório e os botões não cabem numa linha: as abas descem para uma segunda
    linha, que rola de lado se não couber. */
-@media (max-width: 1140px) {
+@media (max-width: 1280px) {
   .header-inner {
     flex-wrap: wrap;
     height: auto;
