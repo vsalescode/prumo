@@ -36,11 +36,13 @@ node -e "const fs=require('fs');fs.writeFileSync(process.argv[3],JSON.stringify(
 python -c "import json,sys;json.dump({'type':sys.argv[2],'content':open(sys.argv[1],encoding='utf-8').read()},open(sys.argv[3],'w',encoding='utf-8'))" pom.xml MAVEN "$CORPO"
 ```
 
-No PowerShell 5.1, leia e grave pelo .NET. O `Get-Content` faz o `ConvertTo-Json` virar o texto num objeto, e o `Set-Content -Encoding utf8` põe um BOM que a API recusa:
+No PowerShell 5.1, leia o arquivo pelo .NET. Com `Get-Content`, o `ConvertTo-Json` transforma o texto num objeto e a API responde 400:
 
 ```powershell
-$corpo = @{type='MAVEN'; content=[IO.File]::ReadAllText((Resolve-Path pom.xml))} | ConvertTo-Json
-[IO.File]::WriteAllText("$PWD\corpo.json", $corpo, [Text.UTF8Encoding]::new($false))
+$CORPO = "$env:TEMP\prumo-corpo.json"
+@{type='MAVEN'; content=[IO.File]::ReadAllText((Resolve-Path pom.xml))} | ConvertTo-Json | Set-Content $CORPO -Encoding utf8
+curl.exe -sS -m 60 -X POST "$URL/api/v1/analyses" -H "Content-Type: application/json" --data "@$CORPO"
+Remove-Item $CORPO
 ```
 
 Erros voltam no formato da RFC 9457 (`application/problem+json`), com `title` e `detail` em português. Um 400 traz no `detail` o que está errado na entrada.
