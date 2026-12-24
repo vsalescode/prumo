@@ -196,10 +196,10 @@ Quando o usuário perguntar qual versão mínima de Node, Java ou Python o proje
 
 ### Node
 
-O `package-lock.json` (versão 2 ou 3) traz o `engines` de cada pacote instalado. O script `scripts/node-minimo.js`, na pasta desta skill, cruza todos e diz, para cada versão principal do Node, a menor versão que serve ou os pacotes que a bloqueiam. Ele usa o `semver` que vem com o npm e não instala nada:
+O `package-lock.json` (versão 2 ou 3) e o `pnpm-lock.yaml` (versão 9, do pnpm 9 e 10) trazem o `engines` de cada pacote instalado. O script `scripts/node-minimo.js`, na pasta desta skill, cruza todos e diz, para cada versão principal do Node, a menor versão que serve ou os pacotes que a bloqueiam. Ele usa o `semver` que vem com o npm e não instala nada:
 
 ```bash
-node "<pasta da skill>/scripts/node-minimo.js" package-lock.json
+node "<pasta da skill>/scripts/node-minimo.js" package-lock.json   # ou pnpm-lock.yaml
 ```
 
 Quando uma versão serve só a partir de um patch, como "serve a partir da 22.22.2", o script diz quais pacotes exigem esse patch. Ele mostra até 3 pacotes por linha; com `--todos` no fim, mostra a lista inteira. A lista vai até a versão mais nova que algum intervalo cita ou a do Node que roda o script, a que for maior. Acima dela, os intervalos não dizem nada. Se a pergunta for sobre subir de versão, busque a rota de versões (ela não envia nada do projeto) e passe a mais nova do `NODEJS` com `--ate=`, como `--ate=26`, para a lista chegar até ela.
@@ -208,7 +208,7 @@ A saída tem duas partes. "Todas as dependências" vale para instalar, testar e 
 
 Para registrar o mínimo no projeto, proponha o intervalo que o script achou (por exemplo `"engines": { "node": "^22.22.2 || ^24.15.0 || >=26" }`). A versão do CI conta como a versão que o projeto usa, mas costuma ser a mais nova e não é o mínimo. Só com um sim.
 
-O `engines` não enxerga o que o código do projeto usa (`fetch` nativo, `node:test`, `require(esm)`). Se a pessoa quiser descer de versão, proponha rodar os testes na versão nova antes de trocar. Com `pnpm` ou `yarn`, o script não serve: leia o `engines` no `package.json` das dependências diretas.
+O `engines` não enxerga o que o código do projeto usa (`fetch` nativo, `node:test`, `require(esm)`). Se a pessoa quiser descer de versão, proponha rodar os testes na versão nova antes de trocar. Com `yarn`, o script não serve, porque o `yarn.lock` não traz o `engines`: leia o `engines` no `package.json` de cada pacote em `node_modules`, inclusive as transitivas, e a versão mínima é a que todos aceitam.
 
 ### Java
 

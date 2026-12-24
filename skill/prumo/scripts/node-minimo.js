@@ -1,6 +1,6 @@
-// Lê o package-lock.json e diz, para cada versão principal do Node, a menor versão que satisfaz o "engines" de
-// todos os pacotes instalados, ou quais pacotes a bloqueiam.
-// Uso: node node-minimo.js [caminho/do/package-lock.json] [--todos] [--ate=N]
+// Lê o package-lock.json (ou o pnpm-lock.yaml) e diz, para cada versão principal do Node, a menor versão que
+// satisfaz o "engines" de todos os pacotes instalados, ou quais pacotes a bloqueiam.
+// Uso: node node-minimo.js [caminho/do/package-lock.json ou pnpm-lock.yaml] [--todos] [--ate=N]
 // --ate=N leva a lista até o Node N (a versão mais nova lançada), mesmo que nenhum intervalo cite essa versão.
 // Usa o semver que vem dentro do npm da própria instalação do Node, então não instala nada.
 const fs = require('fs')
@@ -44,25 +44,106 @@ if (ateArg && !(Number.isInteger(ate) && ate > 0)) {
   console.error(`"${ateArg}" não é uma versão principal do Node. Use, por exemplo, --ate=26.`)
   process.exit(2)
 }
-const lockPath = path.resolve(args.find((a) => !a.startsWith('--')) || 'package-lock.json')
+const lockArg = args.find((a) => !a.startsWith('--'))
+const lockPath = path.resolve(lockArg || (fs.existsSync('pnpm-lock.yaml') && !fs.existsSync('package-lock.json') ? 'pnpm-lock.yaml' : 'package-lock.json'))
 if (!fs.existsSync(lockPath)) {
-  console.error(`Não achei ${lockPath}. Passe o caminho do package-lock.json do projeto.`)
-  process.exit(2)
-}
-const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'))
-if (!lock.packages) {
-  console.error('Lockfile sem o campo "packages" (lockfileVersion 1). Rode com um lockfile da versão 2 ou 3.')
+  console.error(`Não achei ${lockPath}. Passe o caminho do package-lock.json ou do pnpm-lock.yaml do projeto.`)
   process.exit(2)
 }
 
-const deps = Object.entries(lock.packages)
-  .filter(([key, info]) => key && info.engines && typeof info.engines.node === 'string' && !info.optional)
-  .map(([key, info]) => ({
-    name: key.replace(/^.*node_modules\//, ''),
-    range: info.engines.node,
-    // devOptional: o npm marca assim o pacote que é de desenvolvimento por um caminho e opcional por outro
-    dev: Boolean(info.dev || info.devOptional),
-  }))
+// npm: cada pacote do lockfile traz o engines e as marcas dev e optional.
+function readNpmLock(text) {
+  const lock = JSON.parse(text)
+  if (!lock.packages) {
+    console.error('Lockfile sem o campo "packages" (lockfileVersion 1). Rode com um lockfile da versão 2 ou 3.')
+    process.exit(2)
+  }
+  return Object.entries(lock.packages)
+    .filter(([key, info]) => key && info.engines && typeof info.engines.node === 'string' && !info.optional)
+    .map(([key, info]) => ({
+      name: key.replace(/^.*node_modules\//, ''),
+      range: info.engines.node,
+      // devOptional: o npm marca assim o pacote que é de desenvolvimento por um caminho e opcional por outro
+      dev: Boolean(info.dev || info.devOptional),
+    }))
+}
+
+// pnpm (lockfile 9): o engines fica em "packages", e as ligações entre pacotes em "snapshots". O pnpm não marca o
+// que é de desenvolvimento, então o script segue as dependências de produção de cada importer (o projeto e, num
+// workspace, cada pacote dele) e chama de desenvolvimento o que não foi alcançado. Lê o YAML por linhas, no formato
+// que o pnpm grava, para não depender de biblioteca.
+function readPnpmLock(text) {
+  const version = (text.match(/^lockfileVersion:\s*'?([\d.]+)/m) || [])[1]
+  if (!version || Number(version) < 9) {
+    console.error(`O script lê o pnpm-lock.yaml da versão 9 (pnpm 9 e 10); este é da versão ${version || 'desconhecida'}. Leia os engines à mão.`)
+    process.exit(2)
+  }
+  const unquote = (k) => k.replace(/^'(.*)'$/, '$1')
+  const splitKey = (key) => {
+    const at = key.indexOf('@', 1)
+    return { name: key.slice(0, at), version: key.slice(at + 1) }
+  }
+  const stripPeers = (v) => v.replace(/\(.*$/, '')
+  const packages = new Map() // nome@versão -> { range, platform }
+  const links = new Map() // nome@versão -> [nome@versão]
+  const roots = [] // nome@versão das dependências de produção dos importers
+  let section = null
+  let current = null
+  let field = null
+  let importerField = null
+  let importerDep = null
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\S/.test(line)) {
+      section = line.replace(/:.*$/, '')
+      current = null
+      continue
+    }
+    const indent = line.match(/^ */)[0].length
+    const body = line.trim()
+    if (!body) continue
+    if (section === 'importers') {
+      if (indent === 4) importerField = body.replace(/:$/, '')
+      else if (indent === 6) importerDep = unquote(body.replace(/:$/, ''))
+      else if (indent === 8 && body.startsWith('version:') && importerField === 'dependencies') {
+        const v = body.slice('version:'.length).trim()
+        if (!v.startsWith('link:')) roots.push(`${importerDep}@${stripPeers(unquote(v))}`)
+      }
+    } else if (section === 'packages' || section === 'snapshots') {
+      if (indent === 2) {
+        current = stripPeers(unquote(body.replace(/:( \{\})?$/, '')))
+        field = null
+        if (section === 'packages') packages.set(current, { range: null, platform: false })
+        else if (!links.has(current)) links.set(current, [])
+      } else if (current && indent === 4) {
+        field = body.replace(/:.*$/, '')
+        if (section === 'packages') {
+          const info = packages.get(current)
+          const node = body.match(/^engines:.*\bnode:\s*(?:'([^']*)'|([^,}]+))/)
+          if (node) info.range = (node[1] ?? node[2]).trim()
+          // Binários de outra plataforma (cpu, os, libc) só instalam onde servem, como os opcionais do npm.
+          if (/^(cpu|os|libc):/.test(body)) info.platform = true
+        }
+      } else if (current && indent === 6 && section === 'snapshots' && /^(dependencies|optionalDependencies)$/.test(field)) {
+        const [dep, v] = body.split(/:\s+/)
+        links.get(current).push(`${unquote(dep)}@${stripPeers(unquote(v))}`)
+      }
+    }
+  }
+  const prod = new Set()
+  const queue = [...roots]
+  while (queue.length) {
+    const key = queue.pop()
+    if (prod.has(key)) continue
+    prod.add(key)
+    queue.push(...(links.get(key) || []))
+  }
+  return [...packages]
+    .filter(([, info]) => info.range && !info.platform)
+    .map(([key, info]) => ({ name: splitKey(key).name, range: info.range, dev: !prod.has(key) }))
+}
+
+const lockText = fs.readFileSync(lockPath, 'utf8')
+const deps = /\.ya?ml$/.test(lockPath) ? readPnpmLock(lockText) : readNpmLock(lockText)
 
 // A menor versão dentro da versão principal que o intervalo aceita, ou null se ele não aceita nenhuma.
 function minInMajor(range, major) {
