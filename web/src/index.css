@@ -1969,6 +1969,22 @@ a {
   scrollbar-width: none;
 }
 
+/* Acima de 1280 px o miolo do cabeçalho para de crescer, então a linha entre as duas fileiras vai no cabeçalho, que ocupa
+   a tela toda, como a borda de baixo. */
+@media (min-width: 1281px) {
+  .header.header-stacked {
+    background-image: linear-gradient(var(--border), var(--border));
+    background-position: 0 56px;
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+  }
+
+  .header-stacked .header-nav {
+    border-top: 0;
+    margin-top: 1px;
+  }
+}
+
 @media (max-width: 1280px) {
   .header-inner {
     flex-wrap: wrap;
