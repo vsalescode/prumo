@@ -104,8 +104,9 @@ export function AboutScreen() {
       <main className="about">
         <h1 className="about-title">Sobre o Prumo</h1>
         <p className="about-lede">
-          O prumo de pedreiro mostra se a parede está reta. A ideia aqui é a mesma para as dependências de um projeto:
-          uma referência para consultar antes de atualizar ou instalar alguma coisa.
+          O nome vem do prumo de pedreiro, o fio com um peso na ponta que mostra se a parede está reta. O Prumo faz o
+          mesmo com as dependências de um projeto: confere em dados públicos de hoje se o que você usa, ou está para
+          instalar, está em dia e é seguro.
         </p>
         <p className="about-links">
           <ExternalLink href={REPO}>Código no GitHub</ExternalLink>
