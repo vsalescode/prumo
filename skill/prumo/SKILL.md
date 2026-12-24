@@ -1,6 +1,6 @@
 ---
 name: prumo
-description: Confere dependências com a API pública do Prumo. Use antes de instalar pacotes do npm ou do PyPI (npm install, pip install, um nome novo no package.json ou no requirements.txt), ao adicionar ou atualizar dependências, ao escolher a versão de Node, Java, Python, Spring Boot, PostgreSQL e outros, e quando o usuário perguntar se o projeto está desatualizado, tem vulnerabilidade ou usa pacote malicioso. Mostra o que o Prumo encontrou e pergunta antes de mudar qualquer coisa.
+description: Confere dependências com a API pública do Prumo. Use antes de instalar pacotes do npm ou do PyPI (npm install, pip install, um nome novo no package.json ou no requirements.txt), ao adicionar ou atualizar dependências, ao escolher a versão de Node, Java, Python, Spring Boot, PostgreSQL e outros, quando o usuário perguntar se o projeto está desatualizado, tem vulnerabilidade ou usa pacote malicioso, e quando quiser saber a versão mínima de Node, Java ou Python que o projeto exige ou quais dependências sobram. Mostra o que o Prumo encontrou e pergunta antes de mudar qualquer coisa.
 ---
 
 # Prumo
@@ -173,6 +173,71 @@ Com isso em mãos:
 - Se nada estiver fixado, pergunte antes: "O projeto precisa de uma versão específica de Node? Se não, a indicada hoje é a <ciclo>, LTS, com suporte até <data>." Preencha com o que a API devolver.
 
 Trocar a versão da linguagem mexe no CI, no Docker e às vezes em dependências. Liste onde a versão aparece no projeto e só edite com um sim.
+
+## O que o projeto exige de verdade
+
+Quando o usuário perguntar qual versão mínima de Node, Java ou Python o projeto precisa, se dá para descer ou subir de versão, ou quais dependências sobram, responda com evidência tirada do próprio projeto. Uma lista de recursos da linguagem que você lembra de cabeça não serve de prova. Tudo aqui roda na máquina do usuário e não chama a API do Prumo. Peça permissão antes de cada comando que compila, baixa uma ferramenta ou mexe em `target/` e `build/`.
+
+### Node
+
+O `package-lock.json` (versão 2 ou 3) traz o `engines` de cada pacote instalado. O script `scripts/node-minimo.js`, na pasta desta skill, cruza todos e diz, para cada versão principal do Node, a menor versão que serve ou os pacotes que a bloqueiam. Ele usa o `semver` que vem com o npm e não instala nada:
+
+```bash
+node "<pasta da skill>/scripts/node-minimo.js" package-lock.json
+```
+
+O script mostra até 3 pacotes que bloqueiam cada versão; com `--todos` no fim, mostra a lista inteira.
+
+A saída tem duas partes. "Todas as dependências" vale para instalar, testar e fazer o build. "Só as de produção" vale para rodar o código publicado em Node, o que num site estático não acontece, porque quem roda o código é o navegador. Os intervalos podem pular versões: `^22.12.0 || >=24.0.0` não aceita o Node 23.
+
+O `engines` não enxerga o que o código do projeto usa (`fetch` nativo, `node:test`, `require(esm)`). Se a pessoa quiser descer de versão, proponha rodar os testes na versão nova antes de trocar. Com `pnpm` ou `yarn`, o script não serve: leia o `engines` no `package.json` das dependências diretas.
+
+### Java
+
+Compile o projeto com um `--release` mais baixo. Se compilar, o código e as dependências servem naquela versão; se não, os erros apontam o arquivo e a linha. No Maven (use `./mvnw` se o projeto tiver o wrapper, senão `mvn`):
+
+```bash
+./mvnw -DskipTests -Dmaven.compiler.release=17 clean test-compile
+```
+
+Sem `-q`, o log mostra a versão que o compilador usou, numa linha como `Compiling 91 source files with javac [debug parameters release 17]`. Confira essa linha antes de concluir qualquer coisa. Esse formato vem do `maven-compiler-plugin` 3.11 em diante; nas versões anteriores a linha não traz o `release`, e o jeito é rodar com `-X` e procurar `--release` nas opções que o Maven passou ao `javac`.
+
+O `clean` é obrigatório: sem ele, o Maven reaproveita as classes já compiladas em `target/` e só recompila o que mudou, e o teste passa sem ter provado nada. Ao terminar, rode o mesmo comando com a versão do projeto, para `target/` voltar ao normal. Precisa de um JDK igual ou mais novo que a versão do projeto. Se o pom fixa `<release>` ou `<source>` direto na configuração do `maven-compiler-plugin`, a propriedade da linha de comando não vale, e a linha do log mostra isso. Quando o código principal falha, o Maven para ali e o código de teste fica sem conferir; diga isso junto com o resultado. No Gradle, o `release` fica no `build.gradle`; mudar é editar arquivo, então só com um sim, e desfazendo depois.
+
+Erros comuns e a versão que cada um pede:
+
+| Erro | Versão |
+|---|---|
+| `cannot find symbol` em `getFirst()`, `getLast()`, `reversed()`, `addFirst()` chamados numa `List` | 21 (coleções sequenciais; em `Deque` e `LinkedList` esses métodos já existiam) |
+| `newVirtualThreadPerTaskExecutor`, `Thread.ofVirtual`, `switch` com padrão de record | 21 |
+| `ExecutorService` em try-with-resources (`not applicable to variable type`) | 19 |
+| `sealed`, `permits` | 17 |
+| `record`, `instanceof` com variável | 16 |
+| text block (`"""`) | 15 |
+| `switch` como expressão, com `->` e `yield` | 14 |
+| `class file has wrong version 65.0, should be 61.0` | uma dependência foi compilada para uma versão mais nova (55 é o 11, 61 o 17, 65 o 21) |
+
+O compilador não vê a configuração. Procure também opções que dependem da versão, como `spring.threads.virtual.enabled`, que só tem efeito do Java 21 em diante e abaixo disso é ignorada sem aviso.
+
+Mostre ao usuário o que prendeu o projeto na versão, com arquivo e linha, e deixe a decisão com ele. Às vezes são duas chamadas a `getFirst()` que dá para trocar por `get(0)`; às vezes é o próprio framework.
+
+### Python
+
+O `requires-python` do `pyproject.toml` diz o que o projeto declara. Para ver o que cada pacote instalado exige, rode no ambiente virtual do projeto:
+
+```bash
+python -c "import importlib.metadata as m; [print(d.metadata['Name'], d.metadata.get('Requires-Python')) for d in m.distributions()]"
+```
+
+A versão mínima do conjunto é a maior entre as mínimas. Para confirmar, os testes precisam rodar na versão desejada.
+
+### Dependências que sobram
+
+- npm: `npx --yes knip --include dependencies,devDependencies,unlisted` lista as dependências declaradas que o código não importa, inclusive as de desenvolvimento, e as que ele importa sem declarar. Baixa o `knip` na primeira vez, então pergunte antes. Código 0 quer dizer que não sobrou nada; dependendo do terminal, vem junto uma mensagem de sucesso ou saída nenhuma.
+- Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional.
+- Python: `deptry .` faz a mesma conferência a partir dos imports. Se o ambiente não tiver o `deptry`, instalar com `pip` muda o ambiente do projeto, então pergunte antes.
+
+Antes de propor tirar uma dependência, procure o nome dela nos imports, na configuração (`application.yml`, `vite.config.ts` e afins) e nos scripts do `package.json`. Proponha uma de cada vez, rode os testes depois e pergunte antes de editar o manifesto.
 
 ## Como apresentar
 

@@ -38,22 +38,24 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Tes
 
 ## Skill para o Claude Code
 
-A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json`, cruza as dependências com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje.
+A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json`, cruza as dependências com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje. Também diz a versão mínima que o projeto exige, com prova: cruza o `engines` de todos os pacotes do `package-lock.json` e compila o projeto Java com uma versão mais baixa para ver o que quebra.
 
 O Prumo só informa. A skill mostra o que encontrou, com a fonte e a data, e pergunta antes de instalar, trocar versão ou editar qualquer arquivo. Antes de indicar uma versão de linguagem, ela procura a que o projeto já usa (no `package.json`, no `pom.xml`, no Dockerfile e no CI) e pergunta se há uma versão obrigatória. A análise manda o manifesto para a API, então a skill pede permissão antes.
 
-Para instalar, copie o arquivo para a pasta de skills do Claude Code:
+Para instalar, copie os arquivos para a pasta de skills do Claude Code:
 
 ```bash
-mkdir -p ~/.claude/skills/prumo
+mkdir -p ~/.claude/skills/prumo/scripts
 curl -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/SKILL.md -o ~/.claude/skills/prumo/SKILL.md
+curl -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/scripts/node-minimo.js -o ~/.claude/skills/prumo/scripts/node-minimo.js
 ```
 
 No PowerShell:
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills\prumo" | Out-Null
+New-Item -ItemType Directory -Force "$HOME\.claude\skills\prumo\scripts" | Out-Null
 curl.exe -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/SKILL.md -o "$HOME\.claude\skills\prumo\SKILL.md"
+curl.exe -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/scripts/node-minimo.js -o "$HOME\.claude\skills\prumo\scripts\node-minimo.js"
 ```
 
 Para apontar para outra instância da API, defina `PRUMO_API_URL`.
