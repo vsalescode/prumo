@@ -39,6 +39,9 @@ describe('página da skill', () => {
     const powershell = screen.getByRole('figure', { name: 'Comandos para o PowerShell' })
     expect(powershell).toHaveTextContent('New-Item -ItemType Directory -Force "$HOME\\.claude\\skills\\prumo\\scripts"')
     expect(powershell).toHaveTextContent(`curl.exe -fsSL ${RAW}/SKILL.md -o "$HOME\\.claude\\skills\\prumo\\SKILL.md"`)
+    expect(powershell).toHaveTextContent(
+      `curl.exe -fsSL ${RAW}/scripts/na-faixa.js -o "$HOME\\.claude\\skills\\prumo\\scripts\\na-faixa.js"`,
+    )
 
     for (const link of within(screen.getByRole('main')).getAllByRole('link')) {
       expect(link).toHaveAttribute('target', '_blank')
