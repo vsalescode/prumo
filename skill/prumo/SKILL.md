@@ -223,10 +223,10 @@ Compile primeiro na versão que a pessoa quer. Se falhar, a tabela abaixo diz a 
 Subir de versão pede um JDK da versão nova, e se a máquina não tiver, não instale sem perguntar. Dá para compilar numa imagem do JDK, sem instalar nada, se houver Docker:
 
 ```bash
-docker run --rm -v "$PWD":/app -w /app eclipse-temurin:25-jdk ./mvnw -B -DskipTests clean test-compile
+docker run --rm -v "$PWD":/app -w /app eclipse-temurin:25-jdk ./mvnw -B -DskipTests -Dmaven.compiler.release=25 clean test-compile
 ```
 
-A imagem baixa as dependências de novo dentro do container, e no Linux os arquivos de `target/` ficam com o dono `root`; pergunte antes. No Git Bash, ponha `MSYS_NO_PATHCONV=1` na frente do comando, senão o `/app` vira um caminho do Windows; no PowerShell, use `"${PWD}:/app"`. Outra saída é uma branch com a versão nova no CI. Se o framework aceita a versão, a página de requisitos dele responde (no Spring Boot, "System Requirements" na documentação de cada versão), e o build na versão nova confirma.
+Passe o `-Dmaven.compiler.release` com a versão da imagem. Sem ele, o JDK 25 compila com o `release` do pom e o teste não prova nada; a linha `Compiling ... release 25` do log confirma. A imagem baixa as dependências de novo dentro do container, e no Linux os arquivos de `target/` ficam com o dono `root`; pergunte antes. Para `target/` voltar ao normal, rode o mesmo comando sem o `-Dmaven.compiler.release`, na máquina ou, se o JDK local for mais antigo que a versão do projeto, numa imagem da versão do projeto (`eclipse-temurin:21-jdk`). A imagem baixada ocupa centenas de MB; no fim, diga que dá para tirar com `docker rmi`. No Git Bash, ponha `MSYS_NO_PATHCONV=1` na frente do comando, senão o `/app` vira um caminho do Windows; no PowerShell, use `"${PWD}:/app"`. Outra saída é uma branch com a versão nova no CI. Se o framework aceita a versão, a página de requisitos dele responde (no Spring Boot, "System Requirements" na documentação de cada versão), e o build na versão nova confirma.
 
 O mínimo para compilar é o mesmo para rodar: o `.jar` precisa de um Java igual ou mais novo que o `release` com que foi compilado. Para só rodar, basta o JRE, e com a imagem Docker do projeto a máquina nem precisa de Java.
 
