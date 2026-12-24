@@ -53,6 +53,7 @@ function minInMajor(range, major) {
     return undefined // intervalo que o semver não entende: fica de fora
   }
   let best = null
+  // Cada conjunto do intervalo (separado por ||) tem seu próprio mínimo; vale o menor deles.
   for (const set of parsed.set) {
     const comparators = set.map((c) => c.value).filter(Boolean).join(' ')
     const bounded = `${comparators} >=${major}.0.0 <${major + 1}.0.0-0`.trim()
@@ -62,24 +63,36 @@ function minInMajor(range, major) {
   return best
 }
 
+function listDeps(list) {
+  const shown = showAll ? list : list.slice(0, 3)
+  return `${showAll ? ': ' : ', ex.: '}${shown.map((d) => `${d.name} (${d.range})`).join(', ')}`
+}
+
 // Para cada versão principal, a menor versão aceita por todos, ou os pacotes que não aceitam nenhuma.
+// O candidato vencedor é testado contra o intervalo de cada pacote: o maior dos mínimos pode cair fora de um
+// intervalo fechado (ex.: ">=18.0.0 <18.5.0" com ">=18.10.0").
 function report(scope) {
   const lines = []
   let restricted = false
   for (let major = 14; major <= 30; major++) {
-    let floor = semver.parse(`${major}.0.0`)
+    const valid = scope.filter((dep) => minInMajor(dep.range, major) !== undefined)
     const blockers = []
-    for (const dep of scope) {
+    const candidates = [semver.parse(`${major}.0.0`)]
+    for (const dep of valid) {
       const min = minInMajor(dep.range, major)
-      if (min === undefined) continue
       if (min === null) blockers.push(dep)
-      else if (semver.gt(min, floor)) floor = min
+      else candidates.push(min)
     }
-    if (blockers.length || floor.version !== `${major}.0.0`) restricted = true
+    candidates.sort(semver.compare)
+    const fits = (v) => valid.every((dep) => semver.satisfies(v, dep.range))
+    const floor = blockers.length ? null : candidates.find(fits)
+    if (!floor || floor.version !== `${major}.0.0`) restricted = true
     if (blockers.length) {
-      const shown = showAll ? blockers : blockers.slice(0, 3)
-      const list = shown.map((d) => `${d.name} (${d.range})`).join(', ')
-      lines.push(`  Node ${major}: não serve; ${blockers.length} pacote(s) não aceitam${showAll ? ': ' : ', ex.: '}${list}`)
+      lines.push(`  Node ${major}: não serve; ${blockers.length} pacote(s) não aceitam${listDeps(blockers)}`)
+    } else if (!floor) {
+      const highest = candidates[candidates.length - 1]
+      const conflicting = valid.filter((dep) => !semver.satisfies(highest, dep.range))
+      lines.push(`  Node ${major}: não serve; nenhuma versão é aceita por todos ao mesmo tempo${listDeps(conflicting)}`)
     } else {
       lines.push(`  Node ${major}: serve a partir da ${floor.version}`)
     }
