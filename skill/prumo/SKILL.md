@@ -114,7 +114,7 @@ A verificação não cobre Maven. Para dependência Maven nova, diga que o Prumo
 
 ## Saúde das dependências do projeto
 
-Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das dependências:
+Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das dependências. Se a pergunta for ampla, como "meu projeto está desatualizado? tem vulnerabilidade ou pacote malicioso?", ela pede esta seção, a dos alertas recentes e a de versões de linguagem e framework, nessa ordem, numa resposta só:
 
 1. Peça permissão para enviar o manifesto (regra 5).
 2. Mande o arquivo inteiro como texto. A API lê `pom.xml` e `package.json`, até 300 dependências:
@@ -123,9 +123,9 @@ Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das depend
 {"type": "NPM", "content": "<conteúdo do package.json>"}
 ```
 
-3. A resposta traz `score` (0 a 100), `grade` (A a F), `summary` e, para cada dependência em `dependencies`: `declaredVersion`, `resolvedVersion`, `latestVersion`, `update`, `vulnerabilities` (com `severity`, `fixedIn` e `fixedWithinRange`) e `support` (com `endOfLife` e `eolDate`). Alguns campos pedem cuidado:
+3. A resposta traz `score` (0 a 100), `grade` (A a F), `summary` e, para cada dependência em `dependencies`: `coordinate` (o nome no npm; `groupId:artifactId` no Maven), `declaredVersion`, `resolvedVersion`, `latestVersion`, `update`, `vulnerabilities` (com `severity`, `fixedIn` e `fixedWithinRange`) e `support` (com `endOfLife` e `eolDate`). Alguns campos pedem cuidado:
    - no npm, `resolvedVersion` é a menor versão que o intervalo aceita (`^8.4.3` vira `8.4.3`), porque a API não recebe o lockfile. A versão instalada de verdade está no lockfile;
-   - `update: NONE` com `latestVersion` maior quer dizer que o intervalo já aceita a mais nova (`^1.93.0` aceita a `1.96.0`), e basta atualizar o lockfile. Os outros valores são `PATCH`, `MINOR` e `MAJOR`;
+   - `update: NONE` com `latestVersion` maior quer dizer que o intervalo já aceita a mais nova (`^1.93.0` aceita a `1.96.0`), e basta atualizar o lockfile com `npm update`, que instala pacotes, então pergunte antes e rode os testes depois. Os outros valores são `PATCH`, `MINOR` e `MAJOR`;
    - `versionStatus: INHERITED` é uma dependência Maven sem versão no pom, que vem do parent ou do BOM. Ela fica sem nota e sem vulnerabilidades;
    - `scope: parent` é o próprio parent, como o `spring-boot-starter-parent`. Subir o parent muda de uma vez as versões de todas as dependências herdadas.
 4. Proponha uma ordem, sem sair atualizando tudo:
@@ -147,7 +147,7 @@ Quando o usuário perguntar se o projeto foi afetado por algum ataque ou vulnera
 2. Busque `compromised` e `vulnerabilities` de cada um. As respostas têm dezenas de KB; grave num arquivo e procure nelas os nomes das dependências. A lista fica em `packages` nos comprometidos e em `vulnerabilities` nas vulnerabilidades, e cada vulnerabilidade tem os próprios `packages`.
 3. Compare com tudo o que o projeto instala, porque o ataque costuma vir por dependência transitiva. No npm e no Python, o lockfile tem a lista completa (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `poetry.lock`, `uv.lock`). O Maven não tem lockfile, e o nome no alerta é `groupId:artifactId`:
    - se o projeto usa um parent ou BOM, como o `spring-boot-starter-parent`, as versões das transitivas mais comuns (Tomcat, Jackson, Netty, Spring) são propriedades do pom do BOM (`<tomcat.version>`). Ele costuma estar em `~/.m2/repository`, ou em `https://repo1.maven.org/maven2/`, no caminho do `groupId`;
-   - para a lista completa, `mvn dependency:list` resolve a árvore, mas baixa dependências. Pergunte antes de rodar.
+   - para a lista completa, `mvn dependency:list` resolve a árvore, mas baixa dependências. Pergunte antes de rodar. Se o `~/.m2` já tem tudo, porque o projeto compila nesta máquina, `-o` roda sem baixar nada. Com `-DoutputFile`, use um caminho absoluto na pasta temporária, porque um caminho relativo cai dentro do projeto.
 4. Para cada nome que bater, confira se a versão instalada está na faixa afetada (`affectedRanges` nos comprometidos, `packages[].affectedRange` nas vulnerabilidades). Um alerta pode ter várias faixas, uma por linha de versões. Se nenhuma cobre a versão do projeto, ele não afeta. `kind: HIJACKED` é uma versão sequestrada de um pacote de verdade; trate esses primeiro. Não compare de cabeça: o script `scripts/na-faixa.js`, na pasta desta skill, recebe o ecossistema (`npm`, `maven` ou `pypi`), a versão e uma ou mais faixas, e diz se a versão cai em alguma:
 
    ```bash
@@ -157,7 +157,7 @@ Quando o usuário perguntar se o projeto foi afetado por algum ataque ou vulnera
    No npm ele usa o `semver` do npm. No Maven usa o comparador do próprio Maven, que vem na instalação ou no wrapper e entende qualificadores como `-M18` e `-RC1`; precisa de um `java` no PATH ou no `JAVA_HOME`. No PyPI segue a ordem do PEP 440 para os casos comuns (`a`, `b`, `rc`, `.post`, `.dev`). Quando não consegue comparar, sai com código 2 e diz por quê; aí confira à mão e diga que conferiu assim.
 5. Quando a versão está na faixa, veja se o projeto usa a parte afetada. O `summary` costuma nomear o componente (um módulo, uma classe, uma opção de configuração). Procure esse nome no código e na configuração e diga o que achou. Se a parte não é usada, a urgência cai, mas a correção continua valendo.
 6. Proponha a correção mais simples. No Maven, se a versão vem do parent ou do BOM, veja se a versão seguinte do parent já traz a corrigida (a propriedade no pom do BOM novo, em `https://repo1.maven.org/maven2/`). Subir o parent é melhor que fixar a propriedade à mão, que fica esquecida depois.
-7. Relate só o que bateu, com o link (`url`) e a versão que corrige (`fixedIn`), quando houver. Se nada bater, diga quantos alertas foram conferidos e a data de `updatedAt`. Se `complete` vier `false`, a última atualização da lista falhou: diga isso e leia `warnings`, porque a lista pode estar desatualizada.
+7. Relate só o que bateu, ou seja, o nome com a versão dentro da faixa. Um nome que aparece num alerta grave mas com a versão fora da faixa pode ir numa linha, para mostrar que foi conferido. Para o que bateu, dê o link (`url`) e a versão que corrige (`fixedIn`), quando houver. Se nada bater, diga quantos alertas foram conferidos e a data de `updatedAt`. Se `complete` vier `false`, a última atualização da lista falhou: diga isso e leia `warnings`, porque a lista pode estar desatualizada.
 
 Um pacote malicioso publicado antes desses dias, e que continua instalado, escapa das listas. Quando a pergunta for sobre pacote malicioso, confira também as dependências diretas do npm e do PyPI na verificação de pacotes (`dependencies` e `devDependencies` do `package.json`, ou o `requirements.txt`), até 50 nomes por chamada, depois de pedir permissão (regra 5). Para o que já está instalado, só importam os sinais `MALWARE`, `REMOVED_BY_NPM` e `COMPROMISED_VERSIONS`; os de pacote novo ou pouco usado servem para decidir uma instalação nova. Com `COMPROMISED_VERSIONS`, compare as versões do `detail` com a do lockfile. Um nome interno, que não está no registro público, volta `NOT_FOUND`, e isso é esperado.
 
