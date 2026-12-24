@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { Info, SquareTerminal } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { routeHref, useRoute, type Page } from './route'
 import { ThemeToggle } from './ThemeToggle'
@@ -51,6 +51,15 @@ export function Header({ children }: { children?: ReactNode }) {
           ))}
         </nav>
         <div className="header-content">{children}</div>
+        <a
+          className="icon-button"
+          href={routeHref('skill')}
+          aria-label="Skill para o Claude Code"
+          title="Skill para o Claude Code"
+          aria-current={route.page === 'skill' ? 'page' : undefined}
+        >
+          <SquareTerminal size={18} aria-hidden="true" />
+        </a>
         <a
           className="icon-button"
           href={routeHref('about')}

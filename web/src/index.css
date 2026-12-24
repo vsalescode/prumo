@@ -1552,6 +1552,65 @@ a {
   }
 }
 
+/* Skill para o Claude Code */
+
+/* Mais larga que o texto corrido, para as linhas de comando caberem inteiras no computador. */
+.about-section.skill-install {
+  max-width: 960px;
+}
+
+.skill-install > p {
+  margin-top: 12px;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+.command {
+  margin: 12px 0 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+}
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 6px 6px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.command-label {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.command-copy {
+  height: 30px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.command-text {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+.command-text code {
+  font-size: 13px;
+  white-space: pre;
+}
+
+.command-status {
+  padding: 0 14px 12px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
 /* Esse pacote existe? */
 
 .check-grid {
