@@ -23,6 +23,7 @@ services:
     environment:
       # O teste mede vazão, e todo o tráfego sai do mesmo IP; o limite por IP tem testes próprios.
       PRUMO_RATELIMIT_ANALYSESPERWINDOW: 1000000
+      PRUMO_RATELIMIT_CHECKSPERWINDOW: 1000000
       # Só aqui o actuator expõe as métricas para o Prometheus. Em produção, ele expõe só o health.
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
       # Histograma das requisições que entram e saem da API, para o Grafana calcular o p95.
