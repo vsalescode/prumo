@@ -51,9 +51,9 @@ const BUILD: { term: string; description: ReactNode }[] = [
     term: 'Testes',
     description: (
       <>
-        Mais de 300 na API, boa parte de integração com um PostgreSQL de verdade (Testcontainers), e mais de 150 no
-        site com Vitest. O Playwright confere os fluxos principais no computador e no celular. Tudo roda no GitHub
-        Actions em cada pull request.
+        Mais de 300 na API, entre unitários, de controller e alguns de integração com um PostgreSQL de verdade
+        (Testcontainers), e mais de 150 no site com Vitest. O Playwright confere os fluxos principais no computador e
+        no celular. O GitHub Actions roda os testes da API ou do site em todo pull request que mexe neles.
       </>
     ),
   },
