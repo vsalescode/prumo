@@ -302,23 +302,26 @@ Antes de propor tirar uma dependência, procure o nome dela nos imports, na conf
 
 ## Como apresentar
 
-A resposta segue sempre o mesmo molde, para a pessoa achar cada coisa no mesmo lugar. Use só markdown simples: título, tabela, lista e negrito. Nada de emoji, porque alguns terminais mostram um quadrado no lugar.
+A resposta segue sempre o mesmo molde, para a pessoa achar cada coisa no mesmo lugar. Use só markdown simples: título, tabela, lista e negrito. Nada de emoji, porque alguns terminais mostram um quadrado no lugar. Os rótulos abaixo estão em português; traduza-os quando a pessoa escrever em outro idioma, como manda o começo desta skill.
 
 1. Um título com a contagem por gravidade, como `## Prumo: 1 urgente, 1 alta, 3 atrasos`. Se nada bateu: `## Prumo: nada encontrado`.
 2. Uma linha dizendo de onde vêm os dados e de quando (`updatedAt` ou `analyzedAt`). A verificação de pacotes não traz data, porque consulta os registros na hora: escreva que ela foi feita agora.
-3. Uma tabela com uma linha por achado, do mais grave para o menos grave, com as colunas `#`, `Gravidade`, `O quê`, `Onde` e `Correção`. As gravidades são estas:
-   - Urgente: pacote malicioso ou versão sequestrada instalada no projeto;
+3. Uma tabela com uma linha por dependência (ou por versão de linguagem, framework ou banco), com as colunas `#`, `Gravidade`, `O quê`, `Onde` e `Correção`. Uma dependência com várias vulnerabilidades e atraso fica numa linha só, com a gravidade da pior delas e, na correção, a versão que resolve todas. As linhas vão nesta ordem, que é a da seção de saúde:
+   - Urgente: pacote malicioso ou versão sequestrada instalada no projeto, venha dos alertas ou da verificação de pacotes;
    - Alta: vulnerabilidade `CRITICAL` ou `HIGH`;
-   - Média: vulnerabilidade `MEDIUM`, `LOW` ou `UNKNOWN`;
-   - Aviso: linguagem, framework ou dependência sem suporte;
-   - Atraso: `MAJOR`, `MINOR` ou `PATCH`.
-4. Uma seção `### N. <título>` para cada achado, com o mesmo número da tabela. Cada uma diz o que é e por que importa, a prova (a versão instalada, a faixa afetada conferida pelo script, o arquivo e a linha que usam a parte afetada), a proposta e o link da fonte (`url`). Não repita o JSON. Só os atrasos `MINOR` e `PATCH` podem ficar sem seção; os outros achados têm a sua, e a numeração não pula.
-5. `**Conferido sem problema:**` numa linha, com o que foi olhado e não bateu: um nome que está num alerta mas com a versão fora da faixa, e quantos alertas foram conferidos.
-6. `**Fora do alcance:**` com o que a consulta não cobre, os serviços que não responderam (`unavailable`, `complete: false`) e o que ficou sem conferir. Não preencha essas lacunas com suposição.
-7. `**O que eu faço?**` no fim, com uma lista numerada de ações. Cada ação diz o comando que vai rodar ou o arquivo que vai mudar. A pessoa responde pelos números ("1 e 3"), e nada roda sem essa resposta.
+   - Aviso: linguagem, framework, banco ou dependência sem suporte;
+   - Média: vulnerabilidade `MEDIUM`;
+   - Baixa: vulnerabilidade `LOW` ou `UNKNOWN`;
+   - Atraso: `MAJOR`, depois `MINOR`, depois `PATCH`, e por último `update: NONE` com `latestVersion` maior, que se resolve com `npm update <nome>`.
 
-As perguntas que as outras seções mandam fazer depois da consulta (era esse o nome? instalar mesmo assim? planejar a troca?) vão para essa lista do fim, e não para o meio da resposta. Os pedidos de permissão antes de rodar algo, como enviar o manifesto, baixar uma imagem ou compilar, vêm antes da consulta, numa mensagem própria, e não seguem este molde.
+   A gravidade não muda quando o projeto não usa a parte afetada; a seção do achado diz isso, e a proposta pode esperar os outros itens.
+4. Uma seção `### N. <título>` para cada linha, com o mesmo número da tabela. Cada uma diz o que é e por que importa, a prova (a versão instalada, a faixa afetada conferida pelo script, o arquivo e a linha que usam a parte afetada), a proposta e o link da fonte (`url`). Não repita o JSON. Só as linhas de atraso `MINOR`, `PATCH` e `update: NONE` podem ficar sem seção, e elas vêm por último, então a numeração das seções não pula.
+5. `**Conferido sem problema:**` numa linha, com o que foi olhado e não bateu: um nome que está num alerta mas com a versão fora da faixa, e quantos alertas ou pacotes foram conferidos.
+6. `**Fora do alcance:**` com o que a consulta não cobre, os serviços que não responderam (`unavailable`, `complete: false`) e o que ficou sem conferir. Um `COMPROMISED_VERSIONS` que traz só o ID do registro entra aqui, com o link do osv.dev e o aviso de que a versão instalada precisa ser conferida lá. Não preencha essas lacunas com suposição.
+7. `**O que eu faço?**` no fim, com uma lista numerada. Cada item é uma ação, com o comando que vai rodar ou o arquivo que vai mudar, ou uma pergunta (era esse o nome? instalar mesmo assim? planejar a troca?). A pessoa responde pelos números ("1 e 3"), e nada roda sem essa resposta.
 
-Antes de instalar um pacote, a tabela muda para `#`, `Pacote`, `Veredito`, `Sinais` e `O que fazer`, e o veredito vai em português: Estabelecido, Não existe, Malicioso, Desconfie, Não conferido. O título conta os vereditos que pedem atenção, como `## Prumo: 1 não existe, 1 desconfie`, e vira `## Prumo: tudo estabelecido` quando todos passam. Sem sinais, a célula diz "nenhum". A seção de cada pacote só aparece para quem não for Estabelecido sem sinais.
+Um bloco sem conteúdo (5, 6 ou 7) sai da resposta. As perguntas que as outras seções mandam fazer depois da consulta vão para a lista do item 7. Os pedidos de permissão para rodar algo, como enviar o manifesto, baixar uma imagem, compilar ou resolver a árvore do Gradle ou do Maven, vêm antes do comando, numa mensagem própria, e não seguem este molde.
 
-Uma pergunta de resposta única, como qual Node usar ou qual o Java mínimo, dispensa a tabela. Ela leva o título, a linha dos dados, a resposta com a prova e a lista do fim, se houver o que fazer.
+Antes de instalar um pacote, a tabela muda para `#`, `Pacote`, `Veredito`, `Sinais` e `O que fazer`, e o veredito vai em português: Estabelecido, Não existe, Malicioso, Suspeito, Não conferido. Sem sinais, a célula diz "nenhum". O título conta os pacotes que pedem atenção, como `## Prumo: 1 não existe, 1 suspeito, 1 com sinais`; um Estabelecido com sinais (`DEPRECATED`, `INSTALL_SCRIPTS`, `NO_REPOSITORY`) conta como "com sinais". A seção de cada pacote só aparece para quem não for Estabelecido sem sinais. Quando todos são Estabelecidos sem sinais, o título é `## Prumo: tudo estabelecido`, e a instalação roda logo, porque foi a pessoa quem pediu (em "Antes de instalar um pacote"); a resposta diz o que foi instalado, em vez da lista do fim.
+
+Uma pergunta de resposta única, como qual Node usar ou qual o Java mínimo, dispensa a tabela. O título diz o assunto (`## Prumo: Node mínimo do projeto`), e depois vêm a linha dos dados, a resposta com a prova e a lista do fim, se houver o que fazer.
