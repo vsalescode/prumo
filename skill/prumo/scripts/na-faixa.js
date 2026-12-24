@@ -45,7 +45,9 @@ function findMavenArtifact() {
   for (const dir of (process.env.PATH || '').split(path.delimiter)) {
     for (const name of ['mvn', 'mvn.cmd']) {
       const bin = path.join(dir, name)
-      if (fs.existsSync(bin)) roots.push(path.join(path.dirname(fs.realpathSync(bin)), '..', 'lib'))
+      if (!fs.existsSync(bin)) continue
+      const binDir = path.dirname(fs.realpathSync(bin))
+      roots.push(path.join(binDir, '..', 'lib'), path.join(binDir, '..', 'libexec', 'lib')) // libexec: Homebrew
     }
   }
   const found = []
@@ -58,7 +60,9 @@ function findMavenArtifact() {
     }
     for (const entry of entries) {
       const full = path.join(dir, entry.name)
-      if (entry.isFile() && /^maven-artifact-.*\.jar$/.test(entry.name)) found.push(full)
+      // No Maven do apt, os jars de lib/ são links para /usr/share/java; o statSync segue o link.
+      const isFile = entry.isFile() || (entry.isSymbolicLink() && fs.statSync(full, { throwIfNoEntry: false })?.isFile())
+      if (isFile && /^maven-artifact-.*\.jar$/.test(entry.name)) found.push(full)
       else if (entry.isDirectory() && depth > 0) walk(full, depth - 1)
     }
   }
@@ -146,7 +150,12 @@ switch (ecosystem.toLowerCase()) {
     const semver = loadSemver()
     if (!semver) fail('Não achei o semver do npm. Compare à mão.')
     if (!semver.valid(version)) fail(`"${version}" não é uma versão do npm.`)
-    compare = (a, b) => semver.compare(a, b)
+    // Um limite curto como "2.0" vira "2.0.0"; qualquer outro limite que o semver não entende para o script.
+    compare = (a, b) => {
+      const bound = semver.valid(b) || (/^\d+(\.\d+)?$/.test(b) ? semver.coerce(b).version : null)
+      if (!bound) fail(`"${b}" não é uma versão do npm.`)
+      return semver.compare(a, bound)
+    }
     break
   }
   case 'maven':
@@ -161,7 +170,10 @@ switch (ecosystem.toLowerCase()) {
 
 // Uma faixa é uma lista de condições separadas por vírgula; todas precisam valer.
 function inRange(range) {
-  for (const part of range.split(',').map((p) => p.trim()).filter(Boolean)) {
+  const parts = range.split(',').map((p) => p.trim()).filter(Boolean)
+  // Uma faixa vazia não diz nada; tratar como afetada daria um alarme sem base.
+  if (!parts.length) fail('Faixa vazia. Passe a faixa como a API devolve, como ">= 2.1.1, < 3.3.0".')
+  for (const part of parts) {
     const m = part.match(/^(>=|<=|>|<|=)\s*(\S+)$/)
     if (!m) fail(`Não entendi a faixa "${range}". O formato esperado é como ">= 2.1.1, < 3.3.0".`)
     const [, op, bound] = m
