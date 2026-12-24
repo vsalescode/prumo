@@ -1,5 +1,6 @@
 // Diz se uma versão está dentro das faixas afetadas de um alerta, no formato que o Prumo devolve (o do GitHub):
 // ">= 2.1.1, < 3.3.0", "= 3.0.6", ">= 0". Com mais de uma faixa, a versão é afetada se cair em qualquer uma.
+// Uma versão solta ("5.6.1", como no detail do sinal COMPROMISED_VERSIONS) vale como "= 5.6.1".
 // Uso: node na-faixa.js <npm|maven|pypi> <versão> "<faixa>" ["<faixa>" ...]
 // Saída: uma linha por faixa e uma conclusão. Código 0 quando deu para comparar, 2 quando não deu.
 const fs = require('fs')
@@ -174,9 +175,11 @@ function inRange(range) {
   // Uma faixa vazia não diz nada; tratar como afetada daria um alarme sem base.
   if (!parts.length) fail('Faixa vazia. Passe a faixa como a API devolve, como ">= 2.1.1, < 3.3.0".')
   for (const part of parts) {
-    const m = part.match(/^(>=|<=|>|<|=)\s*(\S+)$/)
+    // Sem operador, só uma faixa de uma condição: numa lista com vírgula, "1.0" sozinho seria ambíguo.
+    const m = part.match(/^(>=|<=|>|<|=)\s*(\S+)$/) || (parts.length === 1 ? part.match(/^()(\S+)$/) : null)
     if (!m) fail(`Não entendi a faixa "${range}". O formato esperado é como ">= 2.1.1, < 3.3.0".`)
-    const [, op, bound] = m
+    const op = m[1] || '='
+    const bound = m[2]
     // ">= 0" é o "desde sempre" do GitHub, e vale para qualquer versão.
     if (op === '>=' && bound === '0') continue
     const d = compare(version, bound)
