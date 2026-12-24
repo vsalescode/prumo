@@ -85,6 +85,21 @@ test('cola um exemplo, analisa e abre a vulnerabilidade', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Manifesto' })).toHaveValue(/"minimist"/)
 })
 
+test('o resumo do relatório cabe inteiro no cabeçalho acima de 1280 px', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Largura de computador')
+  // Acima de 1280 px o cabeçalho para de crescer, e as seis abas não deixam espaço para o resumo na mesma linha.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockApi(page)
+  await page.goto('/#/saude-do-projeto')
+  await page.getByRole('button', { name: 'package.json antigo' }).click()
+  await page.getByRole('button', { name: 'Analisar package.json' }).click()
+
+  const meta = page.locator('.report-meta')
+  await expect(meta).toContainText('3 dependências')
+  const { shown, needed } = await meta.evaluate((el) => ({ shown: el.clientWidth, needed: el.scrollWidth }))
+  expect(shown).toBeGreaterThanOrEqual(needed)
+})
+
 test('mostra a mensagem da API quando o manifesto é inválido', async ({ page }) => {
   await mockApi(page, 400, { title: 'Manifesto inválido', detail: 'O pom.xml não pode ter DOCTYPE.' })
   await page.goto('/#/saude-do-projeto')

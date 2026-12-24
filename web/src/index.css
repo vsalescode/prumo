@@ -530,9 +530,10 @@ a {
   align-items: start;
 }
 
+/* O cabeçalho do relatório sempre tem duas linhas, então o painel gruda abaixo delas. */
 .report-aside {
   position: sticky;
-  top: 88px;
+  top: 132px;
 }
 
 .score-title {
@@ -1943,8 +1944,31 @@ a {
 .verdict-unchecked .risk-icon { color: var(--low); }
 .verdict-established .risk-icon { color: var(--good); }
 
-/* Abaixo disso as cinco abas, o resumo do relatório e os botões não cabem numa linha: as abas descem para uma segunda
-   linha, que rola de lado se não couber. */
+/* As abas descem para uma segunda linha, que rola de lado se não couber: abaixo de 1280 px em todas as telas, e sempre
+   na tela do relatório, porque o resumo e o botão de nova análise disputam a linha com as abas. */
+.header-stacked .header-inner {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 56px;
+  row-gap: 0;
+  column-gap: 12px;
+}
+
+.header-stacked .brand {
+  height: 56px;
+}
+
+.header-stacked .header-nav {
+  order: 3;
+  width: calc(100% + 48px);
+  margin: 0 -24px;
+  padding: 0 14px;
+  height: 44px;
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+  scrollbar-width: none;
+}
+
 @media (max-width: 1280px) {
   .header-inner {
     flex-wrap: wrap;
@@ -1967,11 +1991,6 @@ a {
     overflow-x: auto;
     border-top: 1px solid var(--border);
     scrollbar-width: none;
-  }
-
-  /* O cabeçalho ganhou a segunda linha, então o painel da nota gruda mais abaixo. */
-  .report-aside {
-    top: 132px;
   }
 }
 
