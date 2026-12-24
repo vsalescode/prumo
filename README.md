@@ -42,9 +42,11 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. A a
 
 ## Skill para o Claude Code
 
-A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json`, compara o lockfile, com as dependências indiretas, com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje. Também diz a versão mínima que o projeto exige, com prova: cruza o `engines` de todos os pacotes do `package-lock.json` ou do `pnpm-lock.yaml` e compila o projeto Java com uma versão mais baixa para ver o que quebra.
+A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json` (num projeto Gradle, só os nomes e as versões das dependências), compara o lockfile, com as dependências indiretas, com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje. Também diz a versão mínima que o projeto exige, com prova: cruza o `engines` de todos os pacotes do `package-lock.json` ou do `pnpm-lock.yaml`, compila o projeto Java com uma versão mais baixa para ver o que quebra e, no Python, instala o projeto numa imagem da versão pedida.
 
 O Prumo só informa. A skill mostra o que encontrou, com a fonte e a data, e pergunta antes de instalar, trocar versão ou editar qualquer arquivo. Antes de indicar uma versão de linguagem, ela procura a que o projeto já usa (no `package.json`, no `pom.xml`, no Dockerfile e no CI) e pergunta se há uma versão obrigatória. A análise manda o manifesto para a API, então a skill pede permissão antes.
+
+O código da skill é público, como o resto do projeto. Antes de instalar, dá para ler o [SKILL.md](skill/prumo/SKILL.md) e os [scripts](skill/prumo/scripts) e conferir os comandos que ela roda, o que manda para a API e quando pergunta. Os scripts rodam na sua máquina, sem acessar a rede. Se achar algo errado, abra uma [issue](https://github.com/vsalescode/prumo/issues).
 
 Para instalar, copie os arquivos para a pasta de skills do Claude Code:
 
