@@ -78,13 +78,20 @@ function readPnpmLock(text) {
     console.error(`O script lê o pnpm-lock.yaml da versão 9 (pnpm 9 e 10); este é da versão ${version || 'desconhecida'}. Leia os engines à mão.`)
     process.exit(2)
   }
-  const unquote = (k) => k.replace(/^'(.*)'$/, '$1')
+  const unquote = (k) => k.replace(/^'(.*)'$|^"(.*)"$/, '$1$2')
   const splitKey = (key) => {
     const at = key.indexOf('@', 1)
     return { name: key.slice(0, at), version: key.slice(at + 1) }
   }
   const stripPeers = (v) => v.replace(/\(.*$/, '')
-  const packages = new Map() // nome@versão -> { range, platform }
+  // A chave de uma dependência. Um alias grava o pacote real no valor ("string-width-cjs: string-width@4.2.3"), e aí
+  // o valor já é a chave; senão, a chave é o nome com a versão.
+  const target = (dep, v) => {
+    const value = stripPeers(unquote(v))
+    return /^(@[^/@]+\/)?[^@/]+@/.test(value) ? value : `${unquote(dep)}@${value}`
+  }
+  const packages = new Map() // nome@versão -> intervalo do engines.node
+  const optional = new Set() // nome@versão que só entram como opcionais, como os binários de outra plataforma
   const links = new Map() // nome@versão -> [nome@versão]
   const roots = [] // nome@versão das dependências de produção dos importers
   let section = null
@@ -104,28 +111,25 @@ function readPnpmLock(text) {
     if (section === 'importers') {
       if (indent === 4) importerField = body.replace(/:$/, '')
       else if (indent === 6) importerDep = unquote(body.replace(/:$/, ''))
-      else if (indent === 8 && body.startsWith('version:') && importerField === 'dependencies') {
+      else if (indent === 8 && body.startsWith('version:') && /^(dependencies|optionalDependencies)$/.test(importerField)) {
         const v = body.slice('version:'.length).trim()
-        if (!v.startsWith('link:')) roots.push(`${importerDep}@${stripPeers(unquote(v))}`)
+        if (!v.startsWith('link:')) roots.push(target(importerDep, v))
       }
     } else if (section === 'packages' || section === 'snapshots') {
       if (indent === 2) {
         current = stripPeers(unquote(body.replace(/:( \{\})?$/, '')))
         field = null
-        if (section === 'packages') packages.set(current, { range: null, platform: false })
+        if (section === 'packages') packages.set(current, null)
         else if (!links.has(current)) links.set(current, [])
       } else if (current && indent === 4) {
         field = body.replace(/:.*$/, '')
-        if (section === 'packages') {
-          const info = packages.get(current)
-          const node = body.match(/^engines:.*\bnode:\s*(?:'([^']*)'|([^,}]+))/)
-          if (node) info.range = (node[1] ?? node[2]).trim()
-          // Binários de outra plataforma (cpu, os, libc) só instalam onde servem, como os opcionais do npm.
-          if (/^(cpu|os|libc):/.test(body)) info.platform = true
-        }
+        const node = section === 'packages' && body.match(/^engines:.*\bnode:\s*(?:'([^']*)'|"([^"]*)"|([^,}]+))/)
+        if (node) packages.set(current, (node[1] ?? node[2] ?? node[3]).trim())
+        // O pnpm marca em snapshots o que só entra como opcional; o npm deixa esses de fora, e o script também.
+        if (section === 'snapshots' && body === 'optional: true') optional.add(current)
       } else if (current && indent === 6 && section === 'snapshots' && /^(dependencies|optionalDependencies)$/.test(field)) {
         const [dep, v] = body.split(/:\s+/)
-        links.get(current).push(`${unquote(dep)}@${stripPeers(unquote(v))}`)
+        links.get(current).push(target(dep, v))
       }
     }
   }
@@ -138,8 +142,8 @@ function readPnpmLock(text) {
     queue.push(...(links.get(key) || []))
   }
   return [...packages]
-    .filter(([, info]) => info.range && !info.platform)
-    .map(([key, info]) => ({ name: splitKey(key).name, range: info.range, dev: !prod.has(key) }))
+    .filter(([key, range]) => range && !optional.has(key))
+    .map(([key, range]) => ({ name: splitKey(key).name, range, dev: !prod.has(key) }))
 }
 
 const lockText = fs.readFileSync(lockPath, 'utf8')
