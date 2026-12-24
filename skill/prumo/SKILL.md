@@ -106,9 +106,11 @@ O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para
 
 Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail`.
 
-Um nome que a pessoa aceitar no lugar do que pediu, seja o `suggestion` de um `NOT_FOUND` ou o `detail` de um `LOOKALIKE`, passa pela mesma rota antes de ser instalado. Junte todos os nomes aceitos numa chamada só.
+Um nome que a pessoa aceitar no lugar do que pediu, seja o `suggestion` de um `NOT_FOUND` ou o `detail` de um `LOOKALIKE`, passa pela mesma rota antes de ser instalado. Vale também para um pacote que você mesmo acrescentar, como o `@types/...` de um pacote sem tipos. Junte todos esses nomes numa chamada só e mostre o resultado dela. O sim à sugestão vale como pedido de instalar: se a segunda verificação voltar `ESTABLISHED`, o nome entra na instalação sem outra pergunta.
 
 Quando a lista mistura vereditos, resolva tudo antes de instalar: mostre o resultado de cada nome, faça as perguntas e confira os nomes aceitos. Depois rode uma instalação só, com os `ESTABLISHED` que o usuário pediu e os que ele aceitou. Os que ele pediu não precisam de outra confirmação, porque foi ele quem pediu. Instalar tudo de uma vez evita mexer duas vezes no lockfile.
+
+Num monorepo, rode a instalação na pasta do `package.json` que vai receber o pacote, e procure um `MALICIOUS` no lockfile dessa pasta (ou no da raiz, se for um workspace). Se o nome não estiver lá, diga que conferiu e que ele não está no projeto.
 
 A verificação não cobre Maven. Para dependência Maven nova, diga que o Prumo não confere a existência dela e siga para os alertas.
 
