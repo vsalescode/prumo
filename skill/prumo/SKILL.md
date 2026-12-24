@@ -233,7 +233,7 @@ A versão mínima do conjunto é a maior entre as mínimas. Para confirmar, os t
 
 ### Dependências que sobram
 
-- npm: `npx --yes knip --include dependencies,devDependencies,unlisted` lista as dependências declaradas que o código não importa, inclusive as de desenvolvimento, e as que ele importa sem declarar. Baixa o `knip` na primeira vez, então pergunte antes. Saída vazia e código 0 querem dizer que não sobrou nada.
+- npm: `npx --yes knip --include dependencies,devDependencies,unlisted` lista as dependências declaradas que o código não importa, inclusive as de desenvolvimento, e as que ele importa sem declarar. Baixa o `knip` na primeira vez, então pergunte antes. Código 0 quer dizer que não sobrou nada; dependendo do terminal, vem junto uma mensagem de sucesso ou saída nenhuma.
 - Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional.
 - Python: `deptry .` faz a mesma conferência a partir dos imports.
 
