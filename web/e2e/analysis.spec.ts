@@ -96,8 +96,11 @@ test('o resumo do relatório cabe inteiro no cabeçalho acima de 1280 px', async
 
   const meta = page.locator('.report-meta')
   await expect(meta).toContainText('3 dependências')
-  const { shown, needed } = await meta.evaluate((el) => ({ shown: el.clientWidth, needed: el.scrollWidth }))
-  expect(shown).toBeGreaterThanOrEqual(needed)
+  // O resumo esconde o que não cabe de dois jeitos: corta na largura ou manda o item para uma segunda linha, que a altura
+  // fixa esconde. Os dois precisam caber.
+  const size = await meta.evaluate((el) => ({ w: el.clientWidth, sw: el.scrollWidth, h: el.clientHeight, sh: el.scrollHeight }))
+  expect(size.w).toBeGreaterThanOrEqual(size.sw)
+  expect(size.h).toBeGreaterThanOrEqual(size.sh)
 })
 
 test('mostra a mensagem da API quando o manifesto é inválido', async ({ page }) => {
