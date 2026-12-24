@@ -21,10 +21,10 @@ Responda no idioma do usuário. Os textos que a API devolve (sinais, avisos, err
 
 Endereço: a variável `PRUMO_API_URL`, se existir; senão `https://prumo-api-55jk.onrender.com`. A documentação completa fica em `/swagger-ui.html`.
 
-Use `curl` com `-m 60`. Para POST, grave o corpo JSON num arquivo temporário e mande com `--data @arquivo`: assim as aspas funcionam igual no bash, no PowerShell e no cmd. No PowerShell, chame `curl.exe`, porque `curl` ali é outro comando.
+Use `curl` com `-m 60`. Para POST, grave o corpo JSON num arquivo e mande com `--data "@caminho"`, com o `@` dentro das aspas: sem elas, o PowerShell lê o `@` como splatting e recusa o comando. No PowerShell, chame `curl.exe`, porque `curl` ali é outro comando.
 
 ```bash
-curl -sS -m 60 -X POST "$URL/api/v1/package-checks" -H "Content-Type: application/json" --data @corpo.json
+curl -sS -m 60 -X POST "$URL/api/v1/package-checks" -H "Content-Type: application/json" --data "@$CORPO"
 ```
 
 Para a análise, o corpo leva o manifesto inteiro como texto, e escrever esse JSON à mão quebra nas aspas e nas quebras de linha. Gere o arquivo com o Node, se houver, ou com o Python. No Windows, `python` pode abrir a Microsoft Store em vez do Python; nesse caso, use o Node ou o PowerShell:
