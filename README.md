@@ -36,6 +36,28 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. Tes
 
 </details>
 
+## Skill para o Claude Code
+
+A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json`, cruza as dependências com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje.
+
+O Prumo só informa. A skill mostra o que encontrou, com a fonte e a data, e pergunta antes de instalar, trocar versão ou editar qualquer arquivo. Antes de indicar uma versão de linguagem, ela procura a que o projeto já usa (no `package.json`, no `pom.xml`, no Dockerfile e no CI) e pergunta se há uma versão obrigatória. A análise manda o manifesto para a API, então a skill pede permissão antes.
+
+Para instalar, copie o arquivo para a pasta de skills do Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills/prumo
+curl -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/SKILL.md -o ~/.claude/skills/prumo/SKILL.md
+```
+
+No PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills\prumo" | Out-Null
+curl.exe -fsSL https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo/SKILL.md -o "$HOME\.claude\skills\prumo\SKILL.md"
+```
+
+Para apontar para outra instância da API, defina `PRUMO_API_URL`.
+
 ## Stack
 
 | Parte | Tecnologia |
@@ -80,6 +102,7 @@ As abas de alertas funcionam de outro jeito: uma tarefa agendada busca os alerta
 api/        backend Spring Boot
 load/       teste de carga com k6, e Prometheus e Grafana para acompanhar
 web/        front React
+skill/      skill do Prumo para o Claude Code
 docs/adr/   decisões de arquitetura
 CONTEXT.md  glossário do domínio
 ```

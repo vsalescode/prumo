@@ -1,0 +1,182 @@
+---
+name: prumo
+description: Confere dependências com a API pública do Prumo. Use antes de instalar pacotes do npm ou do PyPI (npm install, pip install, um nome novo no package.json ou no requirements.txt), ao adicionar ou atualizar dependências, ao escolher a versão de Node, Java, Python, Spring Boot, PostgreSQL e outros, e quando o usuário perguntar se o projeto está desatualizado, tem vulnerabilidade ou usa pacote malicioso. Mostra o que o Prumo encontrou e pergunta antes de mudar qualquer coisa.
+---
+
+# Prumo
+
+O Prumo (https://prumodeps.pages.dev) junta dados públicos sobre dependências: se um pacote existe no npm ou no PyPI, se tem registro de malware, quais vulnerabilidades e pacotes maliciosos saíram nos últimos dias, quanto um projeto está atrasado e qual versão de cada linguagem, framework e banco tem suporte hoje. As fontes são os registros de pacotes, o OSV.dev, o GitHub Advisory Database e o endoflife.date.
+
+Responda no idioma do usuário. Os textos que a API devolve (sinais, avisos, erros) vêm em português.
+
+## Regras
+
+1. Os dados do Prumo ajudam a decidir, e a decisão é do usuário. Nunca instale, remova, troque versão nem edite manifesto só porque o Prumo apontou algo. Mostre o achado com a fonte e a data, diga o que você propõe e pergunte. A exceção é um pacote com veredito `NOT_FOUND` ou `MALICIOUS`: não rode a instalação dele, e explique por quê.
+2. O que o projeto já exige vem antes da recomendação. Antes de sugerir uma versão de linguagem, framework ou banco, procure a versão que o projeto fixa (lista em "Versão de linguagem, framework ou banco"). Se encontrar, parta dela. Se não encontrar, pergunte se o projeto precisa de uma versão específica antes de indicar a do Prumo.
+3. Quando a API não responde, o resultado é que não deu para conferir. Timeout, erro de rede, resposta 5xx, 503 ou veredito `UNCHECKED` entram nesse caso. Diga isso ao usuário. Nunca conclua que um pacote não existe, ou que está seguro, sem uma resposta que diga isso.
+4. Poucas chamadas. Cada IP pode fazer 10 análises e 10 verificações de pacotes por minuto. Mande a lista inteira numa verificação só (até 50 nomes), nunca um pacote por chamada. Se vier 429, espere os segundos do cabeçalho `Retry-After` e tente uma vez. Se vier 429 de novo, pare e avise. Não chame a mesma rota em loop.
+5. Pergunte antes de enviar o manifesto. A análise manda o conteúdo inteiro do `pom.xml` ou do `package.json` para a API, que registra cada análise. Em projeto privado o arquivo pode ter nomes internos, então peça permissão antes. A verificação de pacotes envia só os nomes que vão ser instalados. Alertas e versões não enviam nada do projeto.
+
+## Como chamar a API
+
+Endereço: a variável `PRUMO_API_URL`, se existir; senão `https://prumo-api-55jk.onrender.com`. A documentação completa fica em `/swagger-ui.html`.
+
+Use `curl` com `-m 60`. Para POST, grave o corpo JSON num arquivo e mande com `--data "@caminho"`, com o `@` dentro das aspas: sem elas, o PowerShell lê o `@` como splatting e recusa o comando. No PowerShell, chame `curl.exe`, porque `curl` ali é outro comando.
+
+```bash
+curl -sS -m 60 -X POST "$URL/api/v1/package-checks" -H "Content-Type: application/json" --data "@$CORPO"
+```
+
+Grave o corpo na pasta temporária do sistema (`${TMPDIR:-/tmp}` no bash, `$env:TEMP` no PowerShell), nunca dentro do projeto, e apague o arquivo depois da chamada: na análise ele tem o manifesto inteiro e poderia acabar num commit. Nos exemplos, `$URL` é o endereço da API e `$CORPO` é o caminho do arquivo:
+
+```bash
+URL=${PRUMO_API_URL:-https://prumo-api-55jk.onrender.com}
+CORPO=${TMPDIR:-/tmp}/prumo-corpo.json
+```
+
+Para a análise, o corpo leva o manifesto inteiro como texto, e escrever esse JSON à mão quebra nas aspas e nas quebras de linha. Gere o arquivo com o Node, se houver, ou com o Python. No Windows, `python` pode abrir a Microsoft Store em vez do Python; nesse caso, use o Node ou o PowerShell:
+
+```bash
+node -e "const fs=require('fs');fs.writeFileSync(process.argv[3],JSON.stringify({type:process.argv[2],content:fs.readFileSync(process.argv[1],'utf8')}))" package.json NPM "$CORPO"
+python -c "import json,sys;json.dump({'type':sys.argv[2],'content':open(sys.argv[1],encoding='utf-8').read()},open(sys.argv[3],'w',encoding='utf-8'))" pom.xml MAVEN "$CORPO"
+```
+
+No PowerShell 5.1, leia o arquivo pelo .NET. Com `Get-Content`, o `ConvertTo-Json` transforma o texto num objeto e a API responde 400:
+
+```powershell
+$URL = if ($env:PRUMO_API_URL) { $env:PRUMO_API_URL } else { 'https://prumo-api-55jk.onrender.com' }
+$CORPO = "$env:TEMP\prumo-corpo.json"
+@{type='MAVEN'; content=[IO.File]::ReadAllText((Resolve-Path pom.xml))} | ConvertTo-Json | Set-Content $CORPO -Encoding utf8
+curl.exe -sS -m 60 -X POST "$URL/api/v1/analyses" -H "Content-Type: application/json" --data "@$CORPO"
+Remove-Item $CORPO
+```
+
+Erros voltam no formato da RFC 9457 (`application/problem+json`), com `title` e `detail` em português. Um 400 traz no `detail` o que está errado na entrada.
+
+| Rota | Para quê | Ecossistemas |
+|---|---|---|
+| `POST /api/v1/package-checks` | Esse pacote existe e dá para confiar? | `NPM`, `PYPI` |
+| `POST /api/v1/analyses` | Saúde das dependências de um manifesto | `MAVEN` (`pom.xml`), `NPM` (`package.json`) |
+| `GET /api/v1/alerts/compromised?ecosystem=X` | Pacotes maliciosos e versões sequestradas mais recentes | `NPM`, `MAVEN`, `PYPI` |
+| `GET /api/v1/alerts/vulnerabilities?ecosystem=X` | Vulnerabilidades publicadas nos últimos dias | `NPM`, `MAVEN`, `PYPI` |
+| `GET /api/v1/releases` | Versão indicada de linguagens, frameworks e bancos | 15 produtos |
+
+## Antes de instalar um pacote
+
+Vale para qualquer `npm install`, `pnpm add`, `yarn add`, `pip install`, `uv add`, `poetry add` ou nome novo num `package.json`, `requirements.txt` ou `pyproject.toml`, venha a sugestão de você, do usuário, de um tutorial ou de outra IA.
+
+1. Junte os nomes sem versão (`express@4` vira `express`; `requests==2.32` vira `requests`) e escolha `NPM` ou `PYPI`.
+2. Mande todos numa chamada:
+
+```json
+{"ecosystem": "NPM", "names": ["express", "expresss-validator"]}
+```
+
+3. Cada nome volta com um `verdict`:
+
+```json
+{"ecosystem": "NPM", "packages": [
+  {"name": "express", "verdict": "ESTABLISHED", "signals": [], "suggestion": null, "unavailable": []},
+  {"name": "expresss-validator", "verdict": "NOT_FOUND", "signals": [], "suggestion": "express-validator", "unavailable": []}
+]}
+```
+
+| Veredito | O que fazer |
+|---|---|
+| `ESTABLISHED` | Pode seguir. Comente só os sinais que vierem: `DEPRECATED` (sugira o substituto que o autor indicar), `INSTALL_SCRIPTS` (o pacote roda código na instalação) ou `NO_REPOSITORY`. |
+| `NOT_FOUND` | Não instale. Se vier `suggestion`, pergunte se era esse o nome. |
+| `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Se o pacote já estiver no projeto, avise com destaque. |
+| `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. |
+| `UNCHECKED` | Diga quais serviços não responderam (`unavailable`). Se vier o sinal `COMPROMISED_VERSIONS`, existe registro de malware para o nome, e isso vem antes da pergunta. Depois pergunte se a pessoa quer seguir sem a conferência. |
+
+O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para o usuário é você quem escreve:
+
+| Sinal | Quer dizer | `detail` |
+|---|---|---|
+| `MALWARE` | O pacote inteiro tem registro de malware | IDs dos registros (`GHSA-...`, `MAL-...`); o link é `https://osv.dev/vulnerability/<id>` |
+| `COMPROMISED_VERSIONS` | Só algumas versões foram sequestradas | as versões afetadas, ou o ID do registro |
+| `REMOVED_BY_NPM` | O npm tirou o pacote do ar por segurança | `null` |
+| `NEW` | Publicado pela primeira vez há menos de 30 dias | dias desde a primeira versão, ou `null` sem data |
+| `FEW_DOWNLOADS` | Menos de 1.000 downloads por semana no npm | downloads da semana, ou `null` sem contagem |
+| `LITTLE_USED` | Fora da lista dos pacotes mais baixados do PyPI | `null` |
+| `LOOKALIKE` | Nome parecido com um pacote muito usado | o nome do pacote famoso |
+| `INSTALL_SCRIPTS` | Roda scripts na instalação | os scripts (`preinstall`, `postinstall`...) |
+| `NO_REPOSITORY` | Não aponta para um repositório de código | `null` |
+| `DEPRECATED` | O autor marcou como descontinuado | a mensagem do autor |
+
+Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail` e, se ela disser que sim, confira esse nome na mesma rota antes de instalar.
+
+Quando a lista mistura vereditos, instale só os `ESTABLISHED` que o usuário pediu, numa chamada, e deixe os outros esperando a resposta dele.
+
+A verificação não cobre Maven. Para dependência Maven nova, diga que o Prumo não confere a existência dela e siga para os alertas.
+
+## Saúde das dependências do projeto
+
+Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das dependências:
+
+1. Peça permissão para enviar o manifesto (regra 5).
+2. Mande o arquivo inteiro como texto. A API lê `pom.xml` e `package.json`, até 300 dependências:
+
+```json
+{"type": "NPM", "content": "<conteúdo do package.json>"}
+```
+
+3. A resposta traz `score` (0 a 100), `grade` (A a F), `summary` e, para cada dependência em `dependencies`: `declaredVersion`, `resolvedVersion`, `latestVersion`, `update`, `vulnerabilities` (com `severity`, `fixedIn` e `fixedWithinRange`) e `support` (com `endOfLife` e `eolDate`). Alguns campos pedem cuidado:
+   - no npm, `resolvedVersion` é a menor versão que o intervalo aceita (`^8.4.3` vira `8.4.3`), porque a API não recebe o lockfile. A versão instalada de verdade está no lockfile;
+   - `update: NONE` com `latestVersion` maior quer dizer que o intervalo já aceita a mais nova (`^1.93.0` aceita a `1.96.0`), e basta atualizar o lockfile. Os outros valores são `PATCH`, `MINOR` e `MAJOR`;
+   - `versionStatus: INHERITED` é uma dependência Maven sem versão no pom, que vem do parent ou do BOM. Ela fica sem nota e sem vulnerabilidades;
+   - `scope: parent` é o próprio parent, como o `spring-boot-starter-parent`. Subir o parent muda de uma vez as versões de todas as dependências herdadas.
+4. Proponha uma ordem, sem sair atualizando tudo:
+   - vulnerabilidade `CRITICAL` ou `HIGH` com `fixedIn`: a versão que corrige;
+   - dependência num ciclo sem suporte (`support.endOfLife`);
+   - atrasos `MAJOR`, avisando que mudam API e pedem leitura das notas de versão;
+   - `MINOR` e `PATCH`, que costumam ser seguros.
+5. `fixedWithinRange: true` quer dizer que o intervalo declarado já aceita a versão corrigida. Antes de sugerir mudança, confira no lockfile se a versão instalada já é a corrigida.
+6. Se `complete` vier `false`, leia `warnings`: algum serviço não respondeu, e parte do relatório ficou de fora.
+7. A análise só olha as dependências declaradas no manifesto. Nada de transitivas, e no Maven nada do que vem pelo parent ou BOM. `vulnerable: 0` não quer dizer que o projeto está livre de vulnerabilidade: diga isso ao usuário e complete com os alertas recentes, abaixo.
+
+Para cada mudança, pergunte antes de editar o manifesto e rode os testes do projeto depois.
+
+## Alertas recentes que tocam o projeto
+
+Quando o usuário perguntar se o projeto foi afetado por algum ataque ou vulnerabilidade recente:
+
+1. Descubra os ecossistemas do projeto (`package.json`: `NPM`; `pom.xml` ou `build.gradle`: `MAVEN`; `requirements.txt` ou `pyproject.toml`: `PYPI`).
+2. Busque `compromised` e `vulnerabilities` de cada um. As respostas têm dezenas de KB; grave num arquivo e procure nelas os nomes das dependências. A lista fica em `packages` nos comprometidos e em `vulnerabilities` nas vulnerabilidades, e cada vulnerabilidade tem os próprios `packages`.
+3. Compare com tudo o que o projeto instala, porque o ataque costuma vir por dependência transitiva. No npm e no Python, o lockfile tem a lista completa (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `poetry.lock`, `uv.lock`). O Maven não tem lockfile, e o nome no alerta é `groupId:artifactId`:
+   - se o projeto usa um parent ou BOM, como o `spring-boot-starter-parent`, as versões das transitivas mais comuns (Tomcat, Jackson, Netty, Spring) são propriedades do pom do BOM (`<tomcat.version>`). Ele costuma estar em `~/.m2/repository`, ou em `https://repo1.maven.org/maven2/`, no caminho do `groupId`;
+   - para a lista completa, `mvn dependency:list` resolve a árvore, mas baixa dependências. Pergunte antes de rodar.
+4. Para cada nome que bater, confira se a versão instalada está na faixa afetada (`affectedRanges` nos comprometidos, `packages[].affectedRange` nas vulnerabilidades). Um alerta pode ter várias faixas, uma por linha de versões. Se nenhuma cobre a versão do projeto, ele não afeta. `kind: HIJACKED` é uma versão sequestrada de um pacote de verdade; trate esses primeiro.
+5. Quando a versão está na faixa, veja se o projeto usa a parte afetada. O `summary` costuma nomear o componente (um módulo, uma classe, uma opção de configuração). Procure esse nome no código e na configuração e diga o que achou. Se a parte não é usada, a urgência cai, mas a correção continua valendo.
+6. Proponha a correção mais simples. No Maven, se a versão vem do parent ou do BOM, veja se a versão seguinte do parent já traz a corrigida (a propriedade no pom do BOM novo, em `https://repo1.maven.org/maven2/`). Subir o parent é melhor que fixar a propriedade à mão, que fica esquecida depois.
+7. Relate só o que bateu, com o link (`url`) e a versão que corrige (`fixedIn`), quando houver. Se nada bater, diga quantos alertas foram conferidos e a data de `updatedAt`. Se `complete` vier `false`, a última atualização da lista falhou: diga isso e leia `warnings`, porque a lista pode estar desatualizada.
+
+Essas listas trazem só as publicações mais recentes, então não substituem uma auditoria completa. Para ver todas as vulnerabilidades conhecidas das dependências diretas, use a análise.
+
+## Versão de linguagem, framework ou banco
+
+`GET /api/v1/releases` traz, para cada produto: `recommended` (o LTS mais novo com suporte ou, sem LTS, o ciclo mais novo com suporte, com `latest`, `lts` e `eolDate`), `newest` (só quando é outro ciclo) e `oldestSupported`. Os produtos são `NODEJS`, `JAVA` (Eclipse Temurin), `PYTHON`, `GO`, `DOTNET`, `PHP`, `KOTLIN`, `SPRING_BOOT`, `DJANGO`, `REACT`, `ANGULAR`, `VUE`, `NEXTJS`, `POSTGRESQL` e `MYSQL`.
+
+Antes de recomendar, procure a versão que o projeto já usa ou exige:
+
+- Node: `engines` no `package.json`, `.nvmrc`, `.node-version`, `.tool-versions`, `volta` no `package.json`;
+- Java: `java.version`, `maven.compiler.release` ou `maven.compiler.source` no `pom.xml`, `toolchain` ou `sourceCompatibility` no Gradle;
+- Python: `requires-python` no `pyproject.toml`, `.python-version`, `runtime.txt`;
+- em todos: a imagem do `FROM` no `Dockerfile` e as versões nos workflows de CI (`.github/workflows`).
+
+Com isso em mãos:
+
+- Se o projeto fixa uma versão que ainda tem suporte, diga isso e não proponha trocar sem motivo.
+- Compare os ciclos como números (`8` é mais antigo que `21`; `3.9` é mais antigo que `3.12`). Se a versão do projeto é mais antiga que `oldestSupported`, avise que ela está sem suporte e pergunte se a pessoa quer planejar a troca.
+- A API só traz a data de fim de suporte dos ciclos `recommended` e `newest`. Para a data do ciclo que o projeto usa, mande o link do produto (`url`, no endoflife.date) e não invente a data.
+- Se a versão aparece só no CI ou no Dockerfile, e não no manifesto, trate essa como a versão do projeto e diga onde ela está. Você pode oferecer, uma vez, fixá-la também no projeto (`engines`, `.nvmrc`, `.python-version`), para quem roda localmente usar a mesma.
+- Se nada estiver fixado, pergunte antes: "O projeto precisa de uma versão específica de Node? Se não, a indicada hoje é a <ciclo>, LTS, com suporte até <data>." Preencha com o que a API devolver.
+
+Trocar a versão da linguagem mexe no CI, no Docker e às vezes em dependências. Liste onde a versão aparece no projeto e só edite com um sim.
+
+## Como apresentar
+
+- Diga que os dados vêm do Prumo e de quando são (`updatedAt` ou `analyzedAt`).
+- Para cada achado: o que é, por que importa, o que você propõe e a pergunta. Sem repetir o JSON.
+- Inclua os links que a API devolve (`url`) para a pessoa conferir na fonte.
+- Se o Prumo não respondeu ou não cobre o caso, diga isso e não preencha a lacuna com suposição.
