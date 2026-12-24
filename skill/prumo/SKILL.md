@@ -77,7 +77,7 @@ Vale para qualquer `npm install`, `pnpm add`, `yarn add`, `pip install`, `uv add
 
 | Veredito | O que fazer |
 |---|---|
-| `ESTABLISHED` | Pode seguir. Não precisa comentar, a não ser que haja um sinal como `DEPRECATED`. |
+| `ESTABLISHED` | Pode seguir. Comente só os sinais que vierem: `DEPRECATED` (sugira o substituto que o autor indicar), `INSTALL_SCRIPTS` (o pacote roda código na instalação) ou `NO_REPOSITORY`. |
 | `NOT_FOUND` | Não instale. Se vier `suggestion`, pergunte se era esse o nome. |
 | `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Se o pacote já estiver no projeto, avise com destaque. |
 | `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. |
