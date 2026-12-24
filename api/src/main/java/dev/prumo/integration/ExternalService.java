@@ -8,8 +8,15 @@ public enum ExternalService {
     NPM_REGISTRY("npm registry"),
     /** Histórico de pacotes no npm, para as abas de alertas: circuito separado para não afetar a análise. */
     NPM_HISTORY("npm registry"),
+    /** Manifesto e histórico do npm para a verificação de pacotes: circuito separado da análise e das abas de alertas. */
+    NPM_CHECK("npm registry"),
+    NPM_DOWNLOADS("npm downloads"),
     PYPI("PyPI"),
+    /** Projeto do PyPI para a verificação de pacotes: circuito separado para não afetar as abas de alertas. */
+    PYPI_CHECK("PyPI"),
     OSV("OSV.dev"),
+    /** OSV para a verificação de pacotes: circuito separado para não afetar a análise. */
+    OSV_CHECK("OSV.dev"),
     END_OF_LIFE("endoflife.date"),
     /** endoflife.date para o painel de versões: circuito separado para a atualização não afetar a análise. */
     END_OF_LIFE_RELEASES("endoflife.date"),

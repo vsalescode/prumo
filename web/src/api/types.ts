@@ -151,3 +151,41 @@ export interface CurrentReleases {
   warnings: string[]
   products: ProductReleases[]
 }
+
+// Formato da resposta de POST /api/v1/package-checks (PackageCheckController.PackageCheckReport na API).
+
+export type CheckEcosystem = 'NPM' | 'PYPI'
+export type Verdict = 'NOT_FOUND' | 'MALICIOUS' | 'SUSPICIOUS' | 'ESTABLISHED' | 'UNCHECKED'
+export type RiskSignalKind =
+  | 'MALWARE'
+  | 'COMPROMISED_VERSIONS'
+  | 'REMOVED_BY_NPM'
+  | 'NEW'
+  | 'FEW_DOWNLOADS'
+  | 'LITTLE_USED'
+  | 'LOOKALIKE'
+  | 'INSTALL_SCRIPTS'
+  | 'NO_REPOSITORY'
+  | 'DEPRECATED'
+
+export interface RiskSignal {
+  kind: RiskSignalKind
+  /** Complemento conforme o tipo: IDs do malware, versões, dias, downloads, nome popular, scripts ou mensagem. */
+  detail: string | null
+}
+
+export interface PackageCheck {
+  name: string
+  verdict: Verdict
+  signals: RiskSignal[]
+  /** O "você quis dizer" de um nome que não existe. */
+  suggestion: string | null
+  /** Serviços que não responderam, pelo nome de exibição. */
+  unavailable: string[]
+}
+
+export interface PackageCheckReport {
+  ecosystem: CheckEcosystem
+  /** Um resultado por nome pedido, na mesma ordem. */
+  packages: PackageCheck[]
+}

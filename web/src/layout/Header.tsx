@@ -5,6 +5,7 @@ import { ThemeToggle } from './ThemeToggle'
 const PAGES: { page: Page; label: string }[] = [
   { page: 'analysis', label: 'Saúde do projeto' },
   { page: 'before-install', label: 'Qual versão instalar' },
+  { page: 'package-check', label: 'Esse pacote existe?' },
   { page: 'compromised', label: 'Pacotes maliciosos' },
   { page: 'vulnerabilities', label: 'Vulnerabilidades recentes' },
 ]
@@ -13,7 +14,7 @@ export function Header({ children }: { children?: ReactNode }) {
   const route = useRoute()
   const nav = useRef<HTMLElement>(null)
 
-  // Abaixo de 1140 px a barra de abas rola de lado; sem isso, a aba aberta pode ficar fora da tela. Repete quando a fonte
+  // Abaixo de 1280 px a barra de abas rola de lado; sem isso, a aba aberta pode ficar fora da tela. Repete quando a fonte
   // termina de carregar, porque a Geist é mais larga que a fonte de reserva e empurra a aba de novo para fora.
   useEffect(() => {
     let active = true

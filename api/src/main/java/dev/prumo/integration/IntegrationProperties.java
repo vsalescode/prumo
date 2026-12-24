@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record IntegrationProperties(
         String mavenCentralUrl,
         String npmRegistryUrl,
+        String npmDownloadsUrl,
         String pypiUrl,
         String osvUrl,
         String endOfLifeUrl,

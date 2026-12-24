@@ -1,4 +1,4 @@
-import { Bug, ChevronRight, HeartPulse, PackageCheck, ShieldAlert, type LucideIcon } from 'lucide-react'
+import { Bug, ChevronRight, HeartPulse, PackageCheck, PackageSearch, ShieldAlert, type LucideIcon } from 'lucide-react'
 import { Header } from '../layout/Header'
 import { routeHref, type Page } from '../layout/route'
 
@@ -16,6 +16,13 @@ const PATHS: { page: Page; title: string; description: string; Icon: LucideIcon 
     description:
       'A versão que vale instalar hoje de cada linguagem, framework e banco, e até quando cada uma tem suporte.',
     Icon: PackageCheck,
+  },
+  {
+    page: 'package-check',
+    title: 'Esse pacote existe?',
+    description:
+      'Cole os pacotes que uma IA ou um tutorial mandou instalar e veja se cada um existe no npm ou no PyPI, se tem registro de malware e se dá para confiar.',
+    Icon: PackageSearch,
   },
   {
     page: 'compromised',

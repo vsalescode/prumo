@@ -7,6 +7,7 @@ final class TestIntegrations {
 
     static final String MAVEN = "https://maven.test/maven2";
     static final String NPM = "https://npm.test";
+    static final String NPM_DOWNLOADS = "https://npm-downloads.test";
     static final String PYPI = "https://pypi.test";
     static final String OSV = "https://osv.test";
     static final String EOL = "https://eol.test";
@@ -16,7 +17,7 @@ final class TestIntegrations {
     }
 
     static IntegrationProperties properties() {
-        return new IntegrationProperties(MAVEN, NPM, PYPI, OSV, EOL, GITHUB, null);
+        return new IntegrationProperties(MAVEN, NPM, NPM_DOWNLOADS, PYPI, OSV, EOL, GITHUB, null);
     }
 
     static ResilientCaller caller() {
