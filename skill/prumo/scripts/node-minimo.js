@@ -1,6 +1,7 @@
 // Lê o package-lock.json e diz, para cada versão principal do Node, a menor versão que satisfaz o "engines" de
 // todos os pacotes instalados, ou quais pacotes a bloqueiam.
-// Uso: node node-minimo.js [caminho/do/package-lock.json] [--todos]
+// Uso: node node-minimo.js [caminho/do/package-lock.json] [--todos] [--ate=N]
+// --ate=N leva a lista até o Node N (a versão mais nova lançada), mesmo que nenhum intervalo cite essa versão.
 // Usa o semver que vem dentro do npm da própria instalação do Node, então não instala nada.
 const fs = require('fs')
 const path = require('path')
@@ -37,6 +38,12 @@ if (!semver) {
 
 const args = process.argv.slice(2)
 const showAll = args.includes('--todos')
+const ateArg = args.find((a) => a.startsWith('--ate='))
+const ate = ateArg ? Number(ateArg.slice('--ate='.length)) : 0
+if (ateArg && !(Number.isInteger(ate) && ate > 0)) {
+  console.error(`"${ateArg}" não é uma versão principal do Node. Use, por exemplo, --ate=26.`)
+  process.exit(2)
+}
 const lockPath = path.resolve(args.find((a) => !a.startsWith('--')) || 'package-lock.json')
 if (!fs.existsSync(lockPath)) {
   console.error(`Não achei ${lockPath}. Passe o caminho do package-lock.json do projeto.`)
@@ -76,9 +83,35 @@ function minInMajor(range, major) {
   return best
 }
 
+// A maior versão principal que algum intervalo cita, a do Node que roda o script ou a do --ate, a que for maior.
+// Acima dela os intervalos não dizem nada novo, e listar Node 27, 28 e 29 daria a entender que essas versões já
+// existem. Um limite superior como "<27.0.0-0" (o que o semver faz de "^26.1.0") cita o 26, e não o 27.
+function topMajor(list) {
+  let top = Math.max(Number(process.versions.node.split('.')[0]), ate)
+  for (const dep of list) {
+    let parsed
+    try {
+      parsed = new semver.Range(dep.range)
+    } catch {
+      continue
+    }
+    for (const set of parsed.set) {
+      for (const c of set) {
+        if (!c.semver) continue
+        const v = c.semver
+        const cited = c.operator === '<' && v.minor === 0 && v.patch === 0 ? v.major - 1 : v.major
+        if (cited > top) top = cited
+      }
+    }
+  }
+  return top
+}
+
+// Os pacotes, com o intervalo de cada um. Sem --todos, mostra três e diz quantos ficaram de fora.
 function listDeps(list) {
   const shown = showAll ? list : list.slice(0, 3)
-  return `${showAll ? ': ' : ', ex.: '}${shown.map((d) => `${d.name} (${d.range})`).join(', ')}`
+  const text = shown.map((d) => `${d.name} (${d.range})`).join(', ')
+  return list.length > shown.length ? `${text} e mais ${list.length - shown.length}` : text
 }
 
 // Para cada versão principal, a menor versão aceita por todos, ou os pacotes que não aceitam nenhuma.
@@ -87,7 +120,9 @@ function listDeps(list) {
 function report(scope) {
   const lines = []
   let restricted = false
-  for (let major = 14; major <= 30; major++) {
+  let lastServes = false
+  const top = topMajor(scope)
+  for (let major = 14; major <= top; major++) {
     const valid = scope.filter((dep) => minInMajor(dep.range, major) !== undefined)
     const blockers = []
     const candidates = [semver.parse(`${major}.0.0`)]
@@ -100,15 +135,24 @@ function report(scope) {
     const fits = (v) => valid.every((dep) => semver.satisfies(v, dep.range))
     const floor = blockers.length ? null : candidates.find(fits)
     if (!floor || floor.version !== `${major}.0.0`) restricted = true
+    lastServes = Boolean(floor)
     if (blockers.length) {
-      lines.push(`  Node ${major}: não serve; ${blockers.length} pacote(s) não aceitam${listDeps(blockers)}`)
+      lines.push(`  Node ${major}: não serve; ${blockers.length} pacote(s) não aceitam: ${listDeps(blockers)}`)
     } else if (!floor) {
       const highest = candidates[candidates.length - 1]
       const conflicting = valid.filter((dep) => !semver.satisfies(highest, dep.range))
-      lines.push(`  Node ${major}: não serve; nenhuma versão é aceita por todos ao mesmo tempo${listDeps(conflicting)}`)
-    } else {
+      lines.push(`  Node ${major}: não serve; nenhuma versão é aceita por todos ao mesmo tempo; recusam o maior candidato: ${listDeps(conflicting)}`)
+    } else if (floor.version === `${major}.0.0`) {
       lines.push(`  Node ${major}: serve a partir da ${floor.version}`)
+    } else {
+      // Quem puxou o mínimo para cima dentro dessa versão principal.
+      const setters = valid.filter((dep) => semver.eq(minInMajor(dep.range, major), floor))
+      lines.push(`  Node ${major}: serve a partir da ${floor.version}, exigida por ${listDeps(setters)}`)
     }
+  }
+  if (lastServes) {
+    const hint = ate ? '' : ' Para ver as versões que já saíram, passe --ate= com a mais nova da rota de versões do Prumo.'
+    lines.push(`  Acima do Node ${top}: nenhum intervalo cita versões mais novas.${hint}`)
   }
   console.log(restricted ? lines.join('\n') : '  nenhum pacote restringe a versão do Node')
 }

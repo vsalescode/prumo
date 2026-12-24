@@ -27,17 +27,21 @@ describe('página da skill', () => {
     expect(tabs().getAllByRole('link').filter((tab) => tab.hasAttribute('aria-current'))).toHaveLength(1)
   })
 
-  it('mostra os comandos de instalação do bash e do PowerShell, baixando os dois arquivos da main', () => {
+  it('mostra os comandos de instalação do bash e do PowerShell, baixando os três arquivos da main', () => {
     window.location.hash = '#/skill-claude-code'
     render(<App />)
 
     const bash = screen.getByRole('figure', { name: 'Comandos para o bash' })
     expect(bash).toHaveTextContent(`curl -fsSL ${RAW}/SKILL.md -o ~/.claude/skills/prumo/SKILL.md`)
     expect(bash).toHaveTextContent(`${RAW}/scripts/node-minimo.js -o ~/.claude/skills/prumo/scripts/node-minimo.js`)
+    expect(bash).toHaveTextContent(`${RAW}/scripts/na-faixa.js -o ~/.claude/skills/prumo/scripts/na-faixa.js`)
 
     const powershell = screen.getByRole('figure', { name: 'Comandos para o PowerShell' })
     expect(powershell).toHaveTextContent('New-Item -ItemType Directory -Force "$HOME\\.claude\\skills\\prumo\\scripts"')
     expect(powershell).toHaveTextContent(`curl.exe -fsSL ${RAW}/SKILL.md -o "$HOME\\.claude\\skills\\prumo\\SKILL.md"`)
+    expect(powershell).toHaveTextContent(
+      `curl.exe -fsSL ${RAW}/scripts/na-faixa.js -o "$HOME\\.claude\\skills\\prumo\\scripts\\na-faixa.js"`,
+    )
 
     for (const link of within(screen.getByRole('main')).getAllByRole('link')) {
       expect(link).toHaveAttribute('target', '_blank')

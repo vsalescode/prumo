@@ -15,7 +15,7 @@ Responda no idioma do usuário. Os textos que a API devolve (sinais, avisos, err
 2. O que o projeto já exige vem antes da recomendação. Antes de sugerir uma versão de linguagem, framework ou banco, procure a versão que o projeto fixa (lista em "Versão de linguagem, framework ou banco"). Se encontrar, parta dela. Se não encontrar, pergunte se o projeto precisa de uma versão específica antes de indicar a do Prumo.
 3. Quando a API não responde, o resultado é que não deu para conferir. Timeout, erro de rede, resposta 5xx, 503 ou veredito `UNCHECKED` entram nesse caso. Diga isso ao usuário. Nunca conclua que um pacote não existe, ou que está seguro, sem uma resposta que diga isso.
 4. Poucas chamadas. Cada IP pode fazer 10 análises e 10 verificações de pacotes por minuto. Mande a lista inteira numa verificação só (até 50 nomes), nunca um pacote por chamada. Se vier 429, espere os segundos do cabeçalho `Retry-After` e tente uma vez. Se vier 429 de novo, pare e avise. Não chame a mesma rota em loop.
-5. Pergunte antes de enviar o manifesto. A análise manda o conteúdo inteiro do `pom.xml` ou do `package.json` para a API, que registra cada análise. Em projeto privado o arquivo pode ter nomes internos, então peça permissão antes. A verificação de pacotes envia só os nomes que vão ser instalados. Alertas e versões não enviam nada do projeto.
+5. Pergunte antes de enviar o manifesto. A análise manda o conteúdo inteiro do `pom.xml` ou do `package.json` para a API, que registra cada análise. Em projeto privado o arquivo pode ter nomes internos, então peça permissão antes. A verificação de pacotes envia só nomes: os que vão ser instalados ou, na procura por malware já instalado, os das dependências diretas, que num projeto privado podem incluir nomes internos. Nesse segundo caso, pergunte antes. Alertas e versões não enviam nada do projeto.
 
 ## Como chamar a API
 
@@ -85,7 +85,7 @@ Vale para qualquer `npm install`, `pnpm add`, `yarn add`, `pip install`, `uv add
 |---|---|
 | `ESTABLISHED` | Pode seguir. Comente só os sinais que vierem: `DEPRECATED` (sugira o substituto que o autor indicar), `INSTALL_SCRIPTS` (o pacote roda código na instalação) ou `NO_REPOSITORY`. |
 | `NOT_FOUND` | Não instale. Se vier `suggestion`, pergunte se era esse o nome. |
-| `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Se o pacote já estiver no projeto, avise com destaque. |
+| `MALICIOUS` | Não instale. Vem com o sinal `MALWARE`, com os IDs dos registros, ou `REMOVED_BY_NPM`, quando o npm tirou o pacote do ar. Procure o nome no lockfile, que inclui as dependências indiretas, e, se ele já estiver no projeto, avise com destaque. Se vier também `LOOKALIKE`, o pacote imita o do `detail`: pergunte se era esse que a pessoa queria. |
 | `SUSPICIOUS` | Mostre os sinais (`signals[].detail`) e pergunte se a pessoa quer instalar mesmo assim. |
 | `UNCHECKED` | Diga quais serviços não responderam (`unavailable`). Se vier o sinal `COMPROMISED_VERSIONS`, existe registro de malware para o nome, e isso vem antes da pergunta. Depois pergunte se a pessoa quer seguir sem a conferência. |
 
@@ -104,15 +104,19 @@ O `detail` de cada sinal é um dado curto, às vezes `null`. A explicação para
 | `NO_REPOSITORY` | Não aponta para um repositório de código | `null` |
 | `DEPRECATED` | O autor marcou como descontinuado | a mensagem do autor |
 
-Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail` e, se ela disser que sim, confira esse nome na mesma rota antes de instalar.
+Com `LOOKALIKE`, o `suggestion` costuma vir `null`: pergunte se a pessoa queria o pacote do `detail`.
 
-Quando a lista mistura vereditos, instale só os `ESTABLISHED` que o usuário pediu, numa chamada, e deixe os outros esperando a resposta dele.
+Um nome que a pessoa aceitar no lugar do que pediu, seja o `suggestion` de um `NOT_FOUND` ou o `detail` de um `LOOKALIKE`, passa pela mesma rota antes de ser instalado. Vale também para um pacote que você mesmo acrescentar, como o `@types/...` de um pacote sem tipos. Junte todos esses nomes numa chamada só e mostre o resultado dela. O sim à sugestão vale como pedido de instalar: se a segunda verificação voltar `ESTABLISHED`, o nome entra na instalação sem outra pergunta.
+
+Quando a lista mistura vereditos, resolva tudo antes de instalar: mostre o resultado de cada nome, faça as perguntas e confira os nomes aceitos. Depois rode uma instalação só, com os `ESTABLISHED` que o usuário pediu e os que ele aceitou. Os que ele pediu não precisam de outra confirmação, porque foi ele quem pediu. Instalar tudo de uma vez evita mexer duas vezes no lockfile.
+
+Num monorepo, rode a instalação na pasta do `package.json` que vai receber o pacote, e procure um `MALICIOUS` no lockfile dessa pasta (ou no da raiz, se for um workspace). Se o nome não estiver lá, diga que conferiu e que ele não está no projeto.
 
 A verificação não cobre Maven. Para dependência Maven nova, diga que o Prumo não confere a existência dela e siga para os alertas.
 
 ## Saúde das dependências do projeto
 
-Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das dependências:
+Use esta seção quando o usuário quiser saber o que atualizar ou pedir uma revisão das dependências. Uma pergunta ampla, como "meu projeto está desatualizado? tem vulnerabilidade ou pacote malicioso?", pede esta seção, a dos alertas recentes e a de versão de linguagem, framework ou banco, nessa ordem, numa resposta só. Os passos:
 
 1. Peça permissão para enviar o manifesto (regra 5).
 2. Mande o arquivo inteiro como texto. A API lê `pom.xml` e `package.json`, até 300 dependências:
@@ -121,10 +125,10 @@ Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das depend
 {"type": "NPM", "content": "<conteúdo do package.json>"}
 ```
 
-3. A resposta traz `score` (0 a 100), `grade` (A a F), `summary` e, para cada dependência em `dependencies`: `declaredVersion`, `resolvedVersion`, `latestVersion`, `update`, `vulnerabilities` (com `severity`, `fixedIn` e `fixedWithinRange`) e `support` (com `endOfLife` e `eolDate`). Alguns campos pedem cuidado:
+3. A resposta traz `score` (0 a 100), `grade` (A a F), `summary` e, para cada dependência em `dependencies`: `coordinate` (o nome no npm; `groupId:artifactId` no Maven), `declaredVersion`, `resolvedVersion`, `latestVersion`, `update`, `vulnerabilities` (com `severity`, `fixedIn` e `fixedWithinRange`) e `support` (com `endOfLife` e `eolDate`). Alguns campos pedem cuidado:
    - no npm, `resolvedVersion` é a menor versão que o intervalo aceita (`^8.4.3` vira `8.4.3`), porque a API não recebe o lockfile. A versão instalada de verdade está no lockfile;
-   - `update: NONE` com `latestVersion` maior quer dizer que o intervalo já aceita a mais nova (`^1.93.0` aceita a `1.96.0`), e basta atualizar o lockfile. Os outros valores são `PATCH`, `MINOR` e `MAJOR`;
-   - `versionStatus: INHERITED` é uma dependência Maven sem versão no pom, que vem do parent ou do BOM. Ela fica sem nota e sem vulnerabilidades;
+   - `update: NONE` com `latestVersion` maior quer dizer que o intervalo já aceita a mais nova (`^1.93.0` aceita a `1.96.0`), e basta atualizar o lockfile com `npm update <nome>` (sem o nome, ele atualiza todas as dependências de uma vez), que instala pacotes, então pergunte antes e rode os testes depois. Os outros valores são `PATCH`, `MINOR` e `MAJOR`;
+   - `versionStatus: INHERITED` é uma dependência Maven sem versão no pom, que vem do parent ou do BOM. Ela fica sem nota e sem vulnerabilidades, e entra em `summary.unknown`;
    - `scope: parent` é o próprio parent, como o `spring-boot-starter-parent`. Subir o parent muda de uma vez as versões de todas as dependências herdadas.
 4. Proponha uma ordem, sem sair atualizando tudo:
    - vulnerabilidade `CRITICAL` ou `HIGH` com `fixedIn`: a versão que corrige;
@@ -132,7 +136,7 @@ Quando o usuário quiser saber o que atualizar, ou pedir uma revisão das depend
    - atrasos `MAJOR`, avisando que mudam API e pedem leitura das notas de versão;
    - `MINOR` e `PATCH`, que costumam ser seguros.
 5. `fixedWithinRange: true` quer dizer que o intervalo declarado já aceita a versão corrigida. Antes de sugerir mudança, confira no lockfile se a versão instalada já é a corrigida.
-6. Se `complete` vier `false`, leia `warnings`: algum serviço não respondeu, e parte do relatório ficou de fora.
+6. Leia `warnings` sempre. Com `complete: true`, os avisos só explicam o relatório (como as dependências herdadas, que não tiveram a versão comparada). Com `complete: false`, algum serviço não respondeu e parte do relatório ficou de fora: diga isso.
 7. A análise só olha as dependências declaradas no manifesto. Nada de transitivas, e no Maven nada do que vem pelo parent ou BOM. `vulnerable: 0` não quer dizer que o projeto está livre de vulnerabilidade: diga isso ao usuário e complete com os alertas recentes, abaixo.
 
 Para cada mudança, pergunte antes de editar o manifesto e rode os testes do projeto depois.
@@ -145,11 +149,21 @@ Quando o usuário perguntar se o projeto foi afetado por algum ataque ou vulnera
 2. Busque `compromised` e `vulnerabilities` de cada um. As respostas têm dezenas de KB; grave num arquivo e procure nelas os nomes das dependências. A lista fica em `packages` nos comprometidos e em `vulnerabilities` nas vulnerabilidades, e cada vulnerabilidade tem os próprios `packages`.
 3. Compare com tudo o que o projeto instala, porque o ataque costuma vir por dependência transitiva. No npm e no Python, o lockfile tem a lista completa (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `poetry.lock`, `uv.lock`). O Maven não tem lockfile, e o nome no alerta é `groupId:artifactId`:
    - se o projeto usa um parent ou BOM, como o `spring-boot-starter-parent`, as versões das transitivas mais comuns (Tomcat, Jackson, Netty, Spring) são propriedades do pom do BOM (`<tomcat.version>`). Ele costuma estar em `~/.m2/repository`, ou em `https://repo1.maven.org/maven2/`, no caminho do `groupId`;
-   - para a lista completa, `mvn dependency:list` resolve a árvore, mas baixa dependências. Pergunte antes de rodar.
-4. Para cada nome que bater, confira se a versão instalada está na faixa afetada (`affectedRanges` nos comprometidos, `packages[].affectedRange` nas vulnerabilidades). Um alerta pode ter várias faixas, uma por linha de versões. Se nenhuma cobre a versão do projeto, ele não afeta. `kind: HIJACKED` é uma versão sequestrada de um pacote de verdade; trate esses primeiro.
+   - para a lista completa, `mvn dependency:list` resolve a árvore, mas baixa dependências. Pergunte antes de rodar. Se o `~/.m2` já tem tudo, porque o projeto compila nesta máquina, `-o` roda sem baixar nada, desde que o `maven-dependency-plugin` também esteja lá; se não estiver, o Maven falha avisando do modo offline, e aí rodar sem `-o` baixa o plugin, o que pede outra pergunta. Com `-DoutputFile`, use um caminho absoluto na pasta temporária, porque um caminho relativo cai dentro do projeto. A lista inclui todos os escopos, inclusive `test`, e cada linha tem o formato `groupId:artifactId:tipo:versão:escopo`, às vezes seguido de `-- module ...`.
+4. Para cada nome que bater, confira se a versão instalada está na faixa afetada (`affectedRanges` nos comprometidos, `packages[].affectedRange` nas vulnerabilidades). Um alerta pode ter várias faixas, uma por linha de versões. Nas vulnerabilidades, cada faixa vem numa entrada própria de `packages`, com o mesmo `name` e o `fixedIn` daquela linha: junte as faixas do nome numa chamada do script e, se bater, informe o `fixedIn` da entrada que cobre a versão instalada. Se nenhuma faixa cobre a versão do projeto, ele não afeta. `kind: HIJACKED` é uma versão sequestrada de um pacote de verdade; trate esses primeiro. Não compare de cabeça: o script `scripts/na-faixa.js`, na pasta desta skill, recebe o ecossistema (`npm`, `maven` ou `pypi`), a versão e uma ou mais faixas, e diz se a versão cai em alguma:
+
+   ```bash
+   node "<pasta da skill>/scripts/na-faixa.js" maven 11.0.27 ">= 11.0.0-M18, < 11.0.29" ">= 10.1.20, < 10.1.62"
+   ```
+
+   No npm ele usa o `semver` do npm. No Maven usa o comparador do próprio Maven, que entende qualificadores como `-M18` e `-RC1`. Ele acha o comparador no wrapper baixado em `~/.m2/wrapper`, no `MAVEN_HOME` ou no `mvn` do PATH, então roda de qualquer pasta, e precisa de um `java` no PATH ou no `JAVA_HOME`. No PyPI segue a ordem do PEP 440 para os casos comuns (`a`, `b`, `rc`, `.post`, `.dev`). Quando não consegue comparar, sai com código 2 e diz por quê; aí confira à mão e diga que conferiu assim.
 5. Quando a versão está na faixa, veja se o projeto usa a parte afetada. O `summary` costuma nomear o componente (um módulo, uma classe, uma opção de configuração). Procure esse nome no código e na configuração e diga o que achou. Se a parte não é usada, a urgência cai, mas a correção continua valendo.
 6. Proponha a correção mais simples. No Maven, se a versão vem do parent ou do BOM, veja se a versão seguinte do parent já traz a corrigida (a propriedade no pom do BOM novo, em `https://repo1.maven.org/maven2/`). Subir o parent é melhor que fixar a propriedade à mão, que fica esquecida depois.
-7. Relate só o que bateu, com o link (`url`) e a versão que corrige (`fixedIn`), quando houver. Se nada bater, diga quantos alertas foram conferidos e a data de `updatedAt`. Se `complete` vier `false`, a última atualização da lista falhou: diga isso e leia `warnings`, porque a lista pode estar desatualizada.
+7. Relate só o que bateu, ou seja, o nome com a versão dentro da faixa. Um nome que aparece num alerta grave mas com a versão fora da faixa pode ir numa linha, para mostrar que foi conferido. Para o que bateu, dê o link (`url`) e a versão que corrige (`fixedIn`), quando houver. Se nada bater, diga quantos alertas foram conferidos e a data de `updatedAt`. Se `complete` vier `false`, a última atualização da lista falhou: diga isso e leia `warnings`, porque a lista pode estar desatualizada.
+
+Um pacote malicioso publicado antes desses dias, e que continua instalado, escapa das listas. Quando a pergunta for sobre pacote malicioso, confira também as dependências diretas do npm e do PyPI na verificação de pacotes (`dependencies` e `devDependencies` do `package.json`, ou o `requirements.txt`), até 50 nomes por chamada, depois de pedir permissão (regra 5). Para o que já está instalado, só importam os sinais `MALWARE`, `REMOVED_BY_NPM` e `COMPROMISED_VERSIONS`; os de pacote novo ou pouco usado servem para decidir uma instalação nova. Com `COMPROMISED_VERSIONS`, compare as versões do `detail` com a do lockfile. Se o `detail` trouxer só o ID do registro, as versões estão no link `https://osv.dev/vulnerability/<id>`: mande o link e diga que a versão instalada precisa ser conferida ali. Um nome interno, que não está no registro público, volta `NOT_FOUND`, e isso é esperado. A verificação não cobre Maven: para as dependências Maven, diga na resposta que a conferência de malware ficou só nas listas recentes.
+
+Na pergunta ampla, as permissões da análise e da verificação podem ir numa pergunta só, dizendo o que cada uma envia.
 
 Essas listas trazem só as publicações mais recentes, então não substituem uma auditoria completa. Para ver todas as vulnerabilidades conhecidas das dependências diretas, use a análise.
 
@@ -162,21 +176,23 @@ Antes de recomendar, procure a versão que o projeto já usa ou exige:
 - Node: `engines` no `package.json`, `.nvmrc`, `.node-version`, `.tool-versions`, `volta` no `package.json`;
 - Java: `java.version`, `maven.compiler.release` ou `maven.compiler.source` no `pom.xml`, `toolchain` ou `sourceCompatibility` no Gradle;
 - Python: `requires-python` no `pyproject.toml`, `.python-version`, `runtime.txt`;
-- em todos: a imagem do `FROM` no `Dockerfile` e as versões nos workflows de CI (`.github/workflows`).
+- em todos: a imagem do `FROM` no `Dockerfile`, as imagens do `docker-compose.yml` (o banco costuma estar só ali, como `postgres:17-alpine`) e as versões nos workflows de CI (`.github/workflows`).
 
 Com isso em mãos:
 
-- Se o projeto fixa uma versão que ainda tem suporte, diga isso e não proponha trocar sem motivo.
+- Se o projeto fixa uma versão que ainda tem suporte, diga isso e não proponha trocar sem motivo. Pode citar a `recommended` como informação. Se a pessoa perguntar se vale subir, isso já é motivo: compare o suporte das duas e proponha testar a nova (em "O que o projeto exige", Java).
 - Compare os ciclos como números (`8` é mais antigo que `21`; `3.9` é mais antigo que `3.12`). Se a versão do projeto é mais antiga que `oldestSupported`, avise que ela está sem suporte e pergunte se a pessoa quer planejar a troca.
+- Quando vier `newest` sem LTS, diga por que ele não é o indicado: ciclos sem LTS têm suporte mais curto que o da LTS. No Java e no Node, esse suporte dura meses; no .NET, o STS tem 24 meses, então diga a data em vez de "curto".
+- Se a versão do projeto já é a `recommended`, diga isso, mesmo que a pessoa tenha pedido para subir.
 - A API só traz a data de fim de suporte dos ciclos `recommended` e `newest`. Para a data do ciclo que o projeto usa, mande o link do produto (`url`, no endoflife.date) e não invente a data.
-- Se a versão aparece só no CI ou no Dockerfile, e não no manifesto, trate essa como a versão do projeto e diga onde ela está. Você pode oferecer, uma vez, fixá-la também no projeto (`engines`, `.nvmrc`, `.python-version`), para quem roda localmente usar a mesma.
+- Se a versão aparece só no CI ou no Dockerfile, e não no manifesto, trate essa como a versão do projeto e diga onde ela está. Você pode oferecer, uma vez, registrar a versão no projeto para quem roda localmente. O `.nvmrc` e o `.python-version` dizem qual versão usar e podem levar a do CI. O `engines` diz quais versões servem: para ele, proponha o intervalo do `node-minimo.js` (em "O que o projeto exige"), que precisa de outra permissão para rodar, e não a versão do CI.
 - Se nada estiver fixado, pergunte antes: "O projeto precisa de uma versão específica de Node? Se não, a indicada hoje é a <ciclo>, LTS, com suporte até <data>." Preencha com o que a API devolver.
 
 Trocar a versão da linguagem mexe no CI, no Docker e às vezes em dependências. Liste onde a versão aparece no projeto e só edite com um sim.
 
 ## O que o projeto exige de verdade
 
-Quando o usuário perguntar qual versão mínima de Node, Java ou Python o projeto precisa, se dá para descer ou subir de versão, ou quais dependências sobram, responda com evidência tirada do próprio projeto. Uma lista de recursos da linguagem que você lembra de cabeça não serve de prova. Tudo aqui roda na máquina do usuário e não chama a API do Prumo. Peça permissão antes de cada comando que compila, baixa uma ferramenta ou mexe em `target/` e `build/`.
+Quando o usuário perguntar qual versão mínima de Node, Java ou Python o projeto precisa, se dá para descer ou subir de versão, ou quais dependências sobram, responda com evidência tirada do próprio projeto. Uma lista de recursos da linguagem que você lembra de cabeça não serve de prova. Tudo aqui roda na máquina do usuário e não chama a API do Prumo. Para dizer se a versão mínima ainda tem suporte, junte com a seção de versões, que não envia nada do projeto. Peça permissão antes de cada comando que compila, baixa uma ferramenta ou mexe em `target/` e `build/`.
 
 ### Node
 
@@ -186,9 +202,11 @@ O `package-lock.json` (versão 2 ou 3) traz o `engines` de cada pacote instalado
 node "<pasta da skill>/scripts/node-minimo.js" package-lock.json
 ```
 
-O script mostra até 3 pacotes que bloqueiam cada versão; com `--todos` no fim, mostra a lista inteira.
+Quando uma versão serve só a partir de um patch, como "serve a partir da 22.22.2", o script diz quais pacotes exigem esse patch. Ele mostra até 3 pacotes por linha; com `--todos` no fim, mostra a lista inteira. A lista vai até a versão mais nova que algum intervalo cita ou a do Node que roda o script, a que for maior. Acima dela, os intervalos não dizem nada. Se a pergunta for sobre subir de versão, busque a rota de versões (ela não envia nada do projeto) e passe a mais nova do `NODEJS` com `--ate=`, como `--ate=26`, para a lista chegar até ela.
 
 A saída tem duas partes. "Todas as dependências" vale para instalar, testar e fazer o build. "Só as de produção" vale para rodar o código publicado em Node, o que num site estático não acontece, porque quem roda o código é o navegador. Os intervalos podem pular versões: `^22.12.0 || >=24.0.0` não aceita o Node 23.
+
+Para registrar o mínimo no projeto, proponha o intervalo que o script achou (por exemplo `"engines": { "node": "^22.22.2 || ^24.15.0 || >=26" }`). A versão do CI conta como a versão que o projeto usa, mas costuma ser a mais nova e não é o mínimo. Só com um sim.
 
 O `engines` não enxerga o que o código do projeto usa (`fetch` nativo, `node:test`, `require(esm)`). Se a pessoa quiser descer de versão, proponha rodar os testes na versão nova antes de trocar. Com `pnpm` ou `yarn`, o script não serve: leia o `engines` no `package.json` das dependências diretas.
 
@@ -202,7 +220,19 @@ Compile o projeto com um `--release` mais baixo. Se compilar, o código e as dep
 
 Sem `-q`, o log mostra a versão que o compilador usou, numa linha como `Compiling 91 source files with javac [debug parameters release 17]`. Confira essa linha antes de concluir qualquer coisa. Esse formato vem do `maven-compiler-plugin` 3.11 em diante; nas versões anteriores a linha não traz o `release`, e o jeito é rodar com `-X` e procurar `--release` nas opções que o Maven passou ao `javac`.
 
-O `clean` é obrigatório: sem ele, o Maven reaproveita as classes já compiladas em `target/` e só recompila o que mudou, e o teste passa sem ter provado nada. Ao terminar, rode o mesmo comando com a versão do projeto, para `target/` voltar ao normal. Precisa de um JDK igual ou mais novo que a versão do projeto. Se o pom fixa `<release>` ou `<source>` direto na configuração do `maven-compiler-plugin`, a propriedade da linha de comando não vale, e a linha do log mostra isso. Quando o código principal falha, o Maven para ali e o código de teste fica sem conferir; diga isso junto com o resultado. No Gradle, o `release` fica no `build.gradle`; mudar é editar arquivo, então só com um sim, e desfazendo depois.
+O `clean` é obrigatório: sem ele, o Maven reaproveita as classes já compiladas em `target/` e só recompila o que mudou, e o teste passa sem ter provado nada. Ao terminar, rode o mesmo comando sem o `-Dmaven.compiler.release`, para `target/` voltar ao normal com a versão do pom. Isso faz parte do mesmo teste e não pede outra permissão; diga na pergunta inicial que vai restaurar. Precisa de um JDK igual ou mais novo que a versão do projeto. Se o pom fixa `<release>` ou `<source>` direto na configuração do `maven-compiler-plugin`, a propriedade da linha de comando não vale, e a linha do log mostra isso. Quando o código principal falha, o Maven para ali e o código de teste fica sem conferir; diga isso junto com o resultado. No Gradle, o `release` fica no `build.gradle`; mudar é editar arquivo, então só com um sim, e desfazendo depois.
+
+Compile primeiro na versão que a pessoa quer. Se ela não disser, pergunte qual Java a máquina ou o servidor de destino tem; sem resposta, tente a LTS anterior à do projeto (17 para um projeto em 21). Se falhar, a tabela abaixo diz a versão que cada erro pede. Esses erros não mostram tudo de uma vez: um erro de sintaxe (`record`, `sealed`, text block) para o `javac` antes da checagem de símbolos, e um `getFirst()` que pede o 21 fica escondido. Compile de novo na maior versão que os erros pediram e repita até compilar sem erro. O mínimo é a primeira versão que compila.
+
+Subir de versão pede um JDK da versão nova, e se a máquina não tiver, não instale sem perguntar. Dá para compilar numa imagem do JDK, sem instalar nada, se houver Docker:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app eclipse-temurin:25-jdk ./mvnw -B -DskipTests -Dmaven.compiler.release=25 clean test-compile
+```
+
+Passe o `-Dmaven.compiler.release` com a versão da imagem. Sem ele, o JDK 25 compila com o `release` do pom e o teste não prova nada; a linha `Compiling ... release 25` do log confirma. A imagem baixa as dependências de novo dentro do container, e no Linux os arquivos de `target/` ficam com o dono `root`; pergunte antes. Para `target/` voltar ao normal, rode o mesmo comando sem o `-Dmaven.compiler.release`, na máquina ou, se o JDK local for mais antigo que a versão do projeto, numa imagem da versão do projeto (`eclipse-temurin:21-jdk`). A imagem baixada ocupa centenas de MB; no fim, diga que dá para tirar com `docker rmi`. No Git Bash, ponha `MSYS_NO_PATHCONV=1` na frente do comando, senão o `/app` vira um caminho do Windows; no PowerShell, use `"${PWD}:/app"`. Outra saída é uma branch com a versão nova no CI. Se o framework aceita a versão, a página de requisitos dele responde (no Spring Boot, "System Requirements" na documentação de cada versão), e o build na versão nova confirma.
+
+O `.jar` precisa de um Java igual ou mais novo que o `release` com que foi compilado. As dependências em escopo `runtime` (drivers de banco, módulos do Flyway) não entram na compilação: se uma delas foi compilada para uma versão mais nova, o build passa e a aplicação falha ao subir com `UnsupportedClassVersionError`. Para confirmar o mínimo de execução, rode os testes, ou suba a aplicação, na versão mínima. Para só rodar, basta o JRE, e com a imagem Docker do projeto a máquina nem precisa de Java.
 
 Erros comuns e a versão que cada um pede:
 
@@ -219,7 +249,7 @@ Erros comuns e a versão que cada um pede:
 
 O compilador não vê a configuração. Procure também opções que dependem da versão, como `spring.threads.virtual.enabled`, que só tem efeito do Java 21 em diante e abaixo disso é ignorada sem aviso.
 
-Mostre ao usuário o que prendeu o projeto na versão, com arquivo e linha, e deixe a decisão com ele. Às vezes são duas chamadas a `getFirst()` que dá para trocar por `get(0)`; às vezes é o próprio framework.
+Mostre ao usuário o que prendeu o projeto na versão, com arquivo e linha, e deixe a decisão com ele. Às vezes são duas chamadas a `getFirst()` que dá para trocar por `get(0)`; às vezes é o próprio framework. Ao descer, confira também a página de requisitos do framework, porque ela dá o piso dele (o Spring Boot 4 pede o Java 17), que o código do projeto não mostra.
 
 ### Python
 
@@ -234,14 +264,14 @@ A versão mínima do conjunto é a maior entre as mínimas. Para confirmar, os t
 ### Dependências que sobram
 
 - npm: `npx --yes knip --include dependencies,devDependencies,unlisted` lista as dependências declaradas que o código não importa, inclusive as de desenvolvimento, e as que ele importa sem declarar. Baixa o `knip` na primeira vez, então pergunte antes. Código 0 quer dizer que não sobrou nada; dependendo do terminal, vem junto uma mensagem de sucesso ou saída nenhuma.
-- Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional.
+- Maven: `./mvnw dependency:analyze` compila o projeto e os testes antes de analisar, então pergunte antes. Num projeto Spring Boot ele gera falso positivo em quase tudo: os starters (inclusive os `-test`), os drivers de banco em `runtime`, os módulos do Flyway, os registros de métricas e o que é carregado por configuração automática aparecem como "Unused declared", e nenhum deles pode sair. O que costuma sobrar de verdade é um módulo de teste que o gerador do projeto incluiu e que nenhum teste importa, como o `testcontainers-junit-jupiter` quando o container sobe por `@ServiceConnection`. O "Used undeclared" lista dependências transitivas que o código usa direto; declarar cada uma é opcional. "Non-test scoped test only" aponta dependências fora do escopo de teste que só os testes usam, e costuma ser uma transitiva. Avisos 401 de repositórios de terceiros no log são ruído. Rode o `dependency:analyze` com `target/` no estado normal: logo depois de uma compilação com `--release` mais baixo que falhou, ele analisa classes que faltam.
 - Python: `deptry .` faz a mesma conferência a partir dos imports. Se o ambiente não tiver o `deptry`, instalar com `pip` muda o ambiente do projeto, então pergunte antes.
 
 Antes de propor tirar uma dependência, procure o nome dela nos imports, na configuração (`application.yml`, `vite.config.ts` e afins) e nos scripts do `package.json`. Proponha uma de cada vez, rode os testes depois e pergunte antes de editar o manifesto.
 
 ## Como apresentar
 
-- Diga que os dados vêm do Prumo e de quando são (`updatedAt` ou `analyzedAt`).
+- Diga que os dados vêm do Prumo e de quando são (`updatedAt` ou `analyzedAt`). A verificação de pacotes não traz data, porque consulta os registros na hora: diga que a consulta foi feita agora.
 - Para cada achado: o que é, por que importa, o que você propõe e a pergunta. Sem repetir o JSON.
 - Inclua os links que a API devolve (`url`) para a pessoa conferir na fonte.
 - Se o Prumo não respondeu ou não cobre o caso, diga isso e não preencha a lacuna com suposição.
