@@ -180,7 +180,7 @@ A API roda num container limitado a 1 CPU e 1 GB, com o mesmo limite de memória
 | Vazão | 217 por segundo | 1.318 por segundo | 1.125 por segundo |
 | Latência | mediana 181 ms, p95 377 ms, p99 491 ms | mediana 16 ms, p95 72 ms, p99 76 ms | mediana 15 ms, p95 91 ms, p99 105 ms |
 
-A memória do container da API chegou a 328 MB no pico, e o heap usado ficou entre 66 MB e 129 MB. Com o cache frio, a primeira análise de um manifesto levou de 1,2 s a 2,5 s, e a primeira verificação de uma lista, de 0,5 s a 1,4 s.
+A memória do container da API chegou a 328 MB no pico, e o heap usado ficou entre 63 MB e 123 MB. Com o cache frio, a primeira análise de um manifesto levou de 1,2 s a 2,5 s, e a primeira verificação de uma lista, de 0,5 s a 1,4 s.
 
 Para rodar (só precisa do Docker):
 
