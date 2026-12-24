@@ -162,10 +162,8 @@ export function AboutScreen() {
             dado de usuário no banco.
           </p>
           <p>
-            De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA na Hiwis, uma consultoria. Fui o
-            único responsável pelos projetos de três clientes. A peça maior foi uma integração em Java que carrega cerca de
-            2 milhões de registros por dia num PostgreSQL. Também escrevi APIs em Node.js e otimizei consultas de painéis
-            que levavam de 30 a 40 segundos para abrir até ficarem em poucos segundos.
+            De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA na Hiwis, uma consultoria. Lá
+            trabalhei com integrações em Java, bancos PostgreSQL, APIs em Node.js e otimização de consultas.
           </p>
           <p>
             Hoje estudo Engenharia de Software na UNINTER e sigo com projetos próprios, como os de baixo. Moro em
