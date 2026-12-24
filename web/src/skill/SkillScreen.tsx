@@ -39,8 +39,9 @@ const DOES: { term: string; description: ReactNode }[] = [
     description: (
       <>
         Analisa o <code>pom.xml</code> ou o <code>package.json</code> e mostra o atraso, as vulnerabilidades conhecidas
-        e o fim de suporte de cada dependência declarada, com uma ordem do que atualizar. Num projeto Gradle, manda só
-        os nomes e as versões das dependências. A análise manda o arquivo para a API, então ele pede permissão antes.
+        e o fim de suporte de cada dependência declarada, com uma ordem do que atualizar. A análise
+        manda o arquivo inteiro para a API, então ele pede permissão antes. Num projeto Gradle, manda só os nomes e as
+        versões das dependências.
       </>
     ),
   },
