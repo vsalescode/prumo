@@ -27,11 +27,13 @@ Use `curl` com `-m 60`. Para POST, grave o corpo JSON num arquivo e mande com `-
 curl -sS -m 60 -X POST "$URL/api/v1/package-checks" -H "Content-Type: application/json" --data "@$CORPO"
 ```
 
+Grave o corpo na pasta temporária do sistema (`${TMPDIR:-/tmp}` no bash, `$env:TEMP` no PowerShell), nunca dentro do projeto, e apague o arquivo depois da chamada: na análise ele tem o manifesto inteiro e poderia acabar num commit. Nos exemplos, `$CORPO` é esse caminho, como `$CORPO=${TMPDIR:-/tmp}/prumo-corpo.json`.
+
 Para a análise, o corpo leva o manifesto inteiro como texto, e escrever esse JSON à mão quebra nas aspas e nas quebras de linha. Gere o arquivo com o Node, se houver, ou com o Python. No Windows, `python` pode abrir a Microsoft Store em vez do Python; nesse caso, use o Node ou o PowerShell:
 
 ```bash
-node -e "const fs=require('fs');fs.writeFileSync(process.argv[3],JSON.stringify({type:process.argv[2],content:fs.readFileSync(process.argv[1],'utf8')}))" package.json NPM corpo.json
-python -c "import json,sys;json.dump({'type':sys.argv[2],'content':open(sys.argv[1],encoding='utf-8').read()},open(sys.argv[3],'w',encoding='utf-8'))" pom.xml MAVEN corpo.json
+node -e "const fs=require('fs');fs.writeFileSync(process.argv[3],JSON.stringify({type:process.argv[2],content:fs.readFileSync(process.argv[1],'utf8')}))" package.json NPM "$CORPO"
+python -c "import json,sys;json.dump({'type':sys.argv[2],'content':open(sys.argv[1],encoding='utf-8').read()},open(sys.argv[3],'w',encoding='utf-8'))" pom.xml MAVEN "$CORPO"
 ```
 
 No PowerShell 5.1, leia e grave pelo .NET. O `Get-Content` faz o `ConvertTo-Json` virar o texto num objeto, e o `Set-Content -Encoding utf8` põe um BOM que a API recusa:
