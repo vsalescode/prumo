@@ -19,6 +19,7 @@ describe('tela inicial', () => {
       '#/esse-pacote-existe',
       '#/pacotes-maliciosos',
       '#/vulnerabilidades-recentes',
+      '#/skill-claude-code',
     ])
     // O nome do link é só o título, e a descrição fica como explicação.
     expect(paths[0]).toHaveAccessibleName('Saúde do projeto')
