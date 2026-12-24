@@ -157,15 +157,13 @@ export function AboutScreen() {
           <p className="about-role">Desenvolvedor backend · Java, Spring Boot, Node.js, TypeScript, PostgreSQL</p>
           <p>
             Comecei a programar em 2020, como freelancer. Por cinco anos mantive o back-end em Lua de uma plataforma
-            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e entregava uma atualização
-            por mês. Testava cada versão numa cópia do servidor antes de publicar e fazia backup antes de corrigir
+            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e publicava atualizações
+            toda semana. Testava cada versão numa cópia do servidor antes de publicar e fazia backup antes de corrigir
             dado de usuário no banco.
           </p>
           <p>
-            De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA na Hiwis, uma consultoria. Fui o
-            único responsável pelos projetos de três clientes. A peça maior foi uma integração em Java que carrega cerca de
-            2 milhões de registros por dia num PostgreSQL. Também escrevi APIs em Node.js e otimizei consultas de painéis
-            que levavam de 30 a 40 segundos para abrir até ficarem em poucos segundos.
+            De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA na Hiwis, uma consultoria. Lá
+            trabalhei com integrações em Java, bancos PostgreSQL, APIs em Node.js e otimização de consultas.
           </p>
           <p>
             Hoje estudo Engenharia de Software na UNINTER e sigo com projetos próprios, como os de baixo. Moro em

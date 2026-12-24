@@ -5,6 +5,7 @@ import { CommandBlock } from './CommandBlock'
 
 const SKILL_FOLDER = 'https://github.com/vsalescode/prumo/tree/main/skill/prumo'
 const RAW = 'https://raw.githubusercontent.com/vsalescode/prumo/main/skill/prumo'
+const ISSUES = 'https://github.com/vsalescode/prumo/issues'
 
 /** Os mesmos comandos do README: baixam o SKILL.md e os dois scripts para a pasta de skills do Claude Code. */
 const INSTALL_BASH = [
@@ -38,8 +39,9 @@ const DOES: { term: string; description: ReactNode }[] = [
     description: (
       <>
         Analisa o <code>pom.xml</code> ou o <code>package.json</code> e mostra o atraso, as vulnerabilidades conhecidas
-        e o fim de suporte de cada dependência declarada, com uma ordem do que atualizar. A análise manda o arquivo
-        inteiro para a API, então ele pede permissão antes.
+        e o fim de suporte de cada dependência declarada, com uma ordem do que atualizar. A análise
+        manda o arquivo inteiro para a API, então ele pede permissão antes. Num projeto Gradle, manda só os nomes e as
+        versões das dependências.
       </>
     ),
   },
@@ -69,8 +71,8 @@ const DOES: { term: string; description: ReactNode }[] = [
       <>
         Mostra a menor versão de Node, Java ou Python que o projeto aceita, com prova. No Node, cruza o{' '}
         <code>engines</code> de todos os pacotes do <code>package-lock.json</code> ou do <code>pnpm-lock.yaml</code>. No
-        Java, compila com uma versão mais baixa e mostra o arquivo e a linha que quebram. Isso roda na sua máquina, sem
-        chamar o Prumo.
+        Java, compila com uma versão mais baixa e mostra o arquivo e a linha que quebram. No Python, baixa uma imagem
+        Docker do Python na versão pedida e instala o projeto nela. Isso roda na sua máquina, sem chamar o Prumo.
       </>
     ),
   },
@@ -113,6 +115,25 @@ export function SkillScreen() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className="about-section" aria-labelledby="skill-public">
+          <h2 id="skill-public" className="about-heading">
+            Código público
+          </h2>
+          <div className="skill-public">
+            <p>
+              O código do Prumo é público no GitHub, e o da skill também. Antes de instalar, dá para ler o{' '}
+              <code>SKILL.md</code> e os dois scripts e conferir o que a skill pede ao Claude: os comandos que ele roda, o
+              que manda para a API e em que momento pergunta antes. Os scripts rodam na sua máquina, não acessam a rede e
+              não instalam nada. A API que a skill consulta está no mesmo repositório.
+            </p>
+            <p>Se achar algo errado, ou algo que não devia estar ali, abra uma issue.</p>
+            <p className="about-links">
+              <ExternalLink href={SKILL_FOLDER}>Ver o código da skill</ExternalLink>
+              <ExternalLink href={ISSUES}>Abrir uma issue</ExternalLink>
+            </p>
+          </div>
         </section>
 
         <section className="about-section skill-install" aria-labelledby="skill-install">
