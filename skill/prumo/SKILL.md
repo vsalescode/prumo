@@ -11,9 +11,9 @@ Responda no idioma do usuário. Os textos que a API devolve (sinais, avisos, err
 
 ## Regras
 
-1. O Prumo informa, quem decide é o usuário. Nunca instale, remova, troque versão nem edite manifesto só porque o Prumo apontou algo. Mostre o achado com a fonte e a data, diga o que você propõe e pergunte. A exceção é um pacote com veredito `NOT_FOUND` ou `MALICIOUS`: não rode a instalação dele, e explique por quê.
+1. Os dados do Prumo ajudam a decidir, e a decisão é do usuário. Nunca instale, remova, troque versão nem edite manifesto só porque o Prumo apontou algo. Mostre o achado com a fonte e a data, diga o que você propõe e pergunte. A exceção é um pacote com veredito `NOT_FOUND` ou `MALICIOUS`: não rode a instalação dele, e explique por quê.
 2. O que o projeto já exige vem antes da recomendação. Antes de sugerir uma versão de linguagem, framework ou banco, procure a versão que o projeto fixa (lista em "Versão de linguagem, framework ou banco"). Se encontrar, parta dela. Se não encontrar, pergunte se o projeto precisa de uma versão específica antes de indicar a do Prumo.
-3. Falha não é resposta. Timeout, erro de rede, resposta 5xx, 503 ou veredito `UNCHECKED` querem dizer que não deu para conferir. Diga isso ao usuário. Nunca conclua que um pacote não existe, ou que está seguro, sem uma resposta que diga isso.
+3. Quando a API não responde, o resultado é que não deu para conferir. Timeout, erro de rede, resposta 5xx, 503 ou veredito `UNCHECKED` entram nesse caso. Diga isso ao usuário. Nunca conclua que um pacote não existe, ou que está seguro, sem uma resposta que diga isso.
 4. Poucas chamadas. Cada IP pode fazer 10 análises e 10 verificações de pacotes por minuto. Mande a lista inteira numa verificação só (até 50 nomes), nunca um pacote por chamada. Se vier 429, espere os segundos do cabeçalho `Retry-After` e tente uma vez. Se vier 429 de novo, pare e avise. Não chame a mesma rota em loop.
 5. Pergunte antes de enviar o manifesto. A análise manda o conteúdo inteiro do `pom.xml` ou do `package.json` para a API, que registra cada análise. Em projeto privado o arquivo pode ter nomes internos, então peça permissão antes. A verificação de pacotes envia só os nomes que vão ser instalados. Alertas e versões não enviam nada do projeto.
 
