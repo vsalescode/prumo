@@ -1,5 +1,5 @@
-import { ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { ExternalLink } from '../layout/ExternalLink'
 import { Header } from '../layout/Header'
 
 const REPO = 'https://github.com/vsalescode/prumo'
@@ -194,14 +194,5 @@ export function AboutScreen() {
         </section>
       </main>
     </>
-  )
-}
-
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a className="about-link" href={href} target="_blank" rel="noreferrer">
-      {children}
-      <ArrowUpRight size={14} aria-hidden="true" />
-    </a>
   )
 }

@@ -9,6 +9,7 @@ export type Page =
   | 'compromised'
   | 'vulnerabilities'
   | 'about'
+  | 'skill'
 
 /** Páginas que mostram um ecossistema por vez e guardam a escolha na URL. */
 export const ECOSYSTEM_PAGES: Page[] = ['compromised', 'vulnerabilities']
@@ -27,6 +28,7 @@ export const PAGE_PATH: Record<Page, string> = {
   compromised: '#/pacotes-maliciosos',
   vulnerabilities: '#/vulnerabilidades-recentes',
   about: '#/sobre',
+  skill: '#/skill-claude-code',
 }
 
 /** Caminhos dos nomes antigos das abas, para link já compartilhado continuar abrindo a aba certa. */

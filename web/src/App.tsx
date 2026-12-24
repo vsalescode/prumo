@@ -11,6 +11,7 @@ import type { AnalysisReport, Ecosystem } from './api/types'
 import { useRoute } from './layout/route'
 import { PasteScreen } from './paste/PasteScreen'
 import { ReportScreen } from './report/ReportScreen'
+import { SkillScreen } from './skill/SkillScreen'
 
 /** Depois desse tempo a tela avisa que a análise pode demorar mais. */
 const SLOW_AFTER_MS = 5000
@@ -66,6 +67,7 @@ export default function App() {
   // O estado da análise e o da verificação ficam aqui em cima, então ir a outra aba e voltar não perde o que foi colado.
   if (route.page === 'home') return <HomeScreen />
   if (route.page === 'about') return <AboutScreen />
+  if (route.page === 'skill') return <SkillScreen />
   if (route.page === 'before-install') return <BeforeInstallScreen />
   if (route.page === 'package-check') return <CheckScreen state={check} />
   if (route.page === 'compromised') return <CompromisedScreen ecosystem={route.ecosystem} />

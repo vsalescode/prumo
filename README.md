@@ -11,14 +11,14 @@ Antes de instalar o que uma IA ou um tutorial sugeriu, a aba **Esse pacote exist
 
 Para quem está começando, a aba **Qual versão instalar** diz qual versão instalar hoje do Node, do Java, do Python, do Spring Boot, do PostgreSQL e de mais dez linguagens, frameworks e bancos, com o fim de suporte de cada uma.
 
-O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. O botão de informação ao lado do tema abre a página Sobre, que conta por que o Prumo existe, como foi feito e quem fez. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
+O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. A aba **Skill para o Claude** explica a [skill do Claude Code](#skill-para-o-claude-code) e traz os comandos para instalar. O botão de informação ao lado do tema abre a página Sobre, que conta por que o Prumo existe, como foi feito e quem fez. Teste em **https://prumodeps.pages.dev**. A documentação da API, com o Swagger para chamar os endpoints direto, fica em https://prumo-api-55jk.onrender.com/swagger-ui.html.
 
 ![Relatório de um package.json com dependências vulneráveis e atrasadas](docs/img/relatorio.png)
 
 <details>
 <summary>Mais telas</summary>
 
-![Tela inicial com as cinco abas do Prumo](docs/img/inicio.png)
+![Tela inicial com as abas do Prumo](docs/img/inicio.png)
 
 ![Tela de colar o manifesto](docs/img/colar.png)
 
@@ -32,6 +32,8 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. O b
 
 ![Aba Qual versão instalar com a versão indicada de cada linguagem, framework e banco](docs/img/antes-de-instalar.png)
 
+![Aba Skill para o Claude, com o que a skill faz e os comandos de instalação](docs/img/skill.png)
+
 ![Página Sobre, com o motivo do projeto e como ele foi feito](docs/img/sobre.png)
 
 <img src="docs/img/celular.png" alt="Relatório no celular" width="320">
@@ -40,7 +42,7 @@ O site abre numa tela inicial que diz o que cada aba mostra e leva até ela. O b
 
 ## Skill para o Claude Code
 
-A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json`, cruza as dependências com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje. Também diz a versão mínima que o projeto exige, com prova: cruza o `engines` de todos os pacotes do `package-lock.json` e compila o projeto Java com uma versão mais baixa para ver o que quebra.
+A pasta [skill/prumo](skill/prumo/SKILL.md) tem uma skill que faz o Claude Code consultar o Prumo enquanto trabalha no seu projeto. Antes de instalar um pacote do npm ou do PyPI, ele confere se o pacote existe e se tem registro de malware. Quando você pede, ele analisa o `pom.xml` ou o `package.json`, compara o lockfile, com as dependências indiretas, com os pacotes maliciosos e as vulnerabilidades dos últimos dias e diz qual versão de Node, Java ou Python tem suporte hoje. Também diz a versão mínima que o projeto exige, com prova: cruza o `engines` de todos os pacotes do `package-lock.json` e compila o projeto Java com uma versão mais baixa para ver o que quebra.
 
 O Prumo só informa. A skill mostra o que encontrou, com a fonte e a data, e pergunta antes de instalar, trocar versão ou editar qualquer arquivo. Antes de indicar uma versão de linguagem, ela procura a que o projeto já usa (no `package.json`, no `pom.xml`, no Dockerfile e no CI) e pergunta se há uma versão obrigatória. A análise manda o manifesto para a API, então a skill pede permissão antes.
 

@@ -9,6 +9,7 @@ const PAGES: { page: Page; label: string }[] = [
   { page: 'package-check', label: 'Esse pacote existe?' },
   { page: 'compromised', label: 'Pacotes maliciosos' },
   { page: 'vulnerabilities', label: 'Vulnerabilidades recentes' },
+  { page: 'skill', label: 'Skill para o Claude' },
 ]
 
 export function Header({ children }: { children?: ReactNode }) {
@@ -31,7 +32,8 @@ export function Header({ children }: { children?: ReactNode }) {
   }, [route.page])
 
   return (
-    <header className="header">
+    // Com conteúdo no meio (o resumo do relatório), as abas não cabem na mesma linha em nenhuma largura e descem.
+    <header className={children ? 'header header-stacked' : 'header'}>
       <div className="header-inner">
         <a className="brand" href={routeHref('home')} aria-current={route.page === 'home' ? 'page' : undefined}>
           <PlumbBob />
