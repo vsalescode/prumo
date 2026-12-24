@@ -35,9 +35,19 @@ const DOES: { term: string; description: ReactNode }[] = [
     term: 'Saúde do projeto',
     description: (
       <>
-        Analisa o <code>pom.xml</code> ou o <code>package.json</code> e cruza as dependências com os pacotes maliciosos
-        e as vulnerabilidades dos últimos dias. A análise manda o arquivo inteiro para a API, então ele pede permissão
-        antes.
+        Analisa o <code>pom.xml</code> ou o <code>package.json</code> e mostra o atraso, as vulnerabilidades conhecidas
+        e o fim de suporte de cada dependência declarada, com uma ordem do que atualizar. A análise manda o arquivo
+        inteiro para a API, então ele pede permissão antes.
+      </>
+    ),
+  },
+  {
+    term: 'Alertas recentes',
+    description: (
+      <>
+        Compara tudo o que o projeto instala, inclusive as dependências indiretas listadas no lockfile, com os pacotes
+        maliciosos e as vulnerabilidades publicados nos últimos dias, e diz só o que bateu. Isso não envia nada do
+        projeto.
       </>
     ),
   },
@@ -46,7 +56,8 @@ const DOES: { term: string; description: ReactNode }[] = [
     description: (
       <>
         Diz qual versão de Node, Java, Python, Spring Boot, PostgreSQL e afins tem suporte hoje. Antes, procura a versão
-        que o projeto já usa no manifesto, no Dockerfile e no CI, e pergunta se existe uma obrigatória.
+        que o projeto já usa no manifesto, no Dockerfile e no CI e parte dela. Se não acha nenhuma, pergunta se existe
+        uma obrigatória.
       </>
     ),
   },
