@@ -154,20 +154,16 @@ export function AboutScreen() {
             Quem fez
           </h2>
           <p className="about-name">João Victor Sales da Silva</p>
-          <p className="about-role">Desenvolvedor backend · Java, Spring Boot, Node.js, TypeScript, PostgreSQL</p>
+          <p className="about-role">
+            Desenvolvedor full stack · Java, Spring Boot, Node.js, React, TypeScript, PostgreSQL
+          </p>
           <p>
             Comecei a programar em 2020, como freelancer. Por cinco anos mantive o back-end em Lua de uma plataforma
-            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e publicava atualizações
-            toda semana. Testava cada versão numa cópia do servidor antes de publicar e fazia backup antes de corrigir
-            dado de usuário no banco.
-          </p>
-          <p>
-            De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA na Hiwis, uma consultoria. Lá
-            trabalhei com integrações em Java, bancos PostgreSQL, APIs em Node.js e otimização de consultas.
-          </p>
-          <p>
-            Hoje estudo Engenharia de Software na UNINTER e sigo com projetos próprios, como os de baixo. Moro em
-            Pacatuba, no Ceará, e procuro estágio ou vaga júnior de backend, remota ou híbrida em Fortaleza.
+            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e criei as interfaces que
+            mostravam esses dados na tela. De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA
+            na Hiwis, uma consultoria, onde cuidei dos sistemas de três clientes, das integrações em Java e das APIs em
+            Node.js até as telas em React. Hoje estudo Engenharia de Software na UNINTER, moro em Pacatuba, no Ceará, e
+            sigo com projetos próprios, como os de baixo.
           </p>
 
           <h3 className="about-subheading">Outros projetos</h3>
