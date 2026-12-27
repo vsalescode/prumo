@@ -159,8 +159,8 @@ export function AboutScreen() {
           </p>
           <p>
             Comecei a programar em 2020, como freelancer. Por cinco anos mantive o back-end em Lua de uma plataforma
-            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e criei as interfaces que
-            mostravam esses dados na tela. De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA
+            multiplayer em tempo real, com mais de 120 pessoas conectadas ao mesmo tempo, e criei as interfaces da
+            plataforma em HTML, CSS e JavaScript ligadas a esse back-end. De março a agosto de 2026 fui estagiário de desenvolvimento de software e IA
             na Hiwis, uma consultoria, onde cuidei dos sistemas de três clientes, das integrações em Java e das APIs em
             Node.js até as telas em React. Hoje estudo Engenharia de Software na UNINTER, moro em Pacatuba, no Ceará, e
             sigo com projetos próprios, como os de baixo.
